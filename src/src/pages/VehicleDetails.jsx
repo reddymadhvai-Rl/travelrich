@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, Pencil, Car, Handshake, Cog, FileCheck2, UserRound, MapPin, Wallet, ClipboardList,
-  LayoutList, CalendarCheck, Receipt, CreditCard, Navigation, TriangleAlert,
+  ArrowLeft, Pencil, Car, Handshake, Cog, FileCheck2, UserRound, CarFront, Wallet, ClipboardList,
+  LayoutList, CalendarCheck, Receipt, CreditCard, TriangleAlert,
 } from "lucide-react";
 import { drivers, bookings, expenses, payments, tracking } from "../data.js";
 import { useVehicles, docState, maintenanceState, showDate, daysLeft } from "../vehicleStore.js";
+import VehicleMap from "../components/VehicleMap.jsx";
 
 const COST_FIELDS = ["serviceCost", "maintenanceCost", "fuelExpense", "tollExpense", "driverAllowance", "otherExpenses"];
 const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 const vehicleTone = (s) =>
   ({ Available: "st-teal", Booked: "st-orange", "Under Maintenance": "st-blue", Inactive: "st-gray", Blocked: "st-red", Retired: "st-gray" }[s] || "st-blue");
-const bookingTone = (s) => ({ Ongoing: "st-orange", Confirmed: "st-blue", Completed: "st-teal", Cancelled: "st-red" }[s] || "st-gray");
+const bookingTone = (s) => ({ Ongoing: "st-orange", Confirmed: "st-blue", Completed: "st-teal", Cancelled: "st-red", "Driver Not Came": "st-red" }[s] || "st-gray");
 const payTone = (s) => ({ Paid: "st-teal", Partial: "st-orange", Pending: "st-red" }[s] || "st-gray");
 const dutyTone = (s) => ({ "On Duty": "st-teal", "Off Duty": "st-gray" }[s] || "st-gray");
 
@@ -59,9 +60,9 @@ function Table({ cols, rows, empty, foot }) {
                 {cols.map((c) => {
                   const val = c.render ? c.render(r) : r[c.key];
                   return (
-                    <td key={c.label} className={c.badge ? `zst ${c.badge(r)}` : c.primary ? "prim" : undefined}
+                    <td key={c.label} className={c.badge ? "zst" : c.primary ? "prim" : undefined}
                       style={c.right ? { textAlign: "right" } : undefined}>
-                      {val === "" || val === undefined || val === null ? <span className="zmuted">—</span> : val}
+                      {val === "" || val === undefined || val === null ? <span className="zmuted">N/A</span> : c.badge ? <span className={`zpill ${c.badge(r)}`}>{val}</span> : val}
                     </td>
                   );
                 })}
@@ -136,13 +137,18 @@ export default function VehicleDetails() {
     return n === null ? undefined : n < 0 ? `Expired ${-n} day(s) ago` : n <= 30 ? `Expires in ${n} day(s)` : undefined;
   };
 
+  /* map position: tracking row lat/lng → vehicle lat/lng → default */
+  const live = rel.vTracking[0];
+  const mapLat = Number(live?.lat ?? v.lat) || undefined;
+  const mapLng = Number(live?.lng ?? v.lng) || undefined;
+
   const tabs = [
     { label: "Overview", icon: LayoutList },
     { label: "Drivers", icon: UserRound, n: rel.vDrivers.length },
     { label: "Bookings", icon: CalendarCheck, n: rel.vBookings.length },
     { label: "Expenses", icon: Receipt, n: rel.vExpenses.length },
     { label: "Payments", icon: CreditCard, n: rel.vPayments.length },
-    { label: "Tracking", icon: Navigation, n: rel.vTracking.length },
+    { label: "Tracking", icon: CarFront, n: rel.vTracking.length },
   ];
 
   return (
@@ -177,14 +183,15 @@ export default function VehicleDetails() {
         </div>
       </div>
 
-      {/* ───────── Overview: the vehicle master fields ───────── */}
+      {/* ───────── Overview ───────── */}
       {tab === 0 && (
         <>
           <Block icon={Car} title="Basic Vehicle Information">
             <Info label="Vehicle ID" value={v.id} />
             <Info label="Registration Number" value={v.regNo} />
-            <Info label="Vehicle Type" value={v.type} />
-            <Info label="Make" value={v.make} />
+            <Info label="Vehicle Name" value={v.vehicleName} />
+            <Info label="Vehicle Category" value={v.type} />
+            <Info label="Brand / Manufacturer" value={v.make} />
             <Info label="Model" value={v.model} />
             <Info label="Manufacturing Year" value={v.year} />
             <Info label="Color" value={v.color} />
@@ -192,7 +199,6 @@ export default function VehicleDetails() {
             <Info label="Engine Number" value={v.engineNo} />
             <Info label="Seating Capacity" value={v.seats} />
             <Info label="Category" value={v.category} />
-            <Info label="RC Book Number" value={v.rcNo} />
             <Info label="Date of Registration" value={v.regDate} kind="date" />
             <div className="vd-item">
               <span className="vd-label">Vehicle Image</span>
@@ -230,13 +236,16 @@ export default function VehicleDetails() {
             <Info label="GPS Device Number" value={v.gpsDeviceNo} />
             <Info label="GPS Status" value={v.gpsStatus} />
             <Info label="Odometer (KM)" value={v.km} kind="num" />
-            <Info label="AC Availability" value={v.ac} />
+            <Info label="Vehicle Type (AC / Non-AC)" value={v.ac} />
             <Info label="Luggage Capacity" value={v.luggage} />
             <Info label="Permit Type" value={v.permitType} />
           </Block>
 
           <Block icon={FileCheck2} title="Document & Compliance Details">
-            <Info label="Insurance Company" value={v.insuranceCompany} />
+            <Info label="RC Number" value={v.rcNo} />
+            <Info label="RC Issue Date" value={v.rcIssueDate} kind="date" />
+            <Info label="RC Expiry" value={v.rcExpiry} kind="date" hint={exp(v.rcExpiry)} />
+            <Info label="Insurer" value={v.insuranceCompany} />
             <Info label="Insurance Policy No" value={v.insuranceNo} />
             <Info label="Insurance Start" value={v.insuranceStart} kind="date" />
             <Info label="Insurance Expiry" value={v.insuranceExpiry} kind="date" hint={exp(v.insuranceExpiry)} />
@@ -246,27 +255,51 @@ export default function VehicleDetails() {
             <Info label="Permit Expiry" value={v.permitExpiry} kind="date" hint={exp(v.permitExpiry)} />
             <Info label="Pollution Certificate No" value={v.pucNo} />
             <Info label="Pollution Expiry" value={v.pucExpiry} kind="date" hint={exp(v.pucExpiry)} />
-            <Info label="Road Tax Expiry" value={v.roadTaxExpiry} kind="date" hint={exp(v.roadTaxExpiry)} />
+            <Info label="Road Tax Paid Date" value={v.roadTaxPaidDate} kind="date" />
+            <Info label="Road Tax Validity" value={v.roadTaxExpiry} kind="date" hint={exp(v.roadTaxExpiry)} />
+            <Info label="National Permit No" value={v.nationalPermitNo} />
+            <Info label="National Permit Validity" value={v.nationalPermitExpiry} kind="date" hint={exp(v.nationalPermitExpiry)} />
+            <Info label="State Permit – State" value={v.statePermitName} />
+            <Info label="State Permit No" value={v.statePermitNo} />
+            <Info label="State Permit Validity" value={v.statePermitExpiry} kind="date" hint={exp(v.statePermitExpiry)} />
             <Info label="Document Verification" value={v.docVerified} />
             <Info label="RC Document" value={v.rcDoc} kind="file" />
             <Info label="Insurance Document" value={v.insuranceDoc} kind="file" />
             <Info label="Fitness Document" value={v.fitnessDoc} kind="file" />
             <Info label="Permit Document" value={v.permitDoc} kind="file" />
             <Info label="Pollution Document" value={v.pucDoc} kind="file" />
+            <Info label="Other Documents" value={v.otherDocs} kind="file" wide />
+          </Block>
+
+          <Block icon={Car} title="Vehicle Photographs">
+            {[["photoFront", "Front"], ["photoRear", "Rear"], ["photoLeft", "Left"], ["photoRight", "Right"]].map(([k, l]) => (
+              <div className="vd-item" key={k}>
+                <span className="vd-label">{l}</span>
+                {v[k] && String(v[k]).startsWith("data:")
+                  ? <img className="vd-img" src={v[k]} alt={`${v.regNo} ${l}`} />
+                  : <span className="vd-value vd-empty">—</span>}
+              </div>
+            ))}
           </Block>
 
           <Block icon={UserRound} title="Driver Assignment Details">
             <Info label="Assigned Driver" value={v.driver} />
             <Info label="Driver ID" value={v.driverId} />
-            <Info label="Driver Contact" value={v.driverContact} />
-            <Info label="Driving License No" value={v.licenseNo} />
+            <Info label="Mobile Number" value={v.driverContact} />
+            <Info label="Alternate Number" value={v.alternateNumber} />
+            <Info label="Driving Licence No" value={v.licenseNo} />
+            <Info label="Licence Type" value={v.licenceType} />
+            <Info label="Aadhaar / ID Proof" value={v.idProof} />
+            <Info label="Residential Address" value={v.driverAddress} wide />
+            <Info label="Experience (Years)" value={v.driverExperience} kind="num" />
+            <Info label="Salary Type" value={v.salaryType} />
             <Info label="License Expiry" value={v.licenseExpiry} kind="date" />
             <Info label="Assignment Date" value={v.driverAssignedDate} kind="date" />
             <Info label="Backup Driver" value={v.backupDriver} />
             <Info label="Driver Status" value={v.driverStatus} />
           </Block>
 
-          <Block icon={MapPin} title="Vehicle Operational Details">
+          <Block icon={CarFront} title="Vehicle Operational Details">
             <Info label="Vehicle Status" value={v.status} />
             <Info label="Current Location" value={v.currentLocation} />
             <Info label="Assigned Branch" value={v.branch} />
@@ -355,7 +388,7 @@ export default function VehicleDetails() {
               { label: "Date", key: "date", primary: true },
               { label: "Category", key: "category" },
               { label: "Amount", render: (r) => inr(r.amount), right: true },
-              { label: "Note", key: "note" },
+              { label: "Narration", key: "note" },
             ]}
           />
         </div>
@@ -380,7 +413,7 @@ export default function VehicleDetails() {
         </div>
       )}
 
-      {/* ───────── Tracking ───────── */}
+      {/* ───────── Tracking (car marker map) ───────── */}
       {tab === 5 && (
         <div className="zcard">
           <div className="vd-gps">
@@ -388,6 +421,16 @@ export default function VehicleDetails() {
             <span><b>Device No:</b> {v.gpsDeviceNo || "—"}</span>
             <span><b>GPS Status:</b> {v.gpsStatus || "—"}</span>
           </div>
+
+          <div style={{ padding: "0 14px 14px" }}>
+            <VehicleMap
+              lat={mapLat}
+              lng={mapLng}
+              regNo={v.regNo}
+              location={live?.location || v.currentLocation}
+            />
+          </div>
+
           <Table
             rows={rel.vTracking}
             empty="No live tracking data for this vehicle"

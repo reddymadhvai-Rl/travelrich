@@ -1,30 +1,55 @@
-/* Demo authentication helpers – replace the bodies with real API calls.
-   Accounts can sign in with email OR mobile number. */
-const ACCOUNT = { email: "admin@travel.com", phone: "9848000001", password: "admin123" };
-const PW_KEY = "travel_admin_pw";
+import Cookies from "js-cookie";
 
-export const DEMO_OTP = "123456";
-export const digits = (v) => String(v || "").replace(/\D/g, "");
-export const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
-export const isMobile = (v) => {
-  const d = digits(v);
-  return d.length === 10 || (d.length === 12 && d.startsWith("91"));
+const TOKEN_KEY = "travel-admin-token";
+const ADMIN_KEY = "travel-admin";
+
+/* ---------- token / session helpers (cookies live for 1 day = JWT lifetime) ---------- */
+const cookieOpts = {
+  expires: 1,
+  sameSite: "Strict",
+  secure: typeof window !== "undefined" && window.location.protocol === "https:",
 };
-/** "Enter a valid email or mobile" check – returns an error string or "". */
-export const validateIdentifier = (v) => (isEmail(v) || isMobile(v) ? "" : "Enter a valid email address or 10-digit mobile number");
 
-const tenDigits = (v) => digits(v).slice(-10);
-export const matchesAccount = (id) =>
-  isEmail(id) ? id.trim().toLowerCase() === ACCOUNT.email : isMobile(id) && tenDigits(id) === ACCOUNT.phone;
+export const getAdminToken = () => Cookies.get(TOKEN_KEY) || null;
 
-const currentPassword = () => {
-  try { return localStorage.getItem(PW_KEY) || ACCOUNT.password; } catch { return ACCOUNT.password; }
+export const getStoredAdmin = () => {
+  try {
+    return JSON.parse(Cookies.get(ADMIN_KEY));
+  } catch {
+    return null;
+  }
 };
-export const checkLogin = (id, pw) => matchesAccount(id) && pw === currentPassword();
-export const resetPassword = (pw) => { try { localStorage.setItem(PW_KEY, pw); } catch { /* ignore */ } };
 
-/** Masks the destination shown on the OTP step: a***n@travel.com / ******0001 */
-export const mask = (id) =>
-  isEmail(id)
-    ? id.trim().replace(/^(.)(.*)(.@)/, (_, a, m, z) => a + "*".repeat(Math.max(m.length, 2)) + z)
-    : "******" + tenDigits(id).slice(-4);
+export const saveSession = (token, admin) => {
+  Cookies.set(TOKEN_KEY, token, cookieOpts);
+  Cookies.set(ADMIN_KEY, JSON.stringify(admin), cookieOpts);
+};
+
+export const clearSession = () => {
+  Cookies.remove(TOKEN_KEY);
+  Cookies.remove(ADMIN_KEY);
+};
+
+const decodeJwt = (token) => {
+  try {
+    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  } catch {
+    return null;
+  }
+};
+
+/** true only when a token exists and has not expired */
+export const isAuthenticated = () => {
+  const token = getAdminToken();
+  if (!token) return false;
+  const payload = decodeJwt(token);
+  if (!payload) return false;
+  return !payload.exp || payload.exp * 1000 > Date.now();
+};
+
+export const getAdminRole = () => decodeJwt(getAdminToken() || "")?.role ?? null;
+
+/* a***n@gmail.com – shown on the OTP step */
+export const mask = (email) =>
+  String(email || "").trim().replace(/^(.)(.*)(.@)/, (_, a, m, z) => a + "*".repeat(Math.max(m.length, 2)) + z);

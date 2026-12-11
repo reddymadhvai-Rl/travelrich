@@ -1,0 +1,14 @@
+.sf .ql-scroll { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+.sf .ql-table { width: 100%; min-width: 1100px; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.sf .ql-table th { background: #f1f5f9; color: #334155; font-weight: 600; padding: 9px 8px; text-align: center; border-bottom: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; white-space: nowrap; }
+.sf .ql-table th.ac { background: #dbeafe; color: #1e40af; }
+.sf .ql-table th.nac { background: #fef3c7; color: #92400e; }
+.sf .ql-table td { padding: 6px; border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9; vertical-align: middle; }
+.sf .ql-table td.ac { background: #f8fbff; } .sf .ql-table td.nac { background: #fffdf5; }
+.sf .ql-table td:first-child { text-align: center; width: 44px; color: #64748b; }
+.sf .ql-table td.vt { min-width: 180px; }
+.sf .ql-table td input { width: 100%; min-width: 72px; box-sizing: border-box; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px 8px; font-size: 13px; background: #fff; }
+.sf .ql-table td input:focus { outline: 0; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
+.sf .ql-table tbody tr:hover td { background-color: #f8fafc; }
+.sf .ql-table td select { width: 100%; box-sizing: border-box; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px 8px; font-size: 13px; background: #fff; }
+.sf .ql-table td select:focus { outline: 0; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }

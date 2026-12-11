@@ -18,14 +18,14 @@ body {
 
 /* ---------------- SIDEBAR ---------------- */
 .sidebar {
-  width: 240px;
+  width: 260px;
   background: var(--rd-soft);
   color: var(--rd-ink);
   border-right: 1px solid #edf1f7;
 }
 
 .main {
-  margin-left: 244px;
+  margin-left: 257px;
 }
 
 .brand-logo {
@@ -35,7 +35,7 @@ body {
 .brand-logo img {
   display: block;
   width: 100%;
-  max-width: 180px;
+  max-width: 225px;
   height: auto;
   margin: 0 auto;
 }
@@ -45,7 +45,7 @@ body {
 }
 
 .sidebar .menu-item {
-  gap: 11px;
+  gap: 6px;
   padding: 12px 12px;
   margin-bottom: 4px;
   border-radius: 6px;
@@ -1212,4 +1212,85 @@ body {
 
 .zpill.st-blue {
   background: #3b82d6;
+}
+
+/* ---------- global toasts (components/Toast.jsx) ---------- */
+.ztoasts {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 36px));
+  pointer-events: none;
+}
+
+.ztoast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c2433;
+  border: 1px solid #e3e8ef;
+  border-left: 4px solid #3b82f6;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .16);
+  font-size: 14px;
+  line-height: 1.4;
+  animation: ztoast-in .18s ease-out;
+}
+
+.ztoast>span {
+  flex: 1;
+}
+
+.ztoast>svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.ztoast button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: #667085;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.ztoast.success {
+  border-left-color: #16a34a;
+}
+
+.ztoast.success>svg {
+  color: #16a34a;
+}
+
+.ztoast.error {
+  border-left-color: #dc2626;
+}
+
+.ztoast.error>svg {
+  color: #dc2626;
+}
+
+.ztoast.info>svg {
+  color: #3b82f6;
+}
+
+@keyframes ztoast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

@@ -1,0 +1,35 @@
+/* ---------- login role tabs + demo credentials ---------- */
+.role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #eef2f8; padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+.role-tabs button, .role-tabs a { border: 0; background: transparent; padding: 9px 0; border-radius: 8px; text-align: center; text-decoration: none; font: 600 13.5px inherit; color: #5b6784; cursor: pointer; }
+.role-tabs button.on, .role-tabs a.on { background: #fff; color: #12285a; box-shadow: 0 1px 4px rgba(18,40,90,.15); }
+.demo-box { margin-top: 14px; border: 1px dashed #b9c4dd; border-radius: 10px; padding: 10px 12px; background: #f8faff; font-size: 12.5px; }
+.demo-box b { display: block; margin-bottom: 6px; color: #12285a; }
+.demo-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid #e6ebf5; }
+.demo-row:first-of-type { border-top: 0; }
+.demo-row small { display: block; color: #6b7595; }
+.demo-row button { border: 1px solid #c8d2ea; background: #fff; border-radius: 6px; padding: 4px 10px; font: 600 12px inherit; color: #0a3d8f; cursor: pointer; white-space: nowrap; }
+
+/* ---------- company portal ---------- */
+.cp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.cp-card { background: #fff; border: 1px solid #e3e8f2; border-radius: 12px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; }
+.cp-card small { color: #6b7595; display: block; margin-bottom: 4px; font-size: 12.5px; }
+.cp-card b { font-size: 26px; color: #12285a; }
+.cp-card i { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-style: normal; }
+.cp-blue i { background: #e8f0ff; color: #0a3d8f; } .cp-green i { background: #e3f6f1; color: #0f9d8a; } .cp-gray i { background: #eef0f4; color: #6b7280; } .cp-orange i { background: #fff1e0; color: #e08a00; }
+.cp-trk-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 7px; border: 1px solid #0f9d8a; background: #e9f8f5; color: #0b7a6b; font: 600 12.5px inherit; cursor: pointer; }
+.cp-trk-btn:hover { background: #d6f1ec; }
+.cp-map { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
+.cp-list { background: #fff; border: 1px solid #e3e8f2; border-radius: 12px; overflow: auto; max-height: calc(100vh - 300px); min-height: 420px; }
+.cp-list h4 { margin: 0; padding: 12px 14px; border-bottom: 1px solid #e3e8f2; font-size: 14px; color: #12285a; position: sticky; top: 0; background: #fff; }
+.cp-item { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eef1f7; background: #fff; padding: 11px 14px; cursor: pointer; font: inherit; }
+.cp-item:hover, .cp-item.on { background: #eef5ff; }
+.cp-item b { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: #12285a; }
+.cp-item small { display: block; color: #6b7595; margin-top: 2px; font-size: 12px; }
+.cp-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.cp-mapbox { background: #fff; border: 1px solid #e3e8f2; border-radius: 12px; padding: 8px; }
+@media (max-width: 900px) { .cp-map { grid-template-columns: 1fr; } .cp-list { max-height: 260px; min-height: 0; } }
+
+/* company login gets its own colour so it is clearly a different page */
+.login-company .login-hero { background: linear-gradient(135deg, #04302b 0%, #0b6b5e 55%, #f47b20 140%); }
+.login-company .login-card .btn { background: #0b6b5e; }
+.login-company .login-card .btn:hover { background: #095a4f; }

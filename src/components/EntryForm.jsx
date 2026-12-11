@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { List, X, ChevronDown } from "lucide-react";
+import { toast } from "./Toast.jsx";
 import "../entry-form.css";
 
 /* ---------- date helpers (form state keeps ISO yyyy-mm-dd / HH:MM / yyyy) ---------- */
@@ -63,7 +64,7 @@ function SearchSelect({ id, value, options, onChange, placeholder, disabled }) {
 /* ---------------- file upload ({name,size,url}[] in form state) ---------------- */
 function FileBox({ id, value = [], onChange, accept, image, multiple }) {
   const pick = (e) => {
-    const files = [...(e.target.files || [])].map((f) => ({ name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f) }));
+    const files = [...(e.target.files || [])].map((f) => ({ name: f.name, size: f.size, type: f.type, url: URL.createObjectURL(f), file: f }));
     e.target.value = "";
     if (files.length) onChange(multiple ? [...value, ...files] : [files[0]]);
   };
@@ -102,12 +103,15 @@ function FileBox({ id, value = [], onChange, accept, image, multiple }) {
  *   maxDate?, minDate?
  * }] }]
  */
-export default function EntryForm({ title, idLine, listPath, manageLabel, sections, initial, onSubmit, validate, saveLabel }) {
+export default function EntryForm({ title, idLine, listPath, manageLabel, sections, initial, onSubmit, validate, saveLabel, saving: savingProp, tabbed = false, uniform = false }) {
   const nav = useNavigate();
   const fields = useMemo(() => sections.flatMap((s) => s.fields), [sections]);
   const withComputed = (f) => { const n = { ...f }; fields.forEach((x) => { if (x.compute) n[x.key] = x.compute(n); }); return n; };
   const [form, setForm] = useState(() => withComputed(initial));
   const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState(0);
+  const saving = busy || !!savingProp;
 
   const set = (field, v) => {
     const patch = { [field.key]: v, ...(field.onChange?.(v, form) || {}) };
@@ -127,22 +131,37 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
       const empty = Array.isArray(v) ? !v.length : v === "" || v === undefined || v === null;
       if (f.required && empty) e[f.key] = `${labelOf(f)} is required`;
       else if (f.type === "tel" && v && String(v).replace(/\D/g, "").length < 10) e[f.key] = "Enter a valid 10 digit number";
+      else if (f.maxLength && String(v ?? "").length > f.maxLength) e[f.key] = `${labelOf(f)} cannot exceed ${f.maxLength} characters`;
       else if (f.type === "number" && !empty && Number(v) < 0) e[f.key] = "Must be 0 or more";
     });
     return { ...e, ...Object.fromEntries(Object.entries(validate?.(form) || {}).filter(([, m]) => m)) };
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
+    if (saving) return;
     const e = check();
     setErrors(e);
-    if (Object.keys(e).length) { setTimeout(() => document.querySelector(".ef .vf-err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); return; }
-    onSubmit(Object.fromEntries(fields.map((f) => {
+    const keys = Object.keys(e);
+    if (keys.length) {
+      /* errors show under each field – just take the user to the first invalid field (no toast) */
+      const first = fields.find((f) => e[f.key]);
+      if (tabbed) { const ti = sections.findIndex((sec) => sec.fields.some((f) => e[f.key])); if (ti >= 0) setTab(ti); }
+      setTimeout(() => {
+        const box = document.querySelector(".ef .vf-err");
+        box?.scrollIntoView({ behavior: "smooth", block: "center" });
+        box?.querySelector("input:not([type=hidden]), select, textarea")?.focus({ preventScroll: true });
+      }, 0);
+      return first;
+    }
+    const data = Object.fromEntries(fields.map((f) => {
       const v = form[f.key];
       if (!isShown(f) || isOff(f)) return [f.key, f.type === "file" || f.type === "image" ? [] : ""];
       if (f.type === "number") return [f.key, v === "" || v == null ? "" : Number(v)];
       return [f.key, typeof v === "string" ? v.trim() : v];
-    })));
+    }));
+    setBusy(true);
+    try { await onSubmit(data); } finally { setBusy(false); }
   };
 
   const control = (raw) => {
@@ -173,15 +192,21 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
         );
       case "search":
         return <SearchSelect id={id} value={v} options={f.options} disabled={off} placeholder={f.placeholder || `Search ${f.label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`} onChange={(x) => set(f, x)} />;
+      case "checkbox":
+        return (
+          <label className="ef-check" htmlFor={id}>
+            <input id={id} type="checkbox" checked={!!form[f.key]} disabled={off} onChange={(e) => set(f, e.target.checked)} /> {f.checkLabel || f.label}
+          </label>
+        );
       case "textarea":
-        return <textarea id={id} rows={f.rows || 3} value={v} placeholder={ph} disabled={off} onChange={(e) => set(f, e.target.value)} />;
+        return <textarea id={id} rows={f.rows || 3} maxLength={f.maxLength} value={v} placeholder={ph} disabled={off} readOnly={!!f.lock?.(form)} className={f.lock?.(form) ? "ef-locked" : undefined} onChange={(e) => set(f, e.target.value)} />;
       case "file":
       case "image":
         return <FileBox id={id} value={form[f.key] || []} image={f.type === "image"} multiple={f.multiple} onChange={(x) => set(f, x)}
           accept={f.accept || (f.type === "image" ? "image/*" : ".pdf,.jpg,.jpeg,.png")} />;
       default:
         return (
-          <input id={id} type={f.type || "text"} value={v} placeholder={f.compute || f.readOnly ? "Auto" : ph}
+          <input id={id} type={f.type || "text"} maxLength={f.type === "number" ? undefined : f.maxLength} value={v} placeholder={f.compute || f.readOnly ? "Auto" : ph}
             min={f.type === "number" ? 0 : undefined} step={f.type === "number" ? "any" : undefined}
             readOnly={!!(f.compute || f.readOnly)} disabled={off} onChange={(e) => set(f, e.target.value)} />
         );
@@ -189,7 +214,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
   };
 
   return (
-    <div className="zpage vf ef">
+    <div className={`zpage vf ef ${uniform ? "ef-uniform" : ""}`}>
       <div className="vf-top">
         <div>
           <h2>{title}</h2>
@@ -199,16 +224,30 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
       </div>
 
       <form onSubmit={submit} noValidate>
+        {tabbed && (
+          <div className="ef-tabs" role="tablist">
+            {sections.map((s, si) => {
+              const Icon = s.icon;
+              const bad = s.fields.some((f) => errors[f.key]);
+              return (
+                <button type="button" role="tab" aria-selected={tab === si} key={si} className={`ef-tab ${tab === si ? "on" : ""} ${bad ? "bad" : ""}`} onClick={() => setTab(si)}>
+                  {Icon && <Icon size={15} />} {s.title.replace(/^\d+\.\s*/, "")}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {sections.map((s, si) => {
           const Icon = s.icon;
+          if (tabbed && si !== tab) return null;
           return (
             <section className="vf-sec" key={si}>
-              <h3>{Icon && <Icon size={17} />} {s.title}</h3>
+              {!tabbed && <h3>{Icon && <Icon size={17} />} {s.title}</h3>}
               <div className="vf-grid">
                 {s.fields.filter(isShown).map((f) => (
                   <div key={f.key} className={`zf ${errors[f.key] ? "vf-err" : ""} ${f.compute || f.readOnly ? "ef-auto" : ""}`}
                     style={f.span ? { gridColumn: f.span === 4 ? "1 / -1" : `span ${f.span}` } : undefined}>
-                    <label htmlFor={`ef_${f.key}`}>{labelOf(f)}{f.required && !isOff(f) && <span className="zreq">*</span>}</label>
+                    {f.type !== "checkbox" && <label htmlFor={`ef_${f.key}`}>{labelOf(f)}{f.required && !isOff(f) && <span className="zreq">*</span>}</label>}
                     {control(f)}
                     {f.hint && <small className="vf-hint">{typeof f.hint === "function" ? f.hint(form) : f.hint}</small>}
                     {errors[f.key] && <small className="zerr">{errors[f.key]}</small>}
@@ -219,8 +258,10 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
           );
         })}
         <div className="vf-actions">
-          <button className="zbtn" type="submit">{saveLabel}</button>
-          <button className="zbtn ghost" type="button" onClick={() => nav(listPath)}>Cancel</button>
+          {tabbed && tab > 0 && <button className="zbtn ghost" type="button" onClick={() => setTab(tab - 1)}>Previous</button>}
+          {tabbed && tab < sections.length - 1 && <button className="zbtn ghost" type="button" onClick={() => setTab(tab + 1)}>Next</button>}
+          <button className="zbtn" type="submit" disabled={saving}>{saving && <span className="zspinner on-btn" aria-hidden="true" />}{saving ? "Saving..." : saveLabel}</button>
+          <button className="zbtn ghost" type="button" disabled={saving} onClick={() => nav(listPath)}>Cancel</button>
         </div>
       </form>
     </div>

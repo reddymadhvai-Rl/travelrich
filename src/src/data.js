@@ -28,21 +28,25 @@ export const drivers = [
   { id: 8, aadhaar: "9167 3350 4928", name: "Naresh B", phone: "93900 88990", license: "TS1220180044556", expiry: fmtDate(addDays(330)), status: "On Duty", notes: "Corporate & airport pickups" },
 ];
 
+const bk = (id, customer, from, to, vehicle, driver, d, travelTime, amount, advance, paid, discount, status, notes) => ({
+  id, customer, from, to, route: `${from} → ${to}`, vehicle, driver, date: fmtDate(addDays(d)), travelTime,
+  amount, advance, paid, discount, balance: amount - discount - advance - paid, status, notes,
+});
 export const bookings = [
-  { id: "BK-1021", customer: "Sri Lakshmi Travels", route: "Hyderabad → Tirupati", vehicle: "TS 09 UA 1234", date: fmtDate(addDays(0)), amount: 18500, status: "Ongoing", notes: "2 days, night halt at Tirupati" },
-  { id: "BK-1022", customer: "Rao Family", route: "Hyderabad → Srisailam", vehicle: "TS 07 UD 9012", date: fmtDate(addDays(1)), amount: 9800, status: "Confirmed", notes: "Family of 6, early morning pickup" },
-  { id: "BK-1023", customer: "TechNova Pvt Ltd", route: "Airport Pickup (Corporate)", vehicle: "TS 12 UG 6070", date: fmtDate(addDays(2)), amount: 4200, status: "Confirmed", notes: "Corporate invoice required" },
-  { id: "BK-1024", customer: "Green Valley School", route: "Hyderabad → Ramoji Film City", vehicle: "AP 28 TC 7788", date: fmtDate(addDays(-1)), amount: 32000, status: "Completed", notes: "School picnic, 40 students" },
-  { id: "BK-1025", customer: "Mr. Prakash", route: "Hyderabad → Vijayawada", vehicle: "AP 09 TF 2210", date: fmtDate(addDays(0)), amount: 14500, status: "Ongoing", notes: "One-way drop" },
-  { id: "BK-1026", customer: "Anitha Weddings", route: "Local Wedding Package", vehicle: "TS 08 UB 4521", date: fmtDate(addDays(0)), amount: 21000, status: "Ongoing", notes: "Decorated vehicle, 10 hours" },
+  bk("BK-1021", "Sri Lakshmi Travels", "Hyderabad", "Tirupati", "TS 09 UA 1234", "Ramesh Kumar", 0, "9 hrs", 18500, 5000, 13500, 0, "Ongoing", "2 days, night halt at Tirupati"),
+  bk("BK-1022", "Rao Family", "Hyderabad", "Srisailam", "TS 07 UD 9012", "Venkat Rao", 1, "5 hrs", 9800, 2000, 3000, 300, "Confirmed", "Family of 6, early morning pickup"),
+  bk("BK-1023", "TechNova Pvt Ltd", "Hyderabad", "Airport (Shamshabad)", "TS 12 UG 6070", "Naresh B", 2, "1 hr", 4200, 0, 0, 0, "Confirmed", "Corporate invoice required"),
+  bk("BK-1024", "Green Valley School", "Hyderabad", "Ramoji Film City", "AP 28 TC 7788", "Mahesh Goud", -1, "1 hr 30 min", 32000, 10000, 22000, 0, "Completed", "School picnic, 40 students"),
+  bk("BK-1025", "Mr. Prakash", "Hyderabad", "Vijayawada", "AP 09 TF 2210", "Prasad N", 0, "6 hrs", 14500, 3000, 4000, 500, "Ongoing", "One-way drop"),
+  bk("BK-1026", "Anitha Weddings", "Hyderabad", "Local Wedding Package", "TS 08 UB 4521", "Suresh Reddy", 0, "10 hrs", 21000, 6000, 15000, 0, "Ongoing", "Decorated vehicle, 10 hours"),
 ];
 
 export const expenses = [
-  { id: 1, date: fmtDate(addDays(0)), vehicle: "TS 09 UA 1234", category: "Fuel", amount: 4200, note: "Diesel – 45 L" },
-  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", category: "Toll", amount: 1350, note: "Hyd–Vijayawada" },
-  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", category: "Maintenance", amount: 6800, note: "Brake pads" },
-  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", category: "Fuel", amount: 2900, note: "Petrol – 28 L" },
-  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", category: "Driver Allowance", amount: 1500, note: "Night halt" },
+  { id: 1, date: fmtDate(addDays(0)), vehicle: "TS 09 UA 1234", category: "Fuel", amount: 4200, note: "Diesel – 45 L", paidBy: "Madhavi", spentBy: "Ramesh Kumar" },
+  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", paidBy: "Admin", spentBy: "Mahesh Goud" },
+  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", category: "Maintenance", amount: 6800, note: "Brake pads", paidBy: "Madhavi", spentBy: "Rajesh" },
+  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", category: "Fuel", amount: 2900, note: "Petrol – 28 L", paidBy: "Rajesh", spentBy: "Anil Yadav" },
+  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", category: "Driver Allowance", amount: 1500, note: "Night halt", paidBy: "Admin", spentBy: "Naresh B" },
 ];
 
 export const payments = [
@@ -106,13 +110,13 @@ export const breakdownsToday = [
 ];
 
 export const expenseHeads = [
-  { id: 1, name: "Fuel", description: "Diesel / petrol / CNG", status: "Active" },
-  { id: 2, name: "Toll", description: "Toll plaza and FASTag charges", status: "Active" },
-  { id: 3, name: "Maintenance", description: "Repairs, servicing and spares", status: "Active" },
-  { id: 4, name: "Driver Allowance", description: "Batta, night halt and food", status: "Active" },
-  { id: 5, name: "Tyres", description: "Tyre purchase and puncture", status: "Active" },
-  { id: 6, name: "Insurance", description: "Vehicle insurance premium", status: "Active" },
-  { id: 7, name: "Other", description: "Miscellaneous expenses", status: "Active" },
+  { id: 1, name: "Fuel", narration: "Diesel / petrol / CNG", status: "Active" },
+  { id: 2, name: "Toll", narration: "Toll plaza and FASTag charges", status: "Active" },
+  { id: 3, name: "Maintenance", narration: "Repairs, servicing and spares", status: "Active" },
+  { id: 4, name: "Driver Allowance", narration: "Batta, night halt and food", status: "Active" },
+  { id: 5, name: "Tyres", narration: "Tyre purchase and puncture", status: "Active" },
+  { id: 6, name: "Insurance", narration: "Vehicle insurance premium", status: "Active" },
+  { id: 7, name: "Other", narration: "Miscellaneous expenses", status: "Active" },
 ];
 
 // staff used by the attendance pages
@@ -121,4 +125,58 @@ export const staff = [
   { id: "U1", name: "Madhavi", role: "Manager", phone: "98480 00002" },
   { id: "U2", name: "Rajesh", role: "Dispatcher", phone: "99120 77001" },
   { id: "U3", name: "Lavanya P", role: "Booking Executive", phone: "90300 11890" },
+];
+
+
+// ------- Companies -------
+export const companies = [
+  { id: 1, name: "Travel Rich Pvt Ltd", gst: "36AABCT1234F1Z5", contact: "Madhavi", phone: "98480 00002", email: "info@travelrich.com", city: "Hyderabad", address: "Plot 12, Madhapur, Hyderabad 500081", service: "Vehicle Transportation", vehicles: ["TS 09 UA 1234", "TS 07 UD 9012"], agreementNo: "AGR-2026-001", agreementStart: fmtDate(addDays(-120)), agreementEnd: fmtDate(addDays(245)), agreementCopy: [], status: "Active" },
+  { id: 2, name: "Sri Lakshmi Travels", gst: "36AAFCS5678K1Z2", contact: "Lakshmi Narayana", phone: "99890 12345", email: "accounts@srilakshmitravels.in", city: "Hyderabad", address: "Ameerpet, Hyderabad 500016", service: "Tour & Travel", vehicles: ["TS 08 UB 4521"], agreementNo: "AGR-2026-002", agreementStart: fmtDate(addDays(-60)), agreementEnd: fmtDate(addDays(305)), agreementCopy: [], status: "Active" },
+  { id: 3, name: "TechNova Pvt Ltd", gst: "36AAHCT9087M1Z8", contact: "Kiran Rao", phone: "90000 55512", email: "admin@technova.in", city: "Hyderabad", address: "HITEC City, Hyderabad 500081", service: "Employee Transportation", vehicles: ["TS 12 UG 6070", "AP 09 TF 2210"], agreementNo: "AGR-2026-003", agreementStart: fmtDate(addDays(-30)), agreementEnd: fmtDate(addDays(335)), agreementCopy: [], status: "Active" },
+  { id: 4, name: "Green Valley School", gst: "", contact: "Principal Office", phone: "98660 77123", email: "office@greenvalley.edu", city: "Secunderabad", address: "Trimulgherry, Secunderabad 500015", service: "School / College Transportation", vehicles: ["AP 28 TC 7788"], agreementNo: "AGR-2025-014", agreementStart: fmtDate(addDays(-400)), agreementEnd: fmtDate(addDays(-35)), agreementCopy: [], status: "Inactive" },
+];
+
+// ------- Purchases (vehicle transportation purchases) -------
+export const purchases = [
+  { id: 1, date: fmtDate(addDays(0)), purchasedFrom: "Sri Sai Auto Spares", item: "Brake pads (set of 4)", category: "Spare Parts", vehicle: "TS 08 UB 4521", qty: 1, amount: 6800, mode: "UPI", paidBy: "Madhavi", spentBy: "Rajesh", note: "Front & rear" },
+  { id: 2, date: fmtDate(addDays(-2)), purchasedFrom: "MRF Tyres Hyderabad", item: "Tyres 215/65 R16", category: "Tyres", vehicle: "TS 09 UA 1234", qty: 4, amount: 38000, mode: "Bank Transfer", paidBy: "Admin", spentBy: "Ramesh Kumar", note: "Replacement set" },
+  { id: 3, date: fmtDate(addDays(-5)), purchasedFrom: "Indian Oil Petrol Bunk", item: "Diesel – bulk purchase", category: "Fuel", vehicle: "", qty: 200, amount: 18600, mode: "Card", paidBy: "Madhavi", spentBy: "Madhavi", note: "Fleet fuel card top-up" },
+  { id: 4, date: fmtDate(addDays(-9)), purchasedFrom: "Shine Car Care", item: "Seat covers & floor mats", category: "Accessories", vehicle: "TS 07 UD 9012", qty: 1, amount: 4500, mode: "Cash", paidBy: "Rajesh", spentBy: "Venkat Rao", note: "" },
+];
+
+// ------- Challans (traffic fines related to vehicles) -------
+export const challans = [
+  { id: 1, challanNo: "TS-CH-884512", date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", driver: "Ramesh Kumar", violation: "Over Speeding", location: "ORR, Shamshabad", amount: 1000, dueDate: fmtDate(addDays(24)), status: "Pending", paidBy: "", note: "" },
+  { id: 2, challanNo: "TS-CH-883120", date: fmtDate(addDays(-14)), vehicle: "TS 08 UB 4521", driver: "Suresh Reddy", violation: "No Parking", location: "Banjara Hills Rd No. 12", amount: 500, dueDate: fmtDate(addDays(16)), status: "Paid", paidBy: "Madhavi", note: "Paid online" },
+  { id: 3, challanNo: "AP-CH-220941", date: fmtDate(addDays(-20)), vehicle: "AP 28 TC 7788", driver: "Mahesh Goud", violation: "Overloading", location: "Vijayawada Highway", amount: 2000, dueDate: fmtDate(addDays(10)), status: "Pending", paidBy: "", note: "Contest with RTO" },
+  { id: 4, challanNo: "TS-CH-879004", date: fmtDate(addDays(-35)), vehicle: "TS 07 UD 9012", driver: "Venkat Rao", violation: "Signal Jumping", location: "Tank Bund", amount: 1000, dueDate: fmtDate(addDays(-5)), status: "Paid", paidBy: "Venkat Rao", note: "" },
+];
+
+// ------- Payroll: monthly salary structure per staff member -------
+export const salaries = {
+  D1: { basic: 18000, hra: 4000, allowance: 3000, pf: 1800, tax: 0 },
+  D2: { basic: 17000, hra: 3500, allowance: 3000, pf: 1700, tax: 0 },
+  D3: { basic: 22000, hra: 5000, allowance: 4000, pf: 2200, tax: 200 },
+  D4: { basic: 16000, hra: 3000, allowance: 2500, pf: 1600, tax: 0 },
+  D5: { basic: 17500, hra: 3500, allowance: 3000, pf: 1750, tax: 0 },
+  D6: { basic: 20000, hra: 4500, allowance: 3500, pf: 2000, tax: 0 },
+  D7: { basic: 16500, hra: 3200, allowance: 2800, pf: 1650, tax: 0 },
+  D8: { basic: 17000, hra: 3400, allowance: 2800, pf: 1700, tax: 0 },
+  U1: { basic: 35000, hra: 8000, allowance: 5000, pf: 3500, tax: 1500 },
+  U2: { basic: 25000, hra: 6000, allowance: 3500, pf: 2500, tax: 500 },
+  U3: { basic: 20000, hra: 4500, allowance: 3000, pf: 2000, tax: 0 },
+};
+
+// ------- Payment history (every receipt against a booking) -------
+export const paymentHistory = [
+  { id: "RC-9001", date: fmtDate(addDays(-6)), booking: "BK-1021", customer: "Sri Lakshmi Travels", type: "Advance", mode: "UPI", amount: 5000, ref: "UPI-5521908", by: "Admin" },
+  { id: "RC-9002", date: fmtDate(addDays(0)), booking: "BK-1021", customer: "Sri Lakshmi Travels", type: "Payment", mode: "UPI", amount: 13500, ref: "UPI-5530011", by: "Madhavi" },
+  { id: "RC-9003", date: fmtDate(addDays(-2)), booking: "BK-1022", customer: "Rao Family", type: "Advance", mode: "Cash", amount: 2000, ref: "—", by: "Rajesh" },
+  { id: "RC-9004", date: fmtDate(addDays(-1)), booking: "BK-1022", customer: "Rao Family", type: "Payment", mode: "Cash", amount: 3000, ref: "—", by: "Rajesh" },
+  { id: "RC-9005", date: fmtDate(addDays(-9)), booking: "BK-1024", customer: "Green Valley School", type: "Advance", mode: "Cheque", amount: 10000, ref: "CHQ-004512", by: "Admin" },
+  { id: "RC-9006", date: fmtDate(addDays(-1)), booking: "BK-1024", customer: "Green Valley School", type: "Payment", mode: "Cheque", amount: 22000, ref: "CHQ-004560", by: "Admin" },
+  { id: "RC-9007", date: fmtDate(addDays(-3)), booking: "BK-1025", customer: "Mr. Prakash", type: "Advance", mode: "UPI", amount: 3000, ref: "UPI-5499120", by: "Madhavi" },
+  { id: "RC-9008", date: fmtDate(addDays(0)), booking: "BK-1025", customer: "Mr. Prakash", type: "Payment", mode: "UPI", amount: 4000, ref: "UPI-5531877", by: "Madhavi" },
+  { id: "RC-9009", date: fmtDate(addDays(-5)), booking: "BK-1026", customer: "Anitha Weddings", type: "Advance", mode: "Card", amount: 6000, ref: "CARD-7781", by: "Admin" },
+  { id: "RC-9010", date: fmtDate(addDays(-1)), booking: "BK-1026", customer: "Anitha Weddings", type: "Payment", mode: "Card", amount: 15000, ref: "CARD-7802", by: "Admin" },
 ];

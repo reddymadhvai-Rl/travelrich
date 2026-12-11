@@ -1,76 +1,688 @@
 /* Shared form controls: searchable dropdown, date picker, search bar, filter panel, popup form */
 
 /* ---------- searchable dropdown ---------- */
-.ss { position: relative; }
-.zf .ss input, .ss input { width: 100%; box-sizing: border-box; padding-right: 32px; }
-.ss-chev { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
-.ss-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; border: 0; background: transparent; color: #94a3b8; border-radius: 4px; cursor: pointer; }
-.ss-x:hover { color: #dc2626; background: #fee2e2; }
-.ss-list {
-  position: absolute; z-index: 400; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
-  max-height: 220px; overflow: auto; background: #fff; border: 1px solid #d6dbe3; border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, .14); text-align: left;
+.ss {
+  position: relative;
 }
-.ss-list li { padding: 8px 10px; font-size: 13.5px; border-radius: 4px; cursor: pointer; color: #001848; }
-.ss-list li.hi { background: #eef3fb; }
-.ss-list li.sel { font-weight: 600; color: #0a3d8f; }
-.ss-list li.empty { color: #94a3b8; cursor: default; }
-.ss input:disabled { background: #f1f5f9; cursor: not-allowed; }
+
+.zf .ss input,
+.ss input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 32px;
+}
+
+.ss-chev {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.ss-x {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ss-x:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.ss-list {
+  position: absolute;
+  z-index: 400;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 220px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #d6dbe3;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .14);
+  text-align: left;
+}
+
+.ss-list li {
+  padding: 8px 10px;
+  font-size: 13.5px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #001848;
+}
+
+.ss-list li.hi {
+  background: #eef3fb;
+}
+
+.ss-list li.sel {
+  font-weight: 600;
+  color: #0a3d8f;
+}
+
+.ss-list li.empty {
+  color: #94a3b8;
+  cursor: default;
+}
+
+.ss input:disabled {
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
 
 /* ---------- date picker ---------- */
-.vf-dp, .vf-dp .react-datepicker__input-container { width: 100%; display: block; }
-.vf-dp input { width: 100%; box-sizing: border-box; }
-.react-datepicker-popper { z-index: 500 !important; }
+.vf-dp,
+.vf-dp .react-datepicker__input-container {
+  width: 100%;
+  display: block;
+}
+
+.vf-dp input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.react-datepicker-popper {
+  z-index: 500 !important;
+}
 
 /* ---------- search bar (input + Search button + filter icon) ---------- */
-.zsb { display: flex; align-items: center; gap: 8px; }
-.zsb .zsearch input { width: 200px; }
-.zsb-go { height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
-.zicon { position: relative; }
-.zicon.on { background: #eef3fb; color: #0a3d8f; }
+.zsb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.zsb .zsearch input {
+  width: 200px;
+}
+
+.zsb-go {
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zicon {
+  position: relative;
+}
+
+.zicon.on {
+  background: #eef3fb;
+  color: #0a3d8f;
+}
 
 /* ---------- filter panel (opens from the filter icon) ---------- */
 .zfpanel {
-  padding: 14px 16px 12px; border-bottom: 1px solid #e1e5ee; background: #fafbfe;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid #e1e5ee;
+  background: #fafbfe;
 }
-.zfpanel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; font-weight: 600; color: #001848; }
-.zfpanel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 14px; }
-.zfpanel-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 500; color: #001848; }
-.zfpanel-grid input, .zfpanel-grid select {
-  height: 34px; border: 1px solid #d5dae6; border-radius: 6px; padding: 0 10px; font: inherit; font-size: 13px; background: #fff; width: 100%; box-sizing: border-box;
+
+.zfpanel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #001848;
 }
-.zfpanel-range { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.zfpanel-foot { display: flex; gap: 8px; margin-top: 12px; }
+
+.zfpanel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px 14px;
+}
+
+.zfpanel-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #001848;
+}
+
+.zfpanel-grid input,
+.zfpanel-grid select {
+  height: 34px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.zfpanel-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.zfpanel-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
 
 /* rich text placeholder */
-.zrte-body:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+.zrte-body:empty::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
 
 /* Clear-filters button sits in the same row as the filter fields */
-.zfpanel-clear { display: flex; align-items: flex-end; }
-.zfpanel-clear .zbtn { height: 34px; }
+.zfpanel-clear {
+  display: flex;
+  align-items: flex-end;
+}
+
+.zfpanel-clear .zbtn {
+  height: 34px;
+}
 
 /* filter items are plain divs (not <label>) so clicks inside the calendar / dropdown list are not re-forwarded to the input */
-.zfpanel-grid .zfl { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.zfl-t { font-size: 12px; font-weight: 500; color: #001848; }
-.zfpanel-grid .zfl:has(.zfpanel-range) { grid-column: span 2; }
-.zfpanel-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
-.zfpanel-range .vf-dp, .zfpanel-range .react-datepicker__input-container { width: 100%; min-width: 0; }
-.zfpanel-grid .react-datepicker__input-container input { padding-right: 28px; text-overflow: ellipsis; }
-.zfpanel-grid .react-datepicker__close-icon { right: 0; }
-.zfpanel-grid .react-datepicker__close-icon::after { background-color: #94a3b8; }
-.react-datepicker-popper { z-index: 600 !important; }
+.zfpanel-grid .zfl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.zfl-t {
+  font-size: 12px;
+  font-weight: 500;
+  color: #001848;
+}
+
+.zfpanel-grid .zfl:has(.zfpanel-range) {
+  grid-column: span 2;
+}
+
+.zfpanel-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zfpanel-range .vf-dp,
+.zfpanel-range .react-datepicker__input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.zfpanel-grid .react-datepicker__input-container input {
+  padding-right: 28px;
+  text-overflow: ellipsis;
+}
+
+.zfpanel-grid .react-datepicker__close-icon {
+  right: 0;
+}
+
+.zfpanel-grid .react-datepicker__close-icon::after {
+  background-color: #94a3b8;
+}
+
+.react-datepicker-popper {
+  z-index: 600 !important;
+}
 
 /* the date input that is open gets react-datepicker's own class – keep it styled like the others */
 .zfpanel-grid .react-datepicker__input-container input,
 .zfpanel-grid .react-datepicker-ignore-onclickoutside {
-  height: 34px; width: 100%; box-sizing: border-box; border: 1px solid #d5dae6; border-radius: 6px; padding: 0 28px 0 10px;
-  font: inherit; font-size: 13px; background: #fff; color: inherit; outline: none;
+  height: 34px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 28px 0 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+  color: inherit;
+  outline: none;
 }
+
 .zfpanel-grid .react-datepicker__input-container input:focus,
-.zfpanel-grid .react-datepicker-ignore-onclickoutside { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
-.zfpanel-grid .react-datepicker__close-icon { height: 100%; }
+.zfpanel-grid .react-datepicker-ignore-onclickoutside {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+
+.zfpanel-grid .react-datepicker__close-icon {
+  height: 100%;
+}
 
 /* DatePicker renders the input and its calendar as siblings – keep them inside one box so they never become extra grid cells */
-.df-wrap { position: relative; display: block; width: 100%; min-width: 0; }
-.zfpanel-range { display: flex; gap: 8px; min-width: 0; }
-.zfpanel-range > .df-wrap { flex: 1 1 0; }
+.df-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.zfpanel-range {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.zfpanel-range>.df-wrap {
+  flex: 1 1 0;
+}
+
+/* ---------- Filter panel (right side) ---------- */
+.fp {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(380px, 100%);
+  background: #fff;
+  z-index: 81;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 30px rgba(0, 20, 70, .18);
+  font-size: 14px;
+  color: #001848;
+}
+
+.fp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  background: #f8f9fc;
+  border-bottom: 1px solid #e1e5ee;
+  font-size: 17px;
+}
+
+.fp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: #001848;
+  cursor: pointer;
+  padding: 0;
+}
+
+.fp-reset {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: #001848;
+  cursor: pointer;
+}
+
+.fp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e1e5ee;
+  color: #7b87a6;
+}
+
+.fp-search input {
+  flex: 1;
+  height: 38px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #001848;
+  outline: 0;
+}
+
+.fp-search input:focus,
+.fp-input:focus {
+  border-color: #0a3d8f;
+}
+
+.fp-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.fp-row,
+.fp-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 17px 18px;
+  border: 0;
+  border-bottom: 1px solid #e8ebf2;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+  color: #001848;
+  cursor: pointer;
+  text-align: left;
+}
+
+.fp-row:hover,
+.fp-opt:hover {
+  background: #f5f7fc;
+}
+
+.fp-row em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: #0a3d8f;
+  margin-top: 3px;
+}
+
+.fp-opt {
+  padding: 14px 18px;
+}
+
+.fp-opt.on {
+  color: #0a3d8f;
+  font-weight: 600;
+}
+
+.fp-pad {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fp-pad .df-wrap,
+.fp-pad .vf-dp,
+.fp-pad .react-datepicker__input-container {
+  width: 100%;
+}
+
+.fp-pad .react-datepicker__input-container input {
+  width: 100%;
+  height: 38px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 10px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.fp-lbl {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fp-input {
+  height: 38px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 12px;
+  font: inherit;
+  outline: 0;
+}
+
+.fp-empty {
+  padding: 24px;
+  text-align: center;
+  color: #7b87a6;
+}
+
+.fp-mode {
+  display: flex;
+  gap: 18px;
+  padding: 16px 18px;
+  border-top: 1px solid #e1e5ee;
+  border-bottom: 1px solid #e1e5ee;
+  font-size: 14px;
+  color: #5b6785;
+}
+
+.fp-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.fp-mode input {
+  accent-color: #f97316;
+  width: 16px;
+  height: 16px;
+}
+
+.fp-foot {
+  display: flex;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+.fp-foot .zbtn {
+  min-width: 80px;
+  height: 40px;
+}
+
+.zsb-status {
+  height: 32px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+  color: #001848;
+}
+
+/* ---------- textarea in the New / Edit drawer (Description, Narration, Address) – same look as the inputs ---------- */
+.zf textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 88px;
+  max-height: 220px;
+  padding: 10px 12px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  background: #fff;
+  color: #001848;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.zf textarea::placeholder {
+  color: #94a3b8;
+}
+
+.zf textarea:focus {
+  outline: 2px solid #0a3d8f26;
+  border-color: #0a3d8f;
+}
+
+.zf textarea:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+/* ---------- character counter ("N characters remaining") ---------- */
+.zcount {
+  display: block;
+  text-align: right;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.zcount.low {
+  color: #b45309;
+}
+
+.zcount.over {
+  color: #e0314b;
+  font-weight: 600;
+}
+
+.zf [aria-invalid="true"] {
+  border-color: #e0314b;
+}
+
+/* ---------- loading states ---------- */
+@keyframes zspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes zshimmer {
+  0% {
+    background-position: -200px 0;
+  }
+
+  100% {
+    background-position: 200px 0;
+  }
+}
+
+.zspinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: zspin .7s linear infinite;
+  vertical-align: -3px;
+}
+
+.zspinner.lg {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  color: #0a3d8f;
+}
+
+.zspinner.on-btn {
+  margin-right: 8px;
+}
+
+.zloader {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #5b6483;
+  font-size: 14px;
+}
+
+.zskel-bar {
+  display: block;
+  height: 14px;
+  width: 80%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef1f7 25%, #e2e7f1 37%, #eef1f7 63%);
+  background-size: 400px 100%;
+  animation: zshimmer 1.2s ease-in-out infinite;
+}
+
+.ztable tr.row-busy {
+  opacity: .55;
+  pointer-events: none;
+}
+
+.zacts button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.zbtn:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .zspinner,
+  .zskel-bar {
+    animation-duration: 2.4s;
+  }
+}
+
+.fp-more {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 18px;
+  border: 0;
+  border-bottom: 1px solid #e8ebf2;
+  background: #f8f9fc;
+  font: inherit;
+  font-weight: 600;
+  color: #0a3d8f;
+  cursor: pointer;
+}
+
+.fp-more:hover {
+  background: #eef2fb;
+}
+
+/* quick filter inputs + "more filters" dropdown */
+.zfi.inline select,
+.zfi.inline input {
+  height: 32px;
+  width: 165px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  background: #fff;
+  color: #001848;
+  box-sizing: border-box;
+}
+
+.zfi.inline select:focus,
+.zfi.inline input:focus {
+  outline: 0;
+  border-color: #0a3d8f;
+}

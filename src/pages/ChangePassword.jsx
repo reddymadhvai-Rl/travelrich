@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { changePassword } from "../redux/adminSlice.js";
+import { toast } from "../components/Toast.jsx";
+import { firstError, vRequired, vMin, vMatch, vDifferent } from "../utils/validation.js";
 import { KeyRound, Lock, ShieldCheck, Eye, EyeOff, CircleCheck, TriangleAlert } from "lucide-react";
 
 const FIELDS = [
@@ -18,18 +22,30 @@ function strength(p) {
 const LABEL = ["", "Weak", "Fair", "Good", "Strong"];
 
 export default function ChangePassword() {
+  const dispatch = useDispatch();
+  const loading = useSelector((s) => s.admin.loading);
   const [f, setF] = useState({ current: "", next: "", confirm: "" });
   const [show, setShow] = useState({});
-  const [msg, setMsg] = useState(null);
+  const [errs, setErrs] = useState({});
   const st = strength(f.next);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (f.next.length < 6) return setMsg({ ok: false, t: "New password must be at least 6 characters" });
-    if (f.next !== f.confirm) return setMsg({ ok: false, t: "Passwords do not match" });
-    // TODO: call your API here
-    setMsg({ ok: true, t: "Password changed successfully" });
-    setF({ current: "", next: "", confirm: "" });
+    const e2 = {
+      current: vRequired(f.current, "Current password"),
+      next: firstError(vRequired(f.next, "New password"), vMin(f.next, 6, "New password"), f.current ? vDifferent(f.next, f.current) : ""),
+      confirm: firstError(vRequired(f.confirm, "Confirm password"), vMatch(f.next, f.confirm)),
+    };
+    setErrs(e2);
+    const first = ["current", "next", "confirm"].find((k) => e2[k]);
+    if (first) { document.getElementById(`cp_${first}`)?.focus(); return; }
+    try {
+      const res = await dispatch(changePassword({ oldPassword: f.current, newPassword: f.next })).unwrap();
+      toast.success(res?.message || "Password changed successfully");
+      setF({ current: "", next: "", confirm: "" });
+    } catch (err) {
+      toast.error(typeof err === "string" ? err : "Could not change password");
+    }
   };
 
   return (
@@ -47,28 +63,24 @@ export default function ChangePassword() {
           </ul>
         </aside>
 
-        <form className="cp-form" onSubmit={submit}>
+        <form className="cp-form" onSubmit={submit} noValidate>
           <h4>Change Password</h4>
           <p>Enter your current password, then choose a new one.</p>
 
-          {msg && (
-            <div className={`cp-msg ${msg.ok ? "ok" : "bad"}`}>
-              {msg.ok ? <CircleCheck size={16} /> : <TriangleAlert size={16} />} {msg.t}
-            </div>
-          )}
-
           {FIELDS.map(([k, label, ph]) => (
-            <div className="cp-field" key={k}>
+            <div className={`cp-field ${errs[k] ? "has-err" : ""}`} key={k}>
               <label htmlFor={`cp_${k}`}>{label}</label>
               <div className="cp-input">
                 <Lock size={16} />
-                <input id={`cp_${k}`} type={show[k] ? "text" : "password"} required placeholder={ph} value={f[k]}
+                <input id={`cp_${k}`} type={show[k] ? "text" : "password"} placeholder={ph} value={f[k]}
                   autoComplete={k === "current" ? "current-password" : "new-password"}
-                  onChange={(e) => { setF({ ...f, [k]: e.target.value }); setMsg(null); }} />
+                  onChange={(e) => { setF({ ...f, [k]: e.target.value }); setErrs((p) => ({ ...p, [k]: "" })); }}
+                  aria-invalid={!!errs[k]} />
                 <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })} aria-label={show[k] ? "Hide password" : "Show password"}>
                   {show[k] ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {errs[k] && <small className="ferr" role="alert">{errs[k]}</small>}
               {k === "next" && f.next && (
                 <div className="cp-meter" aria-label={`Strength: ${LABEL[st]}`}>
                   <div>{[1, 2, 3, 4].map((i) => <i key={i} className={i <= st ? `on s${st}` : ""} />)}</div>
@@ -78,7 +90,7 @@ export default function ChangePassword() {
             </div>
           ))}
 
-          <button className="btn cp-btn" type="submit"><ShieldCheck size={16} /> Update Password</button>
+          <button className="btn cp-btn" type="submit" disabled={loading}><ShieldCheck size={16} /> {loading ? "Updating..." : "Update Password"}</button>
         </form>
       </div>
     </div>

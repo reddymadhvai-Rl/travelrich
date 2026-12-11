@@ -1,58 +1,130 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { ArrowLeft, Car, FileCheck2, Camera, UserRound, Clock, TriangleAlert, List } from "lucide-react";
-import { drivers } from "../data.js";
-import { useBranches, useFuelTypes, useCategories } from "../masterStore.js";
+import {
+  Car, UserRound, Landmark, FileCheck2, Camera, ClipboardList, Wrench,
+  HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock,
+} from "lucide-react";
 import SearchSelect from "../components/SearchSelect.jsx";
 import {
-  useVehicles, addVehicle, updateVehicle, nextVehicleId, docState, daysLeft,
-  OWNERSHIP, PERMIT_TYPES, VEHICLE_STATUS,
+  useVehicles, addVehicle, updateVehicle, nextVehicleId, daysLeft, VEHICLE_STATUS,
 } from "../vehicleStore.js";
+
+/* Wire this to your auth/role check. Sections marked "Top Management only" are hidden when false. */
+const IS_TOP_MANAGEMENT = true;
 
 const MAX_IMAGE_KB = 500;
 
+const VEHICLE_TYPES = ["Hitech Bus", "Bus", "Car", "SUV", "Winger", "EV", "Auto"];
+const OWNERSHIP = ["Company-owned", "Individual-owned", "Hired"];
+const YN = ["Yes", "No"];
+const AC_TYPES = ["AC", "Non-AC"];
+const HYPO_STATUS = ["Loan active", "Loan closed"];
+
+/* Tools & equipment (Yes/No + date of handover) */
+const TOOLS = [
+  ["stepney", "Stepney / Spare Tyre"], ["stepneyRod", "Stepney Rod"], ["jack", "Jack"],
+  ["jackRod", "Jack Rod"], ["spanner", "Wheel Spanner"], ["towRod", "Tow Rod"],
+  ["toolKit", "Tool Kit"], ["torch", "Torch"], ["triangle", "Reflective Warning Triangle"],
+  ["extinguisher", "Fire Extinguisher"], ["hammer", "Safety Hammer"], ["umbrella", "Umbrella"],
+];
+
+/* First aid kit items (Yes/No + validity) */
+const FIRST_AID = [
+  ["bandages", "Adhesive Bandages (Band-Aids)"], ["gauze", "Sterile Gauze Pads"], ["cotton", "Cotton Roll"],
+  ["roller", "Roller Bandage"], ["crepe", "Crepe Bandage"], ["antisepticSol", "Antiseptic Solution"],
+  ["tape", "Medical Adhesive Tape"], ["scissors", "Scissors"], ["burn", "Burn Dressing / Burn Gel"],
+  ["antisepticCream", "Antiseptic Cream"],
+];
+
+/* Maintenance items – date of provision */
+const MAINT_PROVIDED = [
+  ["docsFile", "Vehicle Documents File"], ["cloths", "Cleaning Cloths"], ["mop", "Mop"],
+  ["bucket", "Bucket"], ["brush", "Cleaning Brush"],
+];
+/* Maintenance items – last washed date */
+const MAINT_WASH = [
+  ["seatWash", "Seat Washing", "Quarterly"],
+  ["seatCoverWash", "Seat Cover Washing", "Monthly"],
+  ["curtainWash", "Curtains Washing", "Once every 2 months"],
+];
+
+/* Documents that carry an expiry date (used for alerts + Active-status check) */
+const DOC_EXPIRIES = [
+  ["permitExpiry", "Permit"], ["fitnessExpiry", "Fitness Certificate"], ["insuranceExpiry", "Insurance"],
+  ["roadTaxExpiry", "Road Tax"], ["pucExpiry", "PUC"], ["cityPolicePermitExpiry", "City Police Permit"],
+  ["tempPermitExpiry", "Temporary Permit"], ["labourLicenceExpiry", "Labour Licence"],
+];
+
+const toolBlank = Object.fromEntries(TOOLS.flatMap(([k]) => [[`tool_${k}`, ""], [`tool_${k}_date`, ""]]));
+const aidBlank = Object.fromEntries(FIRST_AID.flatMap(([k]) => [[`fa_${k}`, ""], [`fa_${k}_valid`, ""]]));
+const provBlank = Object.fromEntries(MAINT_PROVIDED.map(([k]) => [`m_${k}`, ""]));
+const washBlank = Object.fromEntries(MAINT_WASH.map(([k]) => [`m_${k}`, ""]));
+
 const BLANK = {
-  /* Vehicle information */
-  regNo: "", vehicleName: "", type: "", ac: "", make: "", model: "", year: "", fuel: "",
-  branch: "", seats: "", luggage: "", color: "", chassisNo: "", engineNo: "", ownership: "Owned", status: "Active",
-  /* Documents */
-  rcNo: "", rcIssueDate: "", rcExpiry: "", rcDoc: "",
-  insuranceNo: "", insuranceCompany: "", insuranceStart: "", insuranceExpiry: "", insuranceDoc: "",
-  fitnessNo: "", fitnessExpiry: "", fitnessDoc: "",
-  permitType: "", permitNo: "", permitExpiry: "", permitDoc: "",
-  pucNo: "", pucExpiry: "", pucDoc: "",
-  roadTaxPaidDate: "", roadTaxExpiry: "",
-  nationalPermitNo: "", nationalPermitExpiry: "",
-  statePermitName: "", statePermitNo: "", statePermitExpiry: "",
-  otherDocs: "",
+  /* Basic vehicle information */
+  regNo: "", make: "", model: "", type: "", seats: "", mfgMonth: "", regDate: "",
+  chassisNo: "", engineNo: "", status: "Active",
+  /* Ownership details */
+  ownership: "Company-owned", ownerName: "", ownerContact: "", ownerAddress: "",
+  /* Finance & hypothecation (Top Management only) */
+  financier: "", loanAccountNo: "", loanAmount: "", emiSchedule: "", emiTenure: "", balanceMonths: "",
+  emiAmount: "", emiDeductionDate: "", outstandingPrincipal: "", hypothecationStatus: "", loanClosureDate: "",
+  assetValue: "",
+  /* Vehicle documents & validity */
+  rcNo: "", rcDoc: "",
+  permitExpiry: "", permitDistricts: "", permitDoc: "",
+  fitnessExpiry: "", fitnessDoc: "",
+  insuranceNo: "", insuranceStart: "", insuranceExpiry: "", insurancePremium: "", insuranceDoc: "",
+  roadTaxExpiry: "", roadTaxDoc: "",
+  pucExpiry: "", pucDoc: "",
+  cityPolicePermitExpiry: "", cityPolicePermitDoc: "",
+  tempPermitExpiry: "", tempPermitPlaces: "", tempPermitDoc: "",
+  labourLicenceExpiry: "", labourLicenceDoc: "",
   /* Photographs */
   photoFront: "", photoRear: "", photoLeft: "", photoRight: "",
-  /* Linked driver (details are maintained in the driver master) */
-  driver: "", driverId: "",
-  /* Timings */
-  loginTime: "", logoutTime: "", graceTime: "",
+  /* Internal office use */
+  inductionDate: "", client: "", route: "",
+  rentalType: "", monthlyRental: "", rentalDuration: "",
+  gps: "", gpsDeviceNo: "", cctv: "", cctvDeviceNo: "", rfid: "", rfidNo: "",
+  /* Tools & equipment */
+  ...toolBlank, toolsInspectionDate: "", toolsRemarks: "",
+  /* First aid kit */
+  ...aidBlank, aidInspectionDate: "", aidRemarks: "",
+  /* Maintenance */
+  ...provBlank, ...washBlank,
+  /* Fuel */
+  fuelDate: "", fuelLitres: "", fuelRate: "", odometer: "", mileage: "",
+  adblueDate: "", adblueLitres: "", adblueRate: "",
 };
 
-const NUM = ["year", "seats", "graceTime"];
-const today = () => new Date().toISOString().slice(0, 10);
+const NUM = [
+  "loanAmount", "emiTenure", "balanceMonths", "emiAmount", "emiDeductionDate", "outstandingPrincipal",
+  "assetValue", "insurancePremium", "monthlyRental", "fuelLitres", "fuelRate", "odometer", "mileage",
+  "adblueLitres", "adblueRate",
+];
 
 /* ISO yyyy-mm-dd <-> local Date (avoids timezone shifts) */
 const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : null);
 const toIso = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "");
-const toTime = (s) => {
-  if (!s) return null;
-  const [h, m] = s.split(":");
-  const d = new Date(); d.setHours(+h, +m, 0, 0); return d;
-};
-const fromTime = (d) =>
-  d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "";
 
-function Section({ icon: Icon, title, children }) {
+const ageText = (ym) => {
+  if (!ym) return null;
+  const [y, m] = ym.split("-").map(Number);
+  const now = new Date();
+  const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+  if (months < 0) return null;
+  return `Vehicle age: ${Math.floor(months / 12)} yr ${months % 12} mo`;
+};
+
+function Section({ icon: Icon, title, restricted, children }) {
   return (
     <section className="vf-sec">
-      <h3><Icon size={17} /> {title}</h3>
+      <h3>
+        <Icon size={17} /> {title}
+        {/* {restricted && <span className="vf-lock"><Lock size={12} /> Top Management only</span>} */}
+      </h3>
       <div className="vf-grid">{children}</div>
     </section>
   );
@@ -62,11 +134,6 @@ export default function VehicleForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const vehicles = useVehicles();
-  const categories = useCategories();
-  const fuelTypes = useFuelTypes();
-  const branches = useBranches();
-  // keep a vehicle's saved value selectable even if its master record was later deactivated
-  const withCur = (list, cur) => (cur && !list.includes(cur) ? [...list, cur] : list);
   const existing = id ? vehicles.find((v) => v.id === id) : null;
   const [form, setForm] = useState(() => {
     if (!existing) return BLANK;
@@ -87,20 +154,24 @@ export default function VehicleForm() {
   }
 
   const set = (k, v) => { setForm((p) => ({ ...p, [k]: v })); setErrors((p) => ({ ...p, [k]: undefined })); };
-  const docs = docState(form);
 
-  const pickDriver = (name) => {
-    const d = drivers.find((x) => x.name === name);
-    setForm((p) => ({ ...p, driver: name, driverId: d ? String(d.id) : "" }));
-  };
+  /* expired / expiring-soon documents, computed from this form's own expiry fields */
+  const docs = useMemo(() => {
+    const expired = [], soon = [];
+    DOC_EXPIRIES.forEach(([k, l]) => {
+      const d = daysLeft(form[k]);
+      if (d === null) return;
+      if (d < 0) expired.push(l); else if (d <= 30) soon.push(l);
+    });
+    return { expired, soon };
+  }, [form]);
+
+  const isCompany = form.ownership === "Company-owned";
+  const loanClosed = form.hypothecationStatus === "Loan closed";
 
   const onFile = (k) => (e) => {
     const f = e.target.files?.[0];
     if (f) set(k, f.name);
-  };
-  const onFiles = (k) => (e) => {
-    const names = [...(e.target.files || [])].map((f) => f.name);
-    if (names.length) set(k, names.join(", "));
   };
   const onImage = (k) => (e) => {
     const f = e.target.files?.[0];
@@ -112,15 +183,20 @@ export default function VehicleForm() {
     r.readAsDataURL(f);
   };
 
+  /* every field rendered in this pass is mandatory (conditional fields only when visible) */
+  const shown = [];
+
   const validate = () => {
     const e = {};
-    const req = { regNo: "Registration number", type: "Vehicle category", make: "Brand / manufacturer", model: "Model", seats: "Seating capacity", fuel: "Fuel type", ownership: "Ownership" };
-    Object.entries(req).forEach(([k, l]) => { if (!String(form[k]).trim()) e[k] = `${l} is required`; });
-    if (form.year && (form.year < 1990 || form.year > new Date().getFullYear() + 1)) e.year = "Enter a valid year";
+    shown.forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
+    if (form.ownerContact && !/^\d{10}$/.test(form.ownerContact.replace(/\D/g, "").slice(-10)))
+      e.ownerContact = "Enter a valid 10-digit contact number";
     if (form.insuranceStart && form.insuranceExpiry && form.insuranceExpiry < form.insuranceStart) e.insuranceExpiry = "Expiry is before start date";
-    if (form.rcIssueDate && form.rcExpiry && form.rcExpiry < form.rcIssueDate) e.rcExpiry = "Expiry is before issue date";
-    if (vehicles.some((v) => v.id !== existing?.id && v.regNo.replace(/\s/g, "").toLowerCase() === form.regNo.replace(/\s/g, "").toLowerCase()))
-      e.regNo = "This registration number already exists";
+    if (form.regDate && form.mfgMonth && form.regDate.slice(0, 7) < form.mfgMonth) e.regDate = "Registration is before manufacture date";
+    if (form.emiTenure !== "" && form.balanceMonths !== "" && Number(form.balanceMonths) > Number(form.emiTenure)) e.balanceMonths = "Cannot exceed EMI tenure";
+    if (form.emiDeductionDate !== "" && (Number(form.emiDeductionDate) < 1 || Number(form.emiDeductionDate) > 31)) e.emiDeductionDate = "Enter a day between 1 and 31";
+    if (vehicles.some((v) => v.id !== existing?.id && v.regNo?.replace(/\s/g, "").toLowerCase() === form.regNo.replace(/\s/g, "").toLowerCase()))
+      e.regNo = "This vehicle number already exists";
     if (form.status === "Active" && docs.expired.length) e.status = `Cannot be Active – expired: ${docs.expired.join(", ")}`;
     NUM.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "Must be 0 or more"; });
     return e;
@@ -135,52 +211,54 @@ export default function VehicleForm() {
       return;
     }
     const data = { ...form, regNo: form.regNo.trim().toUpperCase() };
+    /* IDs only apply when the device is installed */
+    if (form.gps !== "Yes") data.gpsDeviceNo = "";
+    if (form.cctv !== "Yes") data.cctvDeviceNo = "";
+    if (form.rfid !== "Yes") data.rfidNo = "";
     NUM.forEach((k) => { data[k] = data[k] === "" ? 0 : Number(data[k]); });
     existing ? updateVehicle(existing.id, data) : addVehicle({ id: vehicleId, ...data });
     nav("/vehicles", { state: { toast: existing ? "Vehicle updated successfully" : "Vehicle added successfully" } });
   };
 
-  /* field helpers */
+  /* field helper */
   const F = (k, label, props = {}) => {
+    if (!props.disabled) shown.push([k, label]); // disabled fields are not mandatory
     const nm = label.replace(/\s*\(.*?\)/g, "").toLowerCase();
-    const ph = props.placeholder ?? (props.type === "date" ? undefined : `Enter ${nm}`);
+    const noPh = props.type === "date" || props.type === "month";
+    const ph = props.placeholder ?? (noPh ? undefined : `Enter ${nm}`);
     return (
-    <div className={`zf ${errors[k] ? "vf-err" : ""}`} style={props.wide ? { gridColumn: "1 / -1" } : undefined}>
-      <label htmlFor={`v_${k}`}>{label}{props.required && <span className="zreq">*</span>}</label>
-      {props.type === "time" ? (
-        <DatePicker
-          id={`v_${k}`} selected={toTime(form[k])} onChange={(d) => set(k, fromTime(d))}
-          showTimeSelect showTimeSelectOnly timeIntervals={15} timeCaption="Time"
-          dateFormat="hh:mm aa" placeholderText="hh:mm" isClearable autoComplete="off"
-          wrapperClassName="vf-dp" />
-      ) : props.type === "date" ? (
-        <DatePicker
-          id={`v_${k}`} selected={toDate(form[k])} onChange={(d) => set(k, toIso(d))}
-          dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
-          showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
-          maxDate={props.maxDate} wrapperClassName="vf-dp" />
-      ) : props.options ? (
-        k === "status" ? (
-          <select id={`v_${k}`} value={form[k]} onChange={(e) => (props.onChange ? props.onChange(e.target.value) : set(k, e.target.value))}>
-            <option value="">{`Select ${nm}`}</option>
-            {props.options.map((o) => <option key={o}>{o}</option>)}
-          </select>
+      <div className={`zf ${errors[k] ? "vf-err" : ""}`} style={props.wide ? { gridColumn: "1 / -1" } : undefined}>
+        <label htmlFor={`v_${k}`}>{label}<span className="zreq">*</span></label>
+        {props.type === "date" ? (
+          <DatePicker
+            id={`v_${k}`} selected={toDate(form[k])} onChange={(d) => set(k, toIso(d))}
+            dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
+            showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
+            wrapperClassName="vf-dp" />
+        ) : props.options ? (
+          k === "status" || props.native ? (
+            <select id={`v_${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)}>
+              <option value="">{`Select ${nm}`}</option>
+              {props.options.map((o) => <option key={o}>{o}</option>)}
+            </select>
+          ) : (
+            <SearchSelect id={`v_${k}`} value={form[k]} options={props.options} placeholder={`Search ${nm}`}
+              onChange={(v) => set(k, v)} />
+          )
+        ) : props.textarea ? (
+          <textarea id={`v_${k}`} rows={2} value={form[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} />
         ) : (
-          <SearchSelect id={`v_${k}`} value={form[k]} options={props.options} placeholder={`Search ${nm}`}
-            onChange={(v) => (props.onChange ? props.onChange(v) : set(k, v))} />
-        )
-      ) : props.textarea ? (
-        <textarea id={`v_${k}`} rows={2} value={form[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} />
-      ) : (
-        <input id={`v_${k}`} type={props.type || "text"} value={form[k]} placeholder={ph}
-          min={props.type === "number" ? 0 : undefined} step={props.step}
-          disabled={props.disabled} readOnly={props.readOnly} onChange={(e) => set(k, e.target.value)} />
-      )}
-      {props.hint && <small className="vf-hint">{props.hint}</small>}
-      {errors[k] && <small className="zerr">{errors[k]}</small>}
-    </div>
+          <input id={`v_${k}`} type={props.type || "text"} value={form[k]} placeholder={ph}
+            min={props.type === "number" ? 0 : undefined} step={props.step}
+            disabled={props.disabled} readOnly={props.readOnly} onChange={(e) => set(k, e.target.value)} />
+        )}
+        {props.hint && <small className="vf-hint">{props.hint}</small>}
+        {errors[k] && <small className="zerr">{errors[k]}</small>}
+      </div>
     );
   };
+
+  const YNF = (k, label) => F(k, label, { options: YN, native: true });
 
   /* file upload field – stores the file name */
   const fileBox = (k, accept, onChange, clear) => (
@@ -196,8 +274,9 @@ export default function VehicleForm() {
     </label>
   );
   const U = (k, label, accept = ".pdf,.jpg,.jpeg,.png") => (
+    shown.push([k, label]),
     <div className={`zf ${errors[k] ? "vf-err" : ""}`}>
-      <label htmlFor={`v_${k}`}>{label}</label>
+      <label htmlFor={`v_${k}`}>{label}<span className="zreq">*</span></label>
       {fileBox(k, accept, onFile(k), () => set(k, ""))}
       {errors[k] && <small className="zerr">{errors[k]}</small>}
     </div>
@@ -244,76 +323,101 @@ export default function VehicleForm() {
         .vf .vf-dp { width: 100%; display: block; }
         .vf .react-datepicker-popper { z-index: 50; }
         .vf .zf input[readonly] { background: #f1f5f9; color: #475569; cursor: default; }
+        .vf .zf input:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+        .vf .vf-lock {
+          display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; padding: 2px 8px;
+          border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 500;
+        }
+        .vf .vf-sub { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #475569; }
       `}</style>
       <div className="vf-top">
-        {/* <button type="button" className="zbtn ghost" onClick={() => nav("/vehicles")}><ArrowLeft size={15} /> Back</button> */}
         <div>
           <h2>{existing ? "Edit Vehicle" : "Add New Vehicle"}</h2>
           <p>Vehicle ID: <b>{vehicleId}</b> (auto-generated)</p>
+          <p><span className="zreq">*</span> All fields are mandatory.</p>
         </div>
         <button type="button" className="zbtn vf-manage" onClick={() => nav("/vehicles")}><List size={15} /> Manage Vehicles</button>
       </div>
 
       <form onSubmit={submit} noValidate>
-        <Section icon={Car} title="Vehicle Information">
-          {F("regNo", "Vehicle Registration Number", { required: true, placeholder: "TS09AB1234" })}
-          {F("vehicleName", "Vehicle Name", { placeholder: "Innova Crysta, Ertiga, Tempo Traveller" })}
-          {F("type", "Vehicle Category", { required: true, options: withCur(categories, form.type) })}
-          {F("ac", "AC / Non-AC", { options: ["AC", "Non-AC"] })}
-          {F("make", "Brand / Manufacturer", { required: true, placeholder: "Toyota, Maruti, Force" })}
-          {F("model", "Model", { required: true, placeholder: "Innova Crysta" })}
-          {F("year", "Manufacturing Year", { type: "number", placeholder: "2024" })}
-          {F("fuel", "Fuel Type", { required: true, options: withCur(fuelTypes, form.fuel) })}
-          {F("seats", "Seating Capacity", { type: "number", required: true, placeholder: "7 (excluding driver)" })}
-          {F("luggage", "Luggage Capacity", { placeholder: "Number of bags" })}
-          {F("color", "Vehicle Colour", { placeholder: "White" })}
+        {/* 1–9 */}
+        <Section icon={Car} title="Basic Vehicle Information">
+          {F("regNo", "Vehicle Number", { required: true, placeholder: "TS09AB1234" })}
+          {F("make", "Vehicle Make / Maker's Name", { required: true, placeholder: "Toyota, Maruti, Force" })}
+          {F("model", "Vehicle Model / Maker's Classification", { required: true, placeholder: "Innova Crysta" })}
+          {F("type", "Vehicle Type", { required: true, options: VEHICLE_TYPES })}
+          {F("seats", "Seating Capacity (P+D)", { required: true, placeholder: "e.g. 7+1 (passengers + driver)" })}
+          {F("mfgMonth", "Month & Year of Manufacture", { type: "month", hint: ageText(form.mfgMonth) })}
+          {F("regDate", "Date of Registration", { type: "date" })}
           {F("chassisNo", "Chassis Number")}
           {F("engineNo", "Engine Number")}
-          {F("branch", "Branch", { options: withCur(branches, form.branch) })}
-          {F("ownership", "Ownership Type", { required: true, options: OWNERSHIP })}
           {F("status", "Vehicle Status", { options: VEHICLE_STATUS })}
         </Section>
 
-        <Section icon={FileCheck2} title="Documents & Validity">
-          {F("rcNo", "RC Number")}
-          {F("rcIssueDate", "RC Issue Date", { type: "date" })}
-          {F("rcExpiry", "RC Expiry Date (if applicable)", { type: "date", hint: exp("rcExpiry") })}
-          {U("rcDoc", "RC Document")}
+        {/* 10–13 */}
+        <Section icon={UserRound} title="Ownership Details">
+          {F("ownership", "Vehicle Ownership", { required: true, options: OWNERSHIP, native: true })}
+          {F("ownerName", "Registered Owner Name")}
+          {F("ownerContact", "Owner Contact Number", { type: "tel", placeholder: "10-digit mobile number" })}
+          {F("ownerAddress", "Owner Address", { textarea: true, wide: true })}
+        </Section>
+
+        {/* 14–22 */}
+        {IS_TOP_MANAGEMENT && (
+          <Section icon={Landmark} title="Finance & Hypothecation Details" restricted>
+            {F("financier", "Financier / Bank Name")}
+            {F("loanAccountNo", "Loan Account Number")}
+            {F("loanAmount", "Total Loan Amount (₹)", { type: "number", step: "0.01" })}
+            {U("emiSchedule", "EMI Schedule (attachment)")}
+            {F("emiTenure", "EMI Tenure (months)", { type: "number" })}
+            {F("balanceMonths", "Balance Months to be Paid", { type: "number" })}
+            {F("emiAmount", "EMI Amount per Month (₹)", { type: "number", step: "0.01" })}
+            {F("emiDeductionDate", "EMI Deduction Date (day of month)", { type: "number", placeholder: "e.g. 5" })}
+            {F("outstandingPrincipal", "Outstanding Principal Amount (₹)", { type: "number", step: "0.01", hint: "Update after each EMI payment" })}
+            {F("hypothecationStatus", "Hypothecation Status", { options: HYPO_STATUS, native: true })}
+            {loanClosed && F("loanClosureDate", "Loan Closure Date", { type: "date" })}
+            {isCompany && F("assetValue", "Asset Value (₹)", {
+              type: "number", step: "0.01",
+              hint: "Depreciates 30% per year (financial year) – company-owned fleet only",
+            })}
+          </Section>
+        )}
+
+        {/* 23–35 */}
+        <Section icon={FileCheck2} title="Vehicle Documents & Validity">
+          <p className="vf-sub">Attach a document for every entry.</p>
+          {F("rcNo", "Registration Certificate (RC) Number")}
+          {U("rcDoc", "RC Attachment")}
+
+          {F("permitExpiry", "Permit Expiry Date", { type: "date", hint: exp("permitExpiry") || "Expires every 5 years" })}
+          {F("permitDistricts", "Permit Districts", { placeholder: "Districts covered by the permit" })}
+          {U("permitDoc", "Permit Attachment")}
+
+          {F("fitnessExpiry", "Fitness Certificate Expiry Date", { type: "date", hint: exp("fitnessExpiry") || "Expires every 2 years" })}
+          {U("fitnessDoc", "Fitness Certificate Attachment")}
+
           {F("insuranceNo", "Insurance Policy Number")}
-          {F("insuranceCompany", "Insurer")}
           {F("insuranceStart", "Insurance Start Date", { type: "date" })}
-          {F("insuranceExpiry", "Insurance Expiry Date", { type: "date", hint: exp("insuranceExpiry") })}
-          {U("insuranceDoc", "Insurance Document")}
-          {F("fitnessNo", "Fitness Certificate Number")}
-          {F("fitnessExpiry", "Fitness Certificate Expiry", { type: "date", hint: exp("fitnessExpiry") })}
-          {U("fitnessDoc", "Fitness Certificate Document")}
-          {F("permitType", "Permit Type", { options: PERMIT_TYPES })}
-          {F("permitNo", "Permit Number")}
-          {F("permitExpiry", "Permit Validity", { type: "date", hint: exp("permitExpiry") })}
-          {U("permitDoc", "Permit Document")}
-          {F("pucNo", "PUC Number")}
-          {F("pucExpiry", "PUC Expiry Date", { type: "date", hint: exp("pucExpiry") })}
-          {U("pucDoc", "Pollution Certificate Document")}
-          {F("roadTaxPaidDate", "Road Tax Paid Date", { type: "date" })}
-          {F("roadTaxExpiry", "Road Tax Validity", { type: "date", hint: exp("roadTaxExpiry") })}
-          {F("nationalPermitNo", "National Permit Number (if applicable)")}
-          {F("nationalPermitExpiry", "National Permit Validity", { type: "date", hint: exp("nationalPermitExpiry") })}
-          {F("statePermitName", "State Permit – State")}
-          {F("statePermitNo", "State Permit Number")}
-          {F("statePermitExpiry", "State Permit Validity", { type: "date", hint: exp("statePermitExpiry") })}
-          <div className="zf">
-            <label htmlFor="v_otherDocs">Other Documents (PDF / Image)</label>
-            <label className={`vf-file ${form.otherDocs ? "has" : ""}`} htmlFor="v_otherDocs">
-              <input id="v_otherDocs" className="vf-file-input" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"
-                onChange={onFiles("otherDocs")} onClick={(e) => { e.target.value = ""; }} />
-              <span className="vf-file-btn">Choose files</span>
-              <span className="vf-file-name">{form.otherDocs || "No file chosen"}</span>
-              {form.otherDocs && (
-                <button type="button" className="vf-file-clear" aria-label="Remove files" title="Remove"
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); set("otherDocs", ""); }}>×</button>
-              )}
-            </label>
-          </div>
+          {F("insuranceExpiry", "Insurance Expiry Date", { type: "date", hint: exp("insuranceExpiry") || "Period of insurance – expires yearly" })}
+          {F("insurancePremium", "Insurance Premium per Year (GST incl.) (₹)", { type: "number", step: "0.01" })}
+          {U("insuranceDoc", "Insurance Attachment")}
+
+          {F("roadTaxExpiry", "Road Tax Expiry Date", { type: "date", hint: exp("roadTaxExpiry") || "Expires quarterly (every 3 months)" })}
+          {U("roadTaxDoc", "Road Tax Attachment")}
+
+          {F("pucExpiry", "PUC Certificate Expiry Date", { type: "date", hint: exp("pucExpiry") || "Expires yearly; new vehicles renew 6 months after registration" })}
+          {U("pucDoc", "PUC Attachment")}
+
+          {F("cityPolicePermitExpiry", "City Police Permit Expiry Date", { type: "date", hint: exp("cityPolicePermitExpiry") || "Expires every 6 months" })}
+          {U("cityPolicePermitDoc", "City Police Permit Attachment")}
+
+          {F("tempPermitExpiry", "Temporary Permit Expiry Date", { type: "date", hint: exp("tempPermitExpiry") })}
+          {F("tempPermitPlaces", "Temporary Permission Cities / Districts / State")}
+          {U("tempPermitDoc", "Temporary Permit Attachment")}
+
+          {F("labourLicenceExpiry", "Labour Licence Expiry Date", { type: "date", hint: exp("labourLicenceExpiry") || "Renews yearly" })}
+          {U("labourLicenceDoc", "Labour Licence Attachment")}
+
           {(docs.expired.length > 0 || docs.soon.length > 0) && (
             <div className="vf-alert" style={{ gridColumn: "1 / -1" }}>
               <TriangleAlert size={16} />
@@ -325,10 +429,12 @@ export default function VehicleForm() {
           )}
         </Section>
 
-        <Section icon={Camera} title="Vehicle Images">
-          {[["photoFront", "Front"], ["photoRear", "Rear"], ["photoLeft", "Left"], ["photoRight", "Right"]].map(([k, l]) => (
+        {/* 36–38 */}
+        <Section icon={Camera} title="Vehicle Photographs & Attachments">
+          {[["photoFront", "Front-side"], ["photoRear", "Rear-side"], ["photoLeft", "Left-side"], ["photoRight", "Right-side"]].map(([k, l]) => (
+            shown.push([k, `${l} Photograph`]),
             <div key={k} className={`zf ${errors[k] ? "vf-err" : ""}`}>
-              <label htmlFor={`v_${k}`}>{l} Photo</label>
+              <label htmlFor={`v_${k}`}>{l} Photograph<span className="zreq">*</span></label>
               {fileBox(k, "image/*", onImage(k), () => set(k, ""))}
               <small className="vf-hint">JPG / PNG, max {MAX_IMAGE_KB} KB</small>
               {form[k] && <img src={form[k]} alt={`${l} view`} style={{ marginTop: 6, maxHeight: 90, borderRadius: 6, objectFit: "cover" }} />}
@@ -337,17 +443,77 @@ export default function VehicleForm() {
           ))}
         </Section>
 
-        <Section icon={UserRound} title="Driver (linked)">
-          {F("driver", "Assigned Driver", {
-            options: drivers.map((d) => d.name), onChange: pickDriver,
-            hint: "Driver details are maintained separately and linked here.",
+        {/* 39–45 */}
+        <Section icon={ClipboardList} title="Internal Office Use">
+          {F("inductionDate", "Vehicle Induction Date", { type: "date" })}
+          {F("client", "Assigned Client / Location")}
+          {F("route", "Assigned Route")}
+          {IS_TOP_MANAGEMENT && (
+            <>
+              {F("rentalType", "Rental Operation Type", { options: AC_TYPES, native: true })}
+              {F("monthlyRental", "Monthly Rental / Contract Amount (₹)", { type: "number", step: "0.01" })}
+              {F("rentalDuration", "Contract Duration", { placeholder: "e.g. 12 months" })}
+            </>
+          )}
+          {YNF("gps", "GPS Installed")}
+          {F("gpsDeviceNo", "GPS ID", {
+            placeholder: form.gps === "Yes" ? "Enter GPS ID" : "Select Yes in GPS Installed",
+            disabled: form.gps !== "Yes",
+          })}
+          {YNF("cctv", "CCTV Installed")}
+          {F("cctvDeviceNo", "CCTV ID", {
+            placeholder: form.cctv === "Yes" ? "Enter CCTV ID" : "Select Yes in CCTV Installed",
+            disabled: form.cctv !== "Yes",
+          })}
+          {YNF("rfid", "RFID Installed")}
+          {F("rfidNo", "RFID ID", {
+            placeholder: form.rfid === "Yes" ? "Enter RFID ID" : "Select Yes in RFID Installed",
+            disabled: form.rfid !== "Yes",
           })}
         </Section>
 
-        <Section icon={Clock} title="Timings">
-          {F("loginTime", "Login Time", { type: "time" })}
-          {F("logoutTime", "Logout Time", { type: "time" })}
-          {F("graceTime", "Grace Time (minutes)", { type: "number", placeholder: "e.g. 15" })}
+        {/* 46–59 */}
+        <Section icon={Wrench} title="Tools & Equipment">
+          {TOOLS.map(([k, l]) => (
+            <Fragment key={k}>
+              {YNF(`tool_${k}`, l)}
+              {form[`tool_${k}`] === "Yes" && F(`tool_${k}_date`, `${l} – Handover Date`, { type: "date" })}
+            </Fragment>
+          ))}
+          {F("toolsInspectionDate", "Last Inspection Date", { type: "date" })}
+          {F("toolsRemarks", "Remarks", { textarea: true, wide: true })}
+        </Section>
+
+        {/* 60–71 */}
+        <Section icon={HeartPulse} title="First Aid Kit Essentials & Validity">
+          {FIRST_AID.map(([k, l]) => (
+            <Fragment key={k}>
+              {YNF(`fa_${k}`, l)}
+              {form[`fa_${k}`] === "Yes" && F(`fa_${k}_valid`, `${l} – Valid Until`, { type: "date", hint: exp(`fa_${k}_valid`) })}
+            </Fragment>
+          ))}
+          {F("aidInspectionDate", "Last Inspection Date", { type: "date" })}
+          {F("aidRemarks", "Remarks", { textarea: true, wide: true })}
+        </Section>
+
+        {/* 72–79 */}
+        <Section icon={Sparkles} title="Maintenance Checklist">
+          <p className="vf-sub">Date of provision</p>
+          {MAINT_PROVIDED.map(([k, l]) => F(`m_${k}`, `${l} – Date Provided`, { type: "date" }))}
+          <p className="vf-sub">Washing schedule</p>
+          {MAINT_WASH.map(([k, l, freq]) => F(`m_${k}`, `${l} – Last Done`, { type: "date", hint: `Frequency: ${freq}` }))}
+        </Section>
+
+        {/* 80–87 */}
+        <Section icon={Fuel} title="Fuel">
+          {F("fuelDate", "Fuel Top-up Date", { type: "date" })}
+          {F("fuelLitres", "Fuel in Litres", { type: "number", step: "0.01" })}
+          {F("fuelRate", "Fuel Rate that Day (₹/litre)", { type: "number", step: "0.01" })}
+          {F("odometer", "Odometer Reading at Fuel Top-up (km)", { type: "number" })}
+          {F("mileage", "Mileage / KMPL", { type: "number", step: "0.01", hint: form.rentalType ? `For ${form.rentalType} operation` : "Record separately for AC / Non-AC" })}
+          {F("adblueDate", "AdBlue (DEF) Top-up Date", { type: "date" })}
+          {F("adblueLitres", "AdBlue in Litres", { type: "number", step: "0.01" })}
+          {F("adblueRate", "AdBlue Rate that Day (₹/litre)", { type: "number", step: "0.01" })}
         </Section>
 
         <div className="vf-actions">

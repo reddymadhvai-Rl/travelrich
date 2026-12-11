@@ -22,7 +22,7 @@ export const PAY_MODES = ["Cash", "UPI", "Online", "Card"];
 export const CHALLAN_STATUS = ["Open", "Under Review", "Closed", "Disputed"];
 
 const ch = (id, o) => ({
-  id, challanNo: "", vehicle: "", branch: "Hyderabad", driver: "", driverMobile: "",
+  id, challanNo: "", vehicle: "", branch: "", driver: "", driverMobile: "",
   date: isoDay(0), time: "", challanType: "", violation: "", location: "", authority: "", stateCity: "", source: "",
   fine: 0, additional: 0, total: 0, payStatus: "Pending", payDate: "", payMode: "", txnId: "",
   document: [], image: [], remarks: "", challanStatus: "Open", ...o,
@@ -75,6 +75,6 @@ export const companyStore = createStore(
   seedCompanies.map((c) => ({
     id: c.id, name: c.name, type: typeOf(c.name), contact: c.contact, phone: c.phone, email: c.email,
     gst: c.gst, gstAttachment: [], pan: c.gst ? c.gst.slice(2, 12) : "", panAttachment: [], address: c.address, city: c.city,
-    state: "Telangana", pincode: (c.address.match(/\d{6}/) || [""])[0], status: c.status,
+    state: "", pincode: (c.address.match(/\d{6}/) || [""])[0], status: c.status,
   }))
 );

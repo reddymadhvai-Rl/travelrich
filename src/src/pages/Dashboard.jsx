@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import {
   Car, UserRound, Wifi, WifiOff, CalendarCheck, Navigation,
   Route, Wrench, TriangleAlert, UserX, UserCheck, Wallet, Clock,
   BellRing, ChartPie, ClipboardCheck, CalendarClock, Ban,
   ShieldCheck, BadgeCheck, Wind, FileText, Landmark, MapPin,
-  User, CheckCircle2, Hourglass, ArrowUpRight, TrendingUp, Plus, Sun, ArrowUp, ArrowDown, Receipt, BarChart3,
+  User, CheckCircle2, Hourglass, ArrowUpRight, ArrowRight, TrendingUp, Plus, Sun, ArrowUp, ArrowDown, Receipt, BarChart3,
 } from "lucide-react";
 import {
   drivers, bookings, payments,
@@ -14,48 +14,47 @@ import {
 } from "../data.js";
 import { useVehicles } from "../vehicleStore.js";
 
-const initials = (n) => String(n).split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
+export const initials = (n) => String(n).split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
+
+/* one blue colour for the Sales & Expenses bar graph */
+const BAR_COLOR = "#0a3d8f";
 
 /* ---- small reusable pieces ---- */
-// tiny decorative bar sparkline (heights derived from the label so each card differs)
-function Spark({ seed }) {
-  const bars = Array.from({ length: 8 }, (_, i) => 6 + ((seed * (i + 3) * 7) % 15));
-  return (
-    <svg className="spark" viewBox="0 0 48 22" aria-hidden="true">
-      {bars.map((h, i) => (
-        <rect key={i} x={i * 6} y={22 - h} width="4" height={h} rx="2" fill="currentColor" opacity={0.25 + i * 0.1} />
-      ))}
-    </svg>
-  );
-}
-
-function Stat({ icon: Icon, tone, value, label, sub }) {
+export function Stat({ icon: Icon, tone, value, label, sub }) {
   return (
     <div className={`stat tone-${tone}`}>
-      <div className="stat-top">
-        <span className="lbl">{label}</span>
-        <div className="stat-ico"><Icon size={20} strokeWidth={2.1} /></div>
+      <svg className="stat-wave" viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 50 C25 46 35 14 70 18 C95 21 108 8 120 0 L120 50 Z" fill="currentColor" />
+      </svg>
+      <div className="stat-body">
+        <div className="stat-ico"><Icon size={20} strokeWidth={1.9} /></div>
+        <div className="stat-txt">
+          <span className="lbl">{label}</span>
+          <div className="num">{value}</div>
+        </div>
       </div>
-      <div className="num">{value}</div>
-      <div className="stat-foot">
-        <span className="sub"><TrendingUp size={12} /> {sub}</span>
-        <Spark seed={label.length} />
-      </div>
+      <span className="sub">{sub}</span>
     </div>
   );
 }
 
-// demo figures (₹ lakhs per month). Replace with API data.
+// demo figures: January – December (₹ lakhs per month). Replace with API data.
 const monthly = [
+  { m: "Jan", sales: 88, expenses: 27 },
+  { m: "Feb", sales: 92, expenses: 28 },
+  { m: "Mar", sales: 101, expenses: 31 },
+  { m: "Apr", sales: 108, expenses: 33 },
+  { m: "May", sales: 112, expenses: 34 },
   { m: "Jun", sales: 118, expenses: 36 },
   { m: "Jul", sales: 131, expenses: 40 },
   { m: "Aug", sales: 142, expenses: 43 },
   { m: "Sep", sales: 150, expenses: 45 },
   { m: "Oct", sales: 158, expenses: 47 },
   { m: "Nov", sales: 126, expenses: 38.25 },
+  { m: "Dec", sales: 0, expenses: 0 },
 ];
 
-function PanelHead({ icon: Icon, tone, title, subtitle, count }) {
+export function PanelHead({ icon: Icon, tone, title, subtitle, count }) {
   return (
     <div className="panel-head">
       <div className={`ph-ico tone-${tone}`}><Icon size={18} /></div>
@@ -77,7 +76,7 @@ const alertIcons = {
   "Service Due": Wrench,
 };
 
-function severity(days) {
+export function severity(days) {
   if (days < 0) return { tone: "red", text: `Expired ${Math.abs(days)}d ago` };
   if (days <= 7) return { tone: "red", text: `${days} days left` };
   if (days <= 15) return { tone: "amber", text: `${days} days left` };
@@ -85,47 +84,14 @@ function severity(days) {
 }
 
 /* badge colour for a booking status */
-const bookingBadge = (s) =>
-  ({ Ongoing: "b-green", Confirmed: "b-blue", Pending: "b-amber", Completed: "b-green", Cancelled: "b-red" }[s] || "b-blue");
+export const bookingBadge = (s) =>
+  ({ Ongoing: "b-green", Confirmed: "b-blue", Pending: "b-amber", Completed: "b-green", Cancelled: "b-red", "Driver Not Came": "b-red" }[s] || "b-blue");
 
 /* current state of a vehicle for the Bookings & Vehicles panel */
 const vehicleState = (v) =>
   v.trip === "On Trip" ? { text: "On Trip", cls: "b-green" }
   : v.status === "Booked" ? { text: "Booked", cls: "b-amber" }
   : { text: "Available", cls: "b-blue" };
-
-/* Animated banner illustration: bus driving on a road, clouds + trees passing by */
-function BusIllustration() {
-  return (
-    <svg viewBox="0 0 360 170" className="banner-art" aria-hidden="true">
-      <circle cx="302" cy="34" r="20" fill="#fde68a" opacity=".9" className="sun" />
-      <g className="cloud c1" fill="#fff" opacity=".55"><ellipse cx="60" cy="38" rx="26" ry="10" /><ellipse cx="80" cy="32" rx="18" ry="9" /></g>
-      <g className="cloud c2" fill="#fff" opacity=".4"><ellipse cx="210" cy="60" rx="22" ry="8" /><ellipse cx="226" cy="55" rx="14" ry="7" /></g>
-      <g className="trees">
-        <g transform="translate(0 0)"><rect x="40" y="100" width="4" height="16" fill="#0b3b2e" /><circle cx="42" cy="96" r="12" fill="#10b981" /></g>
-        <g transform="translate(150 0)"><rect x="40" y="104" width="4" height="12" fill="#0b3b2e" /><circle cx="42" cy="100" r="9" fill="#34d399" /></g>
-        <g transform="translate(300 0)"><rect x="40" y="100" width="4" height="16" fill="#0b3b2e" /><circle cx="42" cy="96" r="12" fill="#10b981" /></g>
-        <g transform="translate(450 0)"><rect x="40" y="104" width="4" height="12" fill="#0b3b2e" /><circle cx="42" cy="100" r="9" fill="#34d399" /></g>
-      </g>
-      <rect x="0" y="130" width="360" height="40" fill="#0f2742" opacity=".55" />
-      <path className="road" d="M0 150h720" stroke="rgba(255,255,255,.7)" strokeWidth="3" strokeDasharray="16 14" />
-      <g className="bus-body">
-        <g transform="translate(96 62)">
-          <rect x="0" y="0" width="170" height="64" rx="14" fill="#fff" />
-          <rect x="0" y="40" width="170" height="10" fill="#f59e0b" />
-          <rect x="14" y="10" width="26" height="22" rx="4" fill="#bae6fd" />
-          <rect x="46" y="10" width="26" height="22" rx="4" fill="#bae6fd" />
-          <rect x="78" y="10" width="26" height="22" rx="4" fill="#bae6fd" />
-          <rect x="110" y="10" width="26" height="22" rx="4" fill="#bae6fd" />
-          <rect x="142" y="10" width="20" height="30" rx="4" fill="#7dd3fc" />
-          <circle cx="166" cy="54" r="3.5" fill="#fde047" />
-          <g className="wheel" style={{ transformOrigin: "38px 66px" }}><circle cx="38" cy="66" r="12" fill="#0f2742" /><circle cx="38" cy="66" r="5" fill="#cbd5e1" /><path d="M38 58v16M30 66h16" stroke="#64748b" strokeWidth="2" /></g>
-          <g className="wheel" style={{ transformOrigin: "132px 66px" }}><circle cx="132" cy="66" r="12" fill="#0f2742" /><circle cx="132" cy="66" r="5" fill="#cbd5e1" /><path d="M132 58v16M124 66h16" stroke="#64748b" strokeWidth="2" /></g>
-        </g>
-      </g>
-    </svg>
-  );
-}
 
 export default function Dashboard() {
   const vehicles = useVehicles();
@@ -144,7 +110,7 @@ export default function Dashboard() {
 
   // Bookings & Vehicles panel data
   const activeBookings = bookings
-    .filter((b) => b.status !== "Completed" && b.status !== "Cancelled")
+    .filter((b) => b.status !== "Completed" && b.status !== "Cancelled" && b.status !== "Driver Not Came")
     .slice(0, 5);
   const vehicleRows = vehicles.slice(0, 5);
 
@@ -157,13 +123,15 @@ export default function Dashboard() {
     { icon: Wifi, tone: "green", value: online, label: "Online Vehicles", sub: "Live tracking" },
     { icon: WifiOff, tone: "slate", value: totalVehicles - online, label: "Offline Vehicles", sub: "Not reporting" },
     { icon: CalendarCheck, tone: "teal", value: bookings.length, label: "Total Bookings", sub: "All time" },
-     { icon: Route, tone: "cyan", value: onTrip, label: "Vehicles On Trip", sub: "Running now" },
+      { icon: Route, tone: "cyan", value: onTrip, label: "Vehicles On Trip", sub: "Running now" },
     { icon: Navigation, tone: "amber", value: todayTrips, label: "Today's Trips", sub: "In progress" },
     { icon: TriangleAlert, tone: "red", value: breakdownsToday.length, label: "Today's Breakdowns", sub: "Reported today" },
     { icon: UserX, tone: "pink", value: onLeaveToday.length, label: "Employees On Leave", sub: "Today" },
     { icon: Wallet, tone: "emerald", value: "₹" + pending.toLocaleString("en-IN"), label: "Pending Payments", sub: "To collect" },
   ];
-
+  // const row2 = [
+  
+  // ];
 
   const pie = [
     { name: "On Trip", value: onTrip, color: "#0a3d8f", icon: Route },
@@ -178,9 +146,9 @@ export default function Dashboard() {
       {/* Welcome banner */}
       <section className="banner">
         <div className="banner-text">
-          <span className="banner-chip"><Sun size={13} /> {greet}, Admin</span>
+          <span className="banner-chip"><Sun size={20} /> {greet}, Admin</span>
           <div className="banner-info">
-            <h2>Your fleet at a glance</h2>
+            <h2>Your fleet at a Glance</h2>
             <p>
               {online} of {totalVehicles} vehicles online · {onTrip} on trip ·{" "}
               {importantAlerts.filter((a) => a.daysLeft <= 7).length} urgent alerts need attention.
@@ -191,7 +159,6 @@ export default function Dashboard() {
             <button className="btn outline" onClick={() => nav("/tracking")}><MapPin size={15} /> Live Tracking</button>
           </div>
         </div>
-        <BusIllustration />
       </section>
 
       <div className="stat-grid">{row1.map((s) => <Stat key={s.label} {...s} />)}</div>
@@ -204,25 +171,14 @@ export default function Dashboard() {
             subtitle="Documents & services due soon" count={importantAlerts.length} />
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Vehicle</th><th>Alert</th><th>Due Date</th><th>Status</th></tr></thead>
+              <thead><tr><th>Vehicle</th><th>Alert</th><th>Due date</th><th>Status</th></tr></thead>
               <tbody>
                 {importantAlerts.map((a) => {
-                  const Icon = alertIcons[a.type] || FileText;
                   const sev = severity(a.daysLeft);
                   return (
                     <tr key={a.id}>
-                      <td>
-                        <div className="cell-flex">
-                          <span className="mini-ico tone-blue"><Car size={15} /></span>
-                          <b>{a.vehicle}</b>
-                        </div>
-                      </td>
-                      <td>
-                        <div className="cell-flex">
-                          <span className={`mini-ico tone-${sev.tone}`}><Icon size={15} /></span>
-                          {a.type}
-                        </div>
-                      </td>
+                      <td>{a.vehicle}</td>
+                      <td>{a.type}</td>
                       <td>{a.expiry}</td>
                       <td><span className={`badge dot b-${sev.tone}`}>{sev.text}</span></td>
                     </tr>
@@ -239,7 +195,7 @@ export default function Dashboard() {
           <div className="donut">
             <ResponsiveContainer>
               <PieChart>
-                <Pie data={pie} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={4} stroke="none">
+                <Pie data={pie} dataKey="value" nameKey="name" innerRadius={68} outerRadius={96} paddingAngle={0} stroke="none">
                   {pie.map((p) => <Cell key={p.name} fill={p.color} />)}
                 </Pie>
                 <Tooltip />
@@ -248,21 +204,18 @@ export default function Dashboard() {
             <div className="donut-center">
               <Car size={20} />
               <b>{totalVehicles}</b>
-              <span>Total Vehicles</span>
+              <span>Vehicles</span>
             </div>
           </div>
           <div className="legend-list">
-            {pie.map((p) => {
-              const Icon = p.icon;
-              return (
-                <div className="legend-row" key={p.name}>
-                  <span className="mini-ico" style={{ background: p.color + "22", color: p.color }}><Icon size={15} /></span>
-                  <span className="l-name">{p.name}</span>
-                  <b>{p.value}</b>
-                  <span className="l-pct">{Math.round((p.value / totalVehicles) * 100)}%</span>
-                </div>
-              );
-            })}
+            {pie.map((p) => (
+              <div className="legend-row" key={p.name}>
+                <i className="l-dot" style={{ background: p.color }} />
+                <span className="l-name">{p.name}</span>
+                <b>{p.value}</b>
+                <span className="l-pct">{totalVehicles ? Math.round((p.value / totalVehicles) * 100) : 0}%</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -320,9 +273,8 @@ export default function Dashboard() {
             })
           )}
 
-          <button className="btn outline" style={{ width: "100%", marginTop: 10 }}
-            onClick={() => nav(bvTab === "bookings" ? "/bookings" : "/vehicles")}>
-            View all {bvTab === "bookings" ? "bookings" : "vehicles"} <ArrowUpRight size={14} />
+          <button className="view-all" onClick={() => nav(bvTab === "bookings" ? "/bookings" : "/vehicles")}>
+            View all <ArrowRight size={17} />
           </button>
         </div>
 
@@ -346,50 +298,39 @@ export default function Dashboard() {
                 : <span className="badge b-red">Leave</span>}
             </div>
           ))}
+          <button className="view-all" onClick={() => nav("/attendance/today")}>
+            View all <ArrowRight size={17} />
+          </button>
         </div>
 
-        {/* Vehicle breakdown + Sales + Expenses */}
+        {/* Sales + Expenses */}
         <div className="panel">
-          {bkTab === "sales" && <PanelHead icon={BarChart3} tone="green" title="Sales & Expenses" subtitle="Last 6 months (₹ lakhs)" />}
-          {bkTab === "expenses" && <PanelHead icon={BarChart3} tone="green" title="Sales & Expenses" subtitle="Last 6 months (₹ lakhs)" />}
+          <PanelHead icon={BarChart3} tone="green" title="Sales & Expenses" subtitle="January – December (₹ lakhs)" />
           <div className="tabs">
             <button className={bkTab === "sales" ? "on" : ""} onClick={() => setBkTab("sales")}><TrendingUp size={15} /> Sales</button>
             <button className={bkTab === "expenses" ? "on" : ""} onClick={() => setBkTab("expenses")}><Receipt size={15} /> Expenses</button>
           </div>
 
-          {bkTab === "sales" && (
-            <div className="mini-chart">
-              <ResponsiveContainer>
-                <AreaChart data={monthly} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gSales" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#16a34a" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#16a34a" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5eaf1" />
-                  <XAxis dataKey="m" tickLine={false} axisLine={false} fontSize={11} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                  <Tooltip formatter={(v) => [`₹ ${v} L`, "Sales"]} />
-                  <Area type="monotone" dataKey="sales" stroke="#16a34a" strokeWidth={2.5} fill="url(#gSales)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-
-          {bkTab === "expenses" && (
-            <div className="mini-chart">
-              <ResponsiveContainer>
-                <BarChart data={monthly} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5eaf1" />
-                  <XAxis dataKey="m" tickLine={false} axisLine={false} fontSize={11} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                  <Tooltip formatter={(v) => [`₹ ${v} L`, "Expenses"]} />
-                  <Bar dataKey="expenses" fill="#6366f1" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+          <div className="mini-chart">
+            <ResponsiveContainer>
+              <BarChart data={monthly} margin={{ top: 10, right: 8, left: -18, bottom: 0 }} barCategoryGap="14%">
+                <defs>
+                  <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0a7de0" />
+                    <stop offset="100%" stopColor="#0657b5" />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d7dee9" />
+                <XAxis dataKey="m" tickLine={false} axisLine={false} fontSize={10} interval={0} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} {...(bkTab === "sales" ? { domain: [0, 180], ticks: [0, 40, 80, 120, 160, 180] } : {})} />
+                <Tooltip cursor={{ fill: "rgba(0,29,81,.06)" }} formatter={(v) => [`₹ ${v} L`, bkTab === "sales" ? "Sales" : "Expenses"]} />
+                <Bar dataKey={bkTab} fill="url(#barGrad)" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <button className="view-all" onClick={() => nav(bkTab === "sales" ? "/payments" : "/expenses")}>
+            View all <ArrowRight size={17} />
+          </button>
         </div>
       </div>
     </>

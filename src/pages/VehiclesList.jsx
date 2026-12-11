@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "../components/Toast.jsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MapPin, MoreHorizontal, Ban, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning } from "lucide-react";
+import { MapPin, MoreHorizontal, Ban, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning, Link2 } from "lucide-react";
 import { Menu, ConfirmDialog } from "../components/DataPage.jsx";
 import { tracking } from "../data.js";
 import { usePagination } from "../components/Pagination.jsx";
 import SearchBar from "../components/SearchBar.jsx";
-import SearchSelect from "../components/SearchSelect.jsx";
+import { applyFilters, countFilters } from "../components/FilterPanel.jsx";
+import AssignVehicleModal from "../components/AssignVehicleModal.jsx";
 import { useVehicles, deleteVehicle, updateVehicle, docState, maintenanceState, showDate } from "../vehicleStore.js";
 
 const statusTone = (s) =>
@@ -19,13 +21,14 @@ export default function VehiclesList() {
   const [q, setQ] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [fv, setFv] = useState({});
-  const [toast, setToast] = useState("");
-  const timer = useRef(null);
+  const [fMode, setFMode] = useState("all");
 
-  const flash = (m) => { setToast(m); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 2600); };
-  useEffect(() => {
-    if (location.state?.toast) { flash(location.state.toast); nav(location.pathname, { replace: true, state: null }); }
-  }, [location.state]); // eslint-disable-line
+  const [assign, setAssign] = useState(null); // { vehicle? } – Assign a Vehicle popup
+  useEffect(() => { // sidebar → Vehicles → Assign Vehicle
+    if (location.state?.openAssign) { setAssign({}); nav(location.pathname, { replace: true, state: null }); }
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const flash = (m) => toast.success(m);
 
   const tabs = [
     { label: "All Vehicles", icon: Car, test: () => true },
@@ -39,15 +42,14 @@ export default function VehiclesList() {
     ["type", "Type"], ["make", "Make"], ["fuel", "Fuel"], ["ownership", "Ownership"], ["branch", "Branch"], ["status", "Status", true],
   ];
   const optionsOf = (k) => [...new Set(vehicles.map((v) => v[k]).filter(Boolean))].map(String);
-  const activeFilters = Object.values(fv).filter(Boolean).length;
+  const filterDefs = FILTERS.map(([k, label]) => ({ key: k, label, kind: "select", options: optionsOf(k) }));
+  const activeFilters = countFilters(filterDefs, fv);
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return vehicles
-      .filter(tabs[tab].test)
-      .filter((v) => FILTERS.every(([k]) => !fv[k] || String(v[k] ?? "") === fv[k]))
+    return applyFilters(vehicles.filter(tabs[tab].test), filterDefs, fv, fMode)
       .filter((v) => !t || JSON.stringify(v).toLowerCase().includes(t)); // eslint-disable-line
-  }, [vehicles, tab, q, fv]); // eslint-disable-line
+  }, [vehicles, tab, q, fv, fMode]); // eslint-disable-line
 
   const { rows: pageRows, pager } = usePagination(list);
   const [confirm, setConfirm] = useState(null);
@@ -85,41 +87,17 @@ export default function VehiclesList() {
         <div className="zbar">
           <div className="zbar-l" />
           <div className="zbar-r">
-            <SearchBar value={q} onSearch={setQ} placeholder="Search vehicles" filterOpen={showFilters} filterCount={activeFilters} onFilter={() => setShowFilters((v) => !v)} />
+            <SearchBar value={q} onSearch={setQ} placeholder="Search vehicles" defs={filterDefs} fv={fv} onFv={setFv} mode={fMode} onMode={setFMode} />
           </div>
         </div>
 
-        {showFilters && (
-          <div className="zfpanel">
-            <div className="zfpanel-head"><span>Filters</span>
-              <button type="button" className="zbtn ghost" onClick={() => setShowFilters(false)}><X size={14} /> Close</button>
-            </div>
-            <div className="zfpanel-grid">
-              {FILTERS.map(([k, label, plain]) => (
-                <div className="zfl" key={k}><span className="zfl-t">{label}</span>
-                  {plain ? (
-                    <select value={fv[k] || ""} onChange={(e) => setFv((p) => ({ ...p, [k]: e.target.value }))}>
-                      <option value="">All</option>
-                      {optionsOf(k).map((o) => <option key={o}>{o}</option>)}
-                    </select>
-                  ) : (
-                    <SearchSelect value={fv[k] || ""} options={optionsOf(k)} placeholder="All" onChange={(v) => setFv((p) => ({ ...p, [k]: v }))} />
-                  )}
-                </div>
-              ))}
-              <div className="zfpanel-clear">
-              <button type="button" className="zbtn ghost" disabled={!activeFilters} onClick={() => setFv({})}><X size={14} /> Clear filters</button>
-              </div>
-            </div>
-          </div>
-        )}
 
-        <div className="zscroll">
+        <div className="zscroll zscroll-fit">
           <table className="ztable">
             <thead>
               <tr>
                 <th className="idcol">ID</th><th>Registration No</th><th>Type</th><th>Make / Model</th>
-                <th>Seats</th><th>Fuel</th><th>Ownership</th><th>Status</th><th>Documents</th><th>Next Service</th>
+                <th>Status</th><th>Documents</th><th>Next Service</th>
                 <th className="actcol">Actions</th>
               </tr>
             </thead>
@@ -133,15 +111,13 @@ export default function VehiclesList() {
                     <td className="prim"><button type="button" className="zlink" onClick={() => nav(`/vehicles/${v.id}`)}>{v.regNo}</button></td>
                     <td>{v.type}</td>
                     <td>{v.make} {v.model}{v.year ? <span className="vf-sub">{v.year}</span> : null}</td>
-                    <td>{v.seats}</td>
-                    <td>{v.fuel}</td>
-                    <td>{v.ownership}</td>
                     <td className="zst"><span className={`zpill ${statusTone(v.status)}`}>{v.status}</span></td>
                     <td className="zst" title={d.expired.length ? `Expired: ${d.expired.join(", ")}` : d.soon.length ? `Expiring: ${d.soon.join(", ")}` : ""}><span className={`zpill ${d.tone}`}>{d.label}</span></td>
-                    <td>{showDate(v.nextServiceDue) || <span className="zmuted">—</span>}{m !== "Normal" && <span className="vf-sub" style={{ color: m === "Overdue" ? "#dc2626" : "#d97706" }}>{m}</span>}</td>
+                    <td>{showDate(v.nextServiceDue) || <span className="zmuted">N/A</span>}{m !== "Normal" && <span className="vf-sub" style={{ color: m === "Overdue" ? "#dc2626" : "#d97706" }}>{m}</span>}</td>
                     <td className="actcol">
                       <span className="zacts">
                         <button onClick={() => { const t = tracking.find((x) => x.vehicle.replace(/\s+/g, "") === String(v.regNo).replace(/\s+/g, "")); nav(t ? `/tracking/${t.id}` : "/tracking"); }} title="Location" aria-label="Location"><MapPin size={16} /></button>
+                        <button onClick={() => setAssign({ vehicle: v })} title="Assign a vehicle" aria-label="Assign a vehicle"><Link2 size={16} /></button>
                         <button onClick={() => nav(`/vehicles/${v.id}/edit`)} title="Edit" aria-label="Edit"><Pencil size={16} /></button>
                         <button className="cxl" disabled={v.status === "Inactive"} onClick={() => cancelVehicle(v)} title="Cancel" aria-label="Cancel"><Ban size={16} /></button>
                         <button className="del" onClick={() => remove(v)} title="Delete" aria-label="Delete"><Trash2 size={16} /></button>
@@ -153,7 +129,7 @@ export default function VehiclesList() {
                   </tr>
                 );
               })}
-              {!list.length && <tr><td className="zempty" colSpan={11}>No vehicles found</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={8}>No vehicles found</td></tr>}
             </tbody>
           </table>
         </div>
@@ -161,7 +137,7 @@ export default function VehiclesList() {
         {pager}
       </div>
 
-      {toast && <div className="zsnack" role="status"><span><Check size={13} /></span>{toast}</div>}
+      {assign && <AssignVehicleModal vehicle={assign.vehicle} onClose={() => setAssign(null)} />}
       <ConfirmDialog cfg={confirm} onClose={() => setConfirm(null)} />
     </div>
   );

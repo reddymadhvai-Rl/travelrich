@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "../components/Toast.jsx";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { usePagination } from "../components/Pagination.jsx";
 import { ChevronLeft, ChevronRight, Wallet, Users, MinusCircle, IndianRupee, FileText, Printer, ArrowLeft, CircleCheck, Hourglass } from "lucide-react";
@@ -201,7 +202,7 @@ export default function PayrollPage() {
                   <td style={{ textAlign: "right" }}>{money(c.deductions)}</td>
                   <td style={{ textAlign: "right", fontWeight: 700 }}>{money(c.net)}</td>
                   <td>
-                    <button type="button" className={`pay-chip ${paid[key] ? "paid" : ""}`} onClick={() => setPaid((p) => ({ ...p, [key]: !p[key] }))} title="Click to toggle">
+                    <button type="button" className={`pay-chip ${paid[key] ? "paid" : ""}`} onClick={() => { toast.success(paid[key] ? "Marked as unpaid" : "Marked as paid"); setPaid((p) => ({ ...p, [key]: !p[key] })); }} title="Click to toggle">
                       {paid[key] ? <><CircleCheck size={13} /> Paid</> : <><Hourglass size={13} /> Pending</>}
                     </button>
                   </td>

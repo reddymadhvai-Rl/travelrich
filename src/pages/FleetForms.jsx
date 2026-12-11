@@ -72,7 +72,7 @@ export const challanSections = ({ vehicles, branches }) => [
       { key: "stateCity", label: "State / City", type: "select", options: STATE_CITIES },
       { key: "source", label: "Challan Source", type: "select", options: CHALLAN_SOURCES },
       { key: "location", label: "Challan Location", placeholder: "Where the challan was issued" },
-      { key: "violation", label: "Violation Description", type: "textarea", span: 4, placeholder: "Describe the violation" },
+      { key: "violation", label: "Violation Description", type: "textarea", maxLength: 50, span: 4, placeholder: "Describe the violation" },
     ],
   },
   {
@@ -263,7 +263,7 @@ export const assignmentSections = ({ vehicles, branches }) => {
         {
           key: "targetName", visible: notEmployee, required: true, type: "select",
           label: (f) => `${f.assignedTo} Name`,
-          options: (f) => (f.assignedTo === "Branch" ? ASSIGN_BRANCHES : f.assignedTo === "Client" ? companies.map((c) => c.name) : DEPARTMENTS),
+          options: (f) => (f.assignedTo === "Branch" ? branches : f.assignedTo === "Client" ? companies.map((c) => c.name) : DEPARTMENTS),
         },
         {
           key: "employee", label: "Employee Name", type: "search", options: staffNames, disabled: notEmployee,
@@ -302,7 +302,6 @@ export const assignmentSections = ({ vehicles, branches }) => {
     },
   ];
 };
-const ASSIGN_BRANCHES = ["Hyderabad", "Secunderabad", "Vijayawada", "Visakhapatnam"];
 
 export function AssignmentForm() {
   const rec = useRecordPage({ store: assignmentStore, listPath: "/company-assignments", singular: "Assignment" });

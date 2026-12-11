@@ -3,18 +3,34 @@ import {
   IndianRupee, Phone, IdCard, Paperclip, Lock, Fingerprint, Mail, ShieldCheck, FileText, Wallet, Gauge, Clock, Tag, Navigation, UserCheck, UserX, CircleCheck, Hourglass, Wifi, WifiOff,
 } from "lucide-react";
 import DataPage from "../components/DataPage.jsx";
+import { useEffect, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { fetchDrivers } from "../redux/driversSlice.js";
 import { History, Building2, Mail as MailIcon } from "lucide-react";
 import { useVehicles } from "../vehicleStore.js";
-import { useBranches } from "../masterStore.js";
+import { useBranches, useStore } from "../masterStore.js";
+import { roleStore } from "../teamStore.js";
 import { vehicles, drivers, bookings, expenses, expenseHeads, payments, users, companies } from "../data.js";
 
 const SERVICE_TYPES = ["Vehicle Transportation", "Employee Transportation", "School / College Transportation", "Tour & Travel"];
 const VEHICLE_TYPES = ["Swift Dzire", "Ertiga", "Innova", "Innova Crysta", "Tempo Traveller", "Mini Bus", "Volvo Bus"];
-const driverNames = drivers.map((d) => d.name);
+const sampleDriverNames = drivers.map((d) => d.name);
+/* driver dropdown: real drivers from the Drivers API (redux); sample names only if none have loaded */
+function useDriverNames() {
+  const dispatch = useDispatch();
+  const list = useSelector((st) => st.drivers.list);
+  useEffect(() => { if (!list.length) dispatch(fetchDrivers()).unwrap().catch(() => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => {
+    const names = list.filter((d) => d.status !== "Inactive").map((d) => d.name).filter(Boolean);
+    return names.length ? names : sampleDriverNames;
+  }, [list]);
+}
 const vehicleNos = vehicles.map((v) => v.number);
 
-export const VehiclesPage = () => (
+export const VehiclesPage = () => {
+  const driverNames = useDriverNames();
+  return (
   <DataPage
     title="Vehicles" singular="Vehicle" idPrefix="VH" initial={vehicles}
     subtitle="Click a vehicle to edit its details"
@@ -40,65 +56,7 @@ export const VehiclesPage = () => (
       { key: "driver", label: "Driver", type: "select", options: driverNames, half: true },
       { key: "status", label: "Status", type: "select", options: ["Online", "Offline"], default: "Offline", half: true },
       { key: "trip", label: "Trip", type: "select", options: ["No Booking", "Booked", "On Trip"], default: "No Booking" },
-      { key: "notes", label: "Description", type: "rich" },
-    ]}
-  />
-);
-
-export const DriversPage = () => {
-  const branches = useBranches();
-  return (
-  <DataPage
-    title="Drivers" singular="Driver" idPrefix="DR" initial={drivers}
-    subtitle="Click a driver to edit their details"
-    tabs={[
-      { label: "All Drivers", icon: UserRound },
-      { label: "Available", icon: UserCheck, test: (r) => r.status === "Available" },
-      { label: "Assigned", icon: Car, test: (r) => r.status === "Assigned" },
-      { label: "On Leave", icon: UserX, test: (r) => r.status === "On Leave" },
-    ]}
-    columns={[
-      { key: "id", label: "ID", id: true },
-      { key: "name", label: "Full Name", icon: UserRound, primary: true },
-      { key: "phone", label: "Mobile Number", icon: Phone },
-      { key: "alternate", label: "Alternate Number", icon: Phone },
-      { key: "license", label: "Driving Licence No", icon: IdCard },
-      { key: "licenceType", label: "Licence Type", icon: IdCard },
-      { key: "expiry", label: "Licence Expiry", icon: CalendarDays },
-      { key: "licenceCopy", label: "Licence Copy", icon: Paperclip, files: true },
-      { key: "aadhaar", label: "Aadhaar No", icon: Fingerprint },
-      { key: "aadhaarCopy", label: "Aadhaar Copy", icon: Paperclip, files: true },
-      { key: "empId", label: "Emp ID", icon: IdCard },
-      { key: "branch", label: "Branch", icon: Building2 },
-      { key: "presentAddress", label: "Present Address", icon: MapPin },
-      { key: "permanentAddress", label: "Permanent Address", icon: MapPin },
-      { key: "state", label: "State", icon: MapPin },
-      { key: "salary", label: "Salary", icon: IndianRupee, money: true },
-      { key: "attachment", label: "Attachment", icon: Paperclip, files: true },
-      { key: "experience", label: "Experience (Yrs)", icon: Clock },
-      { key: "salaryType", label: "Salary Type", icon: Wallet },
-      { key: "status", label: "Status", icon: Activity, badge: true },
-    ]}
-    fields={[
-      { key: "name", label: "Driver Name (Full Name)", required: true, placeholder: "Enter full name as on licence" },
-      { key: "phone", label: "Mobile Number", type: "tel", required: true, placeholder: "Enter 10 digit mobile number", half: true },
-      { key: "alternate", label: "Alternate Number (Emergency Contact)", type: "tel", placeholder: "Enter emergency contact number", half: true },
-      { key: "license", label: "Driving Licence Number (DL)", required: true, placeholder: "e.g. TS0920190012345", half: true },
-      { key: "licenceType", label: "Licence Type", type: "select", options: ["LMV", "Transport", "HMV", "Other"], placeholder: "Select licence type", half: true },
-      { key: "expiry", label: "Licence Expiry Date (Renewal Reminder)", type: "date", required: true, placeholder: "dd/mm/yyyy", half: true },
-      { key: "licenceCopy", label: "Licence Copy", type: "file", half: true },
-      { key: "aadhaar", label: "Aadhaar No", placeholder: "Enter Aadhaar number (e.g. 1234 5678 9012)", half: true },
-      { key: "aadhaarCopy", label: "Aadhaar Copy", type: "file", half: true },
-      { key: "empId", label: "Emp ID", placeholder: "Enter employee ID", half: true },
-      { key: "branch", label: "Branch", type: "select", options: branches, placeholder: "Select branch", half: true },
-      { key: "presentAddress", label: "Present Address", type: "textarea", placeholder: "Enter present address" },
-      { key: "permanentAddress", label: "Permanent Address", type: "textarea", placeholder: "Enter permanent address" },
-      { key: "state", label: "State", placeholder: "Enter state", half: true },
-      { key: "salary", label: "Salary (₹)", type: "number", placeholder: "Enter salary amount", half: true },
-      { key: "attachment", label: "Attachment", type: "file" },
-      { key: "experience", label: "Experience (Years)", type: "number", placeholder: "Enter years of experience", half: true },
-      { key: "salaryType", label: "Salary Type", type: "select", options: ["Monthly", "Per trip"], placeholder: "Select salary type", half: true },
-      { key: "status", label: "Driver Status", type: "select", options: ["Available", "Assigned", "On Leave"], default: "Available", placeholder: "Select driver status", half: true },
+      { key: "notes", label: "Description", type: "rich", maxLength: 50 },
     ]}
   />
   );
@@ -106,7 +64,9 @@ export const DriversPage = () => {
 
 const bookingBalance = (f) => Number(f.amount || 0) - Number(f.discount || 0) - Number(f.advance || 0) - Number(f.paid || 0);
 
-export const BookingsPage = () => (
+export const BookingsPage = () => {
+  const driverNames = useDriverNames();
+  return (
   <DataPage
     title="Bookings" singular="Booking" idPrefix="BK" initial={bookings}
     subtitle="Click a booking to edit it"
@@ -115,6 +75,7 @@ export const BookingsPage = () => (
       { label: "All Bookings", icon: CalendarCheck },
       { label: "Ongoing", icon: Hourglass, test: (r) => r.status === "Ongoing" },
       { label: "Completed", icon: CircleCheck, test: (r) => r.status === "Completed" },
+      { label: "Driver Not Came", icon: UserX, test: (r) => r.status === "Driver Not Came" },
     ]}
     columns={[
       { key: "id", label: "Booking ID", id: true },
@@ -145,34 +106,12 @@ export const BookingsPage = () => (
       { key: "advance", label: "Advance (₹)", type: "number", default: 0, half: true },
       { key: "paid", label: "Paid (₹)", type: "number", default: 0, half: true },
       { key: "balance", label: "Balance (₹)", type: "number", compute: bookingBalance, half: true },
-      { key: "status", label: "Status", type: "select", options: ["Confirmed", "Ongoing", "Completed", "Cancelled"], default: "Confirmed", half: true },
-      { key: "notes", label: "Description", type: "rich" },
+      { key: "status", label: "Status", type: "select", options: ["Confirmed", "Ongoing", "Completed", "Driver Not Came", "Cancelled"], default: "Confirmed", half: true },
+      { key: "notes", label: "Description", type: "rich", maxLength: 50 },
     ]}
   />
-);
-
-export const ExpenseHeadsPage = () => (
-  <DataPage
-    title="Expense Heads" singular="Expense Head" idPrefix="EH" initial={expenseHeads}
-    subtitle="Categories used when recording expenses"
-    tabs={[
-      { label: "All Heads", icon: Tag },
-      { label: "Active", icon: UserCheck, test: (r) => r.status === "Active" },
-      { label: "Inactive", icon: UserX, test: (r) => r.status === "Inactive" },
-    ]}
-    columns={[
-      { key: "id", label: "ID", id: true },
-      { key: "name", label: "Expense Head Title", icon: Tag, primary: true },
-      { key: "narration", label: "Narration", icon: FileText },
-      { key: "status", label: "Status", icon: Activity, badge: true },
-    ]}
-    fields={[
-      { key: "name", label: "Expense Head Title", required: true, placeholder: "e.g. Fuel" },
-      { key: "narration", label: "Narration", type: "textarea", placeholder: "Enter narration" },
-      { key: "status", label: "Status", type: "select", options: ["Active", "Inactive"], default: "Active" },
-    ]}
-  />
-);
+  );
+};
 
 export const ExpensesPage = () => (
   <DataPage
@@ -237,7 +176,9 @@ export const PaymentsPage = () => (
   />
 );
 
-export const UsersPage = () => (
+export const UsersPage = () => {
+  const roleNames = useStore(roleStore).filter((r) => r.status !== "Inactive").map((r) => r.name);
+  return (
   <DataPage
     title="Users" singular="User" idPrefix="US" initial={users}
     subtitle="Click a user to edit their details"
@@ -259,9 +200,10 @@ export const UsersPage = () => (
       { key: "name", label: "User Name", required: true, half: true },
       { key: "email", label: "Email", type: "email", required: true, half: true },
       { key: "phone", label: "Phone Number", type: "tel", required: true, half: true },
-      { key: "role", label: "Role", type: "select", options: ["Super Admin", "Manager", "Dispatcher", "Accountant"], required: true, half: true },
+      { key: "role", label: "Role", type: "select", options: roleNames, required: true, half: true },
       { key: "status", label: "Status", type: "select", options: ["Active", "Inactive"], default: "Active", half: true },
       { key: "password", label: "Password", type: "password", required: true, placeholder: "Minimum 6 characters", half: true },
     ]}
   />
-);
+  );
+};

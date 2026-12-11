@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "../components/Toast.jsx";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   UserCheck, UserX, UserMinus, Users, CalendarDays, Clock, Pencil, Check, Save, Settings2, Plus,
@@ -90,7 +91,7 @@ export function TodayAttendance() {
                   <td><div className="cell-flex"><span className="pic tone-teal att-pic">{initials(r.name)}</span><b>{r.name}</b></div></td>
                   <td>{r.role}</td>
                   <td>{r.phone}</td>
-                  <td>{r.in ? <span className="badge b-green"><Clock size={11} /> {r.in}</span> : "—"}</td>
+                  <td>{r.in ? <span className="badge b-green"><Clock size={11} /> {r.in}</span> : "N/A"}</td>
                   <td><span className={`badge ${statusCls[r.status]}`}>{r.status}</span></td>
                   <td>
                     <span className="att-acts">
@@ -122,8 +123,6 @@ export function AddAttendance() {
     const cur = getRecord(staff.find((s) => s.id === emp) || staff[0], date);
     return { emp, date, status: cur?.status || "Present", in: cur?.in || "", out: cur?.out || "", remarks: cur?.remarks || "" };
   });
-  const [err, setErr] = useState("");
-  const [toast, setToast] = useState("");
 
   const load = (emp, date) => {
     const cur = getRecord(staff.find((s) => s.id === emp), date);
@@ -133,12 +132,10 @@ export function AddAttendance() {
 
   const save = (e) => {
     e.preventDefault();
-    if (!f.date) return setErr("Select a date");
-    if (f.date > todayIso()) return setErr("Attendance cannot be marked for a future date");
-    setErr("");
+    if (!f.date) return toast.error("Select a date");
+    if (f.date > todayIso()) return toast.error("Attendance cannot be marked for a future date");
     setRecord(f.emp, f.date, { status: f.status, in: f.status === "Present" ? f.in || nowTime() : "", out: f.status === "Present" ? f.out : "", remarks: f.remarks });
-    setToast("Attendance saved");
-    setTimeout(() => setToast(""), 2200);
+    toast.success("Attendance saved");
   };
 
   const dayRows = staff.map((s) => ({ ...s, rec: getRecord(s, f.date) }));
@@ -147,7 +144,6 @@ export function AddAttendance() {
     <div className="att-add-grid">
       <form className="panel" onSubmit={save} noValidate>
         <h3 className="att-h"><CalendarDays size={17} /> Add Attendance</h3>
-        {err && <div className="err" style={{ marginBottom: 10 }}>{err}</div>}
         <div className="zf att-f"><label>Employee<span className="zreq">*</span></label><StaffSelect value={f.emp} onChange={(v) => set("emp", v)} /></div>
         <div className="zrow2 att-f">
           <div className="zf"><label>Date<span className="zreq">*</span></label><DateField value={f.date} max={todayIso()} clearable={false} onChange={(v) => set("date", v)} /></div>
@@ -166,7 +162,6 @@ export function AddAttendance() {
           <button className="btn" type="submit"><Save size={15} /> Save Attendance</button>
           <button className="btn outline" type="button" onClick={() => nav("/attendance/today")}>Back to Today</button>
         </div>
-        {toast && <div className="hint" style={{ marginTop: 10 }}><Check size={13} style={{ verticalAlign: -2 }} /> {toast}</div>}
       </form>
 
       <div className="panel">
@@ -178,8 +173,8 @@ export function AddAttendance() {
               {dayRows.map((r) => (
                 <tr key={r.id} className={r.id === f.emp ? "att-sel" : ""} onClick={() => set("emp", r.id)} style={{ cursor: "pointer" }}>
                   <td><b>{r.name}</b><small className="att-sub">{r.role}</small></td>
-                  <td>{r.rec ? <span className={`badge ${statusCls[r.rec.status]}`}>{r.rec.status}</span> : "—"}</td>
-                  <td>{r.rec?.in || "—"}</td><td>{r.rec?.out || "—"}</td>
+                  <td>{r.rec ? <span className={`badge ${statusCls[r.rec.status]}`}>{r.rec.status}</span> : "N/A"}</td>
+                  <td>{r.rec?.in || "N/A"}</td><td>{r.rec?.out || "N/A"}</td>
                 </tr>
               ))}
             </tbody>

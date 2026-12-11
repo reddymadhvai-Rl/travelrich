@@ -4,8 +4,7 @@ import { ArrowLeft, History, IndianRupee, Wallet, ArrowDownToLine, Receipt, X, D
 import { paymentHistory, bookings } from "../data.js";
 import { usePagination } from "../components/Pagination.jsx";
 import SearchBar from "../components/SearchBar.jsx";
-import SearchSelect from "../components/SearchSelect.jsx";
-import DateField from "../components/DateField.jsx";
+import { applyFilters, countFilters } from "../components/FilterPanel.jsx";
 
 const money = (v) => "₹" + Number(v || 0).toLocaleString("en-IN");
 const pad = (n) => String(n).padStart(2, "0");
@@ -14,24 +13,25 @@ const MODES = ["UPI", "Cash", "Bank Transfer", "Cheque", "Card"];
 
 export default function PaymentHistory() {
   const nav = useNavigate();
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [booking, setBooking] = useState("");
-  const [mode, setMode] = useState("");
+  const [fv, setFv] = useState({});
+  const [fMode, setFMode] = useState("all");
+  const filterDefs = [
+    { key: "iso", label: "Date", kind: "date" },
+    { key: "booking", label: "Booking", kind: "select", options: bookings.map((b) => b.id) },
+    { key: "mode", label: "Payment Mode", kind: "select", options: MODES },
+  ];
   const [q, setQ] = useState("");
   const [showFilters, setShowFilters] = useState(false);
 
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return paymentHistory
-      .map((r) => ({ ...r, iso: toIso(r.date) }))
-      .filter((r) => (!from || r.iso >= from) && (!to || r.iso <= to) && (!booking || r.booking === booking) && (!mode || r.mode === mode))
+    return applyFilters(paymentHistory.map((r) => ({ ...r, iso: toIso(r.date) })), filterDefs, fv, fMode)
       .filter((r) => !t || JSON.stringify(r).toLowerCase().includes(t))
       .sort((a, b) => b.iso.localeCompare(a.iso) || b.id.localeCompare(a.id));
-  }, [from, to, booking, mode, q]);
+  }, [fv, fMode, q]);
 
   const { rows: pageRows, pager } = usePagination(rows);
-  const activeFilters = [from, to, booking, mode].filter(Boolean).length;
+  const activeFilters = countFilters(filterDefs, fv);
   const total = rows.reduce((s, r) => s + r.amount, 0);
   const adv = rows.filter((r) => r.type === "Advance").reduce((s, r) => s + r.amount, 0);
   const cards = [
@@ -74,29 +74,9 @@ export default function PaymentHistory() {
         <div className="zbar">
           <div className="zbar-l" />
           <div className="zbar-r">
-            <SearchBar value={q} onSearch={setQ} placeholder="Search customer, ref…" filterOpen={showFilters} filterCount={activeFilters} onFilter={() => setShowFilters((v) => !v)} />
+            <SearchBar value={q} onSearch={setQ} placeholder="Search customer, ref…" defs={filterDefs} fv={fv} onFv={setFv} mode={fMode} onMode={setFMode} />
           </div>
         </div>
-        {showFilters && (
-          <div className="zfpanel">
-            <div className="zfpanel-head"><span>Filters</span>
-              <button type="button" className="zbtn ghost" onClick={() => setShowFilters(false)}><X size={14} /> Close</button>
-            </div>
-            <div className="zfpanel-grid">
-              <div className="zfl"><span className="zfl-t">Date</span>
-                <span className="zfpanel-range">
-                  <DateField value={from} max={to || undefined} placeholder="From" onChange={setFrom} />
-                  <DateField value={to} min={from || undefined} placeholder="To" onChange={setTo} />
-                </span>
-              </div>
-              <div className="zfl"><span className="zfl-t">Booking</span><SearchSelect value={booking} options={bookings.map((b) => b.id)} placeholder="All" onChange={setBooking} /></div>
-              <div className="zfl"><span className="zfl-t">Payment Mode</span><SearchSelect value={mode} options={MODES} placeholder="All" onChange={setMode} /></div>
-              <div className="zfpanel-clear">
-              <button type="button" className="zbtn ghost" disabled={!activeFilters} onClick={() => { setFrom(""); setTo(""); setBooking(""); setMode(""); }}><X size={14} /> Clear filters</button>
-              </div>
-            </div>
-          </div>
-        )}
         <div className="zscroll">
           <table className="ztable">
             <thead>

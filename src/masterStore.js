@@ -17,26 +17,12 @@ export function useStore(store) {
 }
 
 /* ---------- Master data ---------- */
-export const branchStore = createStore([
-  { id: 1, name: "Hyderabad", code: "HYD", city: "Hyderabad", contactName: "Madhavi", contactMobile: "98480 00002", email: "hyderabad@travelrich.com", address: "Plot 12, Madhapur, Hyderabad 500081", status: "Active" },
-  { id: 2, name: "Secunderabad", code: "SEC", city: "Secunderabad", contactName: "Rajesh", contactMobile: "98480 00003", email: "secunderabad@travelrich.com", address: "Trimulgherry, Secunderabad 500015", status: "Active" },
-  { id: 3, name: "Vijayawada", code: "VJA", city: "Vijayawada", contactName: "Srinivas Rao", contactMobile: "98480 00005", email: "vijayawada@travelrich.com", address: "Benz Circle, Vijayawada 520010", status: "Active" },
-  { id: 4, name: "Visakhapatnam", code: "VSP", city: "Visakhapatnam", contactName: "Lakshmi Prasad", contactMobile: "98480 00006", email: "visakhapatnam@travelrich.com", address: "Dwaraka Nagar, Visakhapatnam 530016", status: "Active" },
-]);
+/* filled from POST /admin/branches/list (see redux/branchesSlice.js) */
+export const branchStore = createStore([]);
 
-export const fuelTypeStore = createStore([
-  { id: 1, name: "Petrol", description: "Petrol / gasoline engines", status: "Active" },
-  { id: 2, name: "Diesel", description: "Diesel engines", status: "Active" },
-  { id: 3, name: "CNG", description: "Compressed natural gas", status: "Active" },
-  { id: 4, name: "Electric", description: "Battery electric vehicles", status: "Active" },
-  { id: 5, name: "Hybrid", description: "Petrol / electric hybrid", status: "Active" },
-]);
-
-export const categoryStore = createStore(
-  ["Car", "SUV", "MUV", "Sedan", "Tempo Traveller", "Mini Bus", "Bus"].map((name, i) => ({
-    id: i + 1, name, description: "", status: "Active",
-  }))
-);
+/* filled from the API (see masterApi.js loadMasters + the Fuel Types / Vehicle Category pages) */
+export const fuelTypeStore = createStore([]);
+export const categoryStore = createStore([]);
 
 /* active names only – used by dropdowns elsewhere in the app */
 const activeNames = (rows) => rows.filter((r) => r.status !== "Inactive").map((r) => r.name);

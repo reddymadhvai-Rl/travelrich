@@ -14,13 +14,13 @@ import {
 } from "../data.js";
 import { useVehicles } from "../vehicleStore.js";
 
-const initials = (n) => String(n).split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
+export const initials = (n) => String(n).split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
 
 /* one blue colour for the Sales & Expenses bar graph */
 const BAR_COLOR = "#0a3d8f";
 
 /* ---- small reusable pieces ---- */
-function Stat({ icon: Icon, tone, value, label, sub }) {
+export function Stat({ icon: Icon, tone, value, label, sub }) {
   return (
     <div className={`stat tone-${tone}`}>
       <svg className="stat-wave" viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true">
@@ -54,7 +54,7 @@ const monthly = [
   { m: "Dec", sales: 0, expenses: 0 },
 ];
 
-function PanelHead({ icon: Icon, tone, title, subtitle, count }) {
+export function PanelHead({ icon: Icon, tone, title, subtitle, count }) {
   return (
     <div className="panel-head">
       <div className={`ph-ico tone-${tone}`}><Icon size={18} /></div>
@@ -76,7 +76,7 @@ const alertIcons = {
   "Service Due": Wrench,
 };
 
-function severity(days) {
+export function severity(days) {
   if (days < 0) return { tone: "red", text: `Expired ${Math.abs(days)}d ago` };
   if (days <= 7) return { tone: "red", text: `${days} days left` };
   if (days <= 15) return { tone: "amber", text: `${days} days left` };
@@ -84,8 +84,8 @@ function severity(days) {
 }
 
 /* badge colour for a booking status */
-const bookingBadge = (s) =>
-  ({ Ongoing: "b-green", Confirmed: "b-blue", Pending: "b-amber", Completed: "b-green", Cancelled: "b-red" }[s] || "b-blue");
+export const bookingBadge = (s) =>
+  ({ Ongoing: "b-green", Confirmed: "b-blue", Pending: "b-amber", Completed: "b-green", Cancelled: "b-red", "Driver Not Came": "b-red" }[s] || "b-blue");
 
 /* current state of a vehicle for the Bookings & Vehicles panel */
 const vehicleState = (v) =>
@@ -110,7 +110,7 @@ export default function Dashboard() {
 
   // Bookings & Vehicles panel data
   const activeBookings = bookings
-    .filter((b) => b.status !== "Completed" && b.status !== "Cancelled")
+    .filter((b) => b.status !== "Completed" && b.status !== "Cancelled" && b.status !== "Driver Not Came")
     .slice(0, 5);
   const vehicleRows = vehicles.slice(0, 5);
 

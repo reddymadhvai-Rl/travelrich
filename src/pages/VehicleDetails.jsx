@@ -13,7 +13,7 @@ const inr = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
 const vehicleTone = (s) =>
   ({ Available: "st-teal", Booked: "st-orange", "Under Maintenance": "st-blue", Inactive: "st-gray", Blocked: "st-red", Retired: "st-gray" }[s] || "st-blue");
-const bookingTone = (s) => ({ Ongoing: "st-orange", Confirmed: "st-blue", Completed: "st-teal", Cancelled: "st-red" }[s] || "st-gray");
+const bookingTone = (s) => ({ Ongoing: "st-orange", Confirmed: "st-blue", Completed: "st-teal", Cancelled: "st-red", "Driver Not Came": "st-red" }[s] || "st-gray");
 const payTone = (s) => ({ Paid: "st-teal", Partial: "st-orange", Pending: "st-red" }[s] || "st-gray");
 const dutyTone = (s) => ({ "On Duty": "st-teal", "Off Duty": "st-gray" }[s] || "st-gray");
 
@@ -62,7 +62,7 @@ function Table({ cols, rows, empty, foot }) {
                   return (
                     <td key={c.label} className={c.badge ? "zst" : c.primary ? "prim" : undefined}
                       style={c.right ? { textAlign: "right" } : undefined}>
-                      {val === "" || val === undefined || val === null ? <span className="zmuted">—</span> : c.badge ? <span className={`zpill ${c.badge(r)}`}>{val}</span> : val}
+                      {val === "" || val === undefined || val === null ? <span className="zmuted">N/A</span> : c.badge ? <span className={`zpill ${c.badge(r)}`}>{val}</span> : val}
                     </td>
                   );
                 })}

@@ -1,3 +1,4 @@
+import SearchBar from "../components/SearchBar.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
@@ -110,10 +111,7 @@ export default function TrackingPage() {
         <div className="zbar">
           <div className="zbar-l" />
           <div className="zbar-r">
-            <div className="zsearch">
-              <input placeholder="Search tracking" value={q} onChange={(e) => setQ(e.target.value)} />
-              {q && <button onClick={() => setQ("")} aria-label="Clear"><X size={15} /></button>}
-            </div>
+            <SearchBar value={q} onSearch={setQ} placeholder="Search tracking" />
           </div>
         </div>
 

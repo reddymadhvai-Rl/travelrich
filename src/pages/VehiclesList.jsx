@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "../components/Toast.jsx";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MapPin, MoreHorizontal, Ban, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning, Link2 } from "lucide-react";
+import { MapPin, MoreHorizontal, Ban, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning } from "lucide-react";
 import { Menu, ConfirmDialog } from "../components/DataPage.jsx";
 import { tracking } from "../data.js";
 import { usePagination } from "../components/Pagination.jsx";
 import SearchBar from "../components/SearchBar.jsx";
 import { applyFilters, countFilters } from "../components/FilterPanel.jsx";
 import AssignVehicleModal from "../components/AssignVehicleModal.jsx";
-import { useVehicles, deleteVehicle, updateVehicle, docState, maintenanceState, showDate } from "../vehicleStore.js";
-
-const statusTone = (s) =>
-  ({ Available: "st-teal", Booked: "st-orange", "Under Maintenance": "st-blue", Inactive: "st-gray", Blocked: "st-red", Retired: "st-gray" }[s] || "st-blue");
+import { useVehicles, deleteVehicle, updateVehicle, docState, showDate } from "../vehicleStore.js";
 
 export default function VehiclesList() {
   const vehicles = useVehicles();
@@ -70,7 +67,7 @@ export default function VehiclesList() {
   return (
     <div className="zpage">
       <div className="zhead">
-        <p>Manage your fleet. Click a vehicle to view its details, drivers, bookings, expenses, payments and tracking.</p>
+        <p>Manage your fleet. Use the View action to see a vehicle's details, drivers, bookings, expenses, payments and tracking.</p>
         <button className="zbtn" onClick={() => nav("/vehicles/new")}><Plus size={15} /> Add Vehicle</button>
       </div>
 
@@ -96,40 +93,35 @@ export default function VehiclesList() {
           <table className="ztable">
             <thead>
               <tr>
-                <th className="idcol">ID</th><th>Registration No</th><th>Type</th><th>Make / Model</th>
-                <th>Status</th><th>Documents</th><th>Next Service</th>
+                <th>Vehicle Number</th><th>Vehicle Make </th><th>Vehicle Model</th>
+                <th>Vehicle Type</th><th>Seating Capacity (P+D)</th>
                 <th className="actcol">Actions</th>
               </tr>
             </thead>
             <tbody>
               {pageRows.map((v) => {
-                const d = docState(v);
-                const m = maintenanceState(v);
                 return (
                   <tr key={v.id}>
-                    <td className="idcol"><span className="zchip">{v.id}</span></td>
-                    <td className="prim"><button type="button" className="zlink" onClick={() => nav(`/vehicles/${v.id}`)}>{v.regNo}</button></td>
-                    <td>{v.type}</td>
-                    <td>{v.make} {v.model}{v.year ? <span className="vf-sub">{v.year}</span> : null}</td>
-                    <td className="zst"><span className={`zpill ${statusTone(v.status)}`}>{v.status}</span></td>
-                    <td className="zst" title={d.expired.length ? `Expired: ${d.expired.join(", ")}` : d.soon.length ? `Expiring: ${d.soon.join(", ")}` : ""}><span className={`zpill ${d.tone}`}>{d.label}</span></td>
-                    <td>{showDate(v.nextServiceDue) || <span className="zmuted">N/A</span>}{m !== "Normal" && <span className="vf-sub" style={{ color: m === "Overdue" ? "#dc2626" : "#d97706" }}>{m}</span>}</td>
+                    <td className="prim">{v.regNo}</td>
+                    <td>{v.make || <span className="zmuted">N/A</span>}</td>
+                    <td>{v.model || <span className="zmuted">N/A</span>}</td>
+                    <td>{v.type || <span className="zmuted">N/A</span>}</td>
+                    <td>{v.seats || <span className="zmuted">N/A</span>}</td>
                     <td className="actcol">
                       <span className="zacts">
                         <button onClick={() => { const t = tracking.find((x) => x.vehicle.replace(/\s+/g, "") === String(v.regNo).replace(/\s+/g, "")); nav(t ? `/tracking/${t.id}` : "/tracking"); }} title="Location" aria-label="Location"><MapPin size={16} /></button>
-                        <button onClick={() => setAssign({ vehicle: v })} title="Assign a vehicle" aria-label="Assign a vehicle"><Link2 size={16} /></button>
                         <button onClick={() => nav(`/vehicles/${v.id}/edit`)} title="Edit" aria-label="Edit"><Pencil size={16} /></button>
-                        <button className="cxl" disabled={v.status === "Inactive"} onClick={() => cancelVehicle(v)} title="Cancel" aria-label="Cancel"><Ban size={16} /></button>
                         <button className="del" onClick={() => remove(v)} title="Delete" aria-label="Delete"><Trash2 size={16} /></button>
                         <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
                           <button onClick={() => nav(`/vehicles/${v.id}`)}><Eye size={15} /> View</button>
+                          <button disabled={v.status === "Inactive"} onClick={() => cancelVehicle(v)}><Ban size={15} /> Cancel</button>
                         </Menu>
                       </span>
                     </td>
                   </tr>
                 );
               })}
-              {!list.length && <tr><td className="zempty" colSpan={8}>No vehicles found</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={6}>No vehicles found</td></tr>}
             </tbody>
           </table>
         </div>

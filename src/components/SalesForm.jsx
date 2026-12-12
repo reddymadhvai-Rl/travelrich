@@ -39,6 +39,11 @@ export const DEFAULT_PAY_TERMS = [
   "No refunds once the project has been initiated.",
 ];
 
+/* Greetings from the quotation letter format (quotations only) */
+export const GREETING = "Respected Sir/Madam,";
+export const CLOSING = ["Thanking you,", "Yours faithfully"];
+export const SIGNATORY = ["Dinesh Travels", "Proprietor"];
+
 /* Terms start empty – type a term, press "Add More" for another row */
 function TermList({ title, icon: Icon, values, setValues, placeholder, defaults = [] }) {
   const upd = (i, v) => setValues(values.map((x, k) => (k === i ? v : x)));
@@ -96,6 +101,7 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
         status, customer: f.customer.trim(), date: f.date, endDate: f.endDate, title: f.title.trim(), subject: f.subject.trim(),
         attachments: f.attachments, items: filled, discount: n(f.discount), terms: [...(isQ ? DEFAULT_TERMS : []), ...f.terms.map((t) => t.trim()).filter(Boolean)],
         payTerms: [...(isQ ? DEFAULT_PAY_TERMS : []), ...f.payTerms.map((t) => t.trim()).filter(Boolean)], ...totals,
+        ...(isQ ? { greeting: GREETING, closing: CLOSING, signatory: SIGNATORY } : {}),
       });
     } finally { setBusy(false); }
   };
@@ -159,6 +165,12 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
         </div>
       </div>
 
+      {isQ && (
+        <div className="sf-card">
+          <b>{GREETING}</b>
+        </div>
+      )}
+
       <div className="sf-card">
         <h3><Package size={18} /> {isQ ? "Quotation Items" : "Items"}</h3>
         <div className="sf-itemswrap">
@@ -216,6 +228,15 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
         <TermList title="Payment Terms" icon={Banknote} values={f.payTerms} setValues={(v) => set("payTerms", v)} defaults={isQ ? DEFAULT_PAY_TERMS : []}
           placeholder={isQ ? "Enter additional payment term" : "Enter payment term"} />
       </div>
+
+      {isQ && (
+        <div className="sf-card">
+          {CLOSING.map((t) => <div key={t}>{t}</div>)}
+          <div style={{ textAlign: "right", marginTop: 16 }}>
+            {SIGNATORY.map((t) => <div key={t}>{t}</div>)}
+          </div>
+        </div>
+      )}
 
       <div className="sf-actions">
         <button type="button" className="sf-btn ghost" disabled={busy} onClick={() => submit("Draft")}><Save size={16} /> Save as Draft</button>

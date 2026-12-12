@@ -8,7 +8,11 @@ import "../sales-form.css";
 import "../quotation-table.css";
 
 const n = (v) => Number(v) || 0;
-const blankRow = () => ({ id: Math.random().toString(36).slice(2), vehicleType: "", days: "", km: "", shift: "", location: "", acAmount: "", acExtraKm: "", acExtraHr: "", acKmpl: "", nonAmount: "", nonExtraKm: "", nonExtraHr: "", nonKmpl: "" });
+
+/* Vehicle age options shown before Vehicle Type */
+const VEHICLE_AGES = ["New", "Old"];
+
+const blankRow = () => ({ id: Math.random().toString(36).slice(2), vehicleAge: "", vehicleType: "", days: "", km: "", shift: "", location: "", acAmount: "", acExtraKm: "", acExtraHr: "", acKmpl: "", nonAmount: "", nonExtraKm: "", nonExtraHr: "", nonKmpl: "" });
 
 /* Terms from the Dinesh Travels quotation format. {diesel} is replaced by the diesel price entered above. */
 export const QUOTE_TERMS = [
@@ -24,6 +28,11 @@ export const QUOTE_TERMS = [
   "Public holidays will be considered chargeable days and will not be deducted from the monthly billing.",
   "This quotation is valid for 30 days from the date of submission.",
 ];
+
+/* Greetings from the Dinesh Travels quotation format */
+export const GREETING = "Respected Sir/Madam,";
+export const CLOSING = ["Thanking you,", "Yours faithfully"];
+export const SIGNATORY = ["Dinesh Travels", "Proprietor"];
 
 const i0 = (k) => (k.startsWith("ac") ? "ac" : k.startsWith("non") ? "nac" : "");
 const FIELDS = [
@@ -54,7 +63,7 @@ export default function QuotationLetter({ customers, vehicleTypes, listPath, onS
     if (Object.keys(e).length) return toast.error(e.rows || "Please fix the highlighted fields");
     setBusy(true);
     try {
-      await onSave({ status, ...f, rows: filled, amount, terms: [...QUOTE_TERMS.map((t) => t.replace("{diesel}", f.diesel || "____")), ...f.extra.map((t) => t.trim()).filter(Boolean)] });
+      await onSave({ status, ...f, rows: filled, amount, greeting: GREETING, closing: CLOSING, signatory: SIGNATORY, terms: [...QUOTE_TERMS.map((t) => t.replace("{diesel}", f.diesel || "____")), ...f.extra.map((t) => t.trim()).filter(Boolean)] });
     } finally { setBusy(false); }
   };
 
@@ -96,12 +105,16 @@ export default function QuotationLetter({ customers, vehicleTypes, listPath, onS
       </div>
 
       <div className="sf-card">
+        <b>{GREETING}</b>
+      </div>
+
+      <div className="sf-card">
         <h3><Package size={18} /> Quotation Items</h3>
         <div className="ql-scroll">
           <table className="ql-table">
             <thead>
               <tr>
-                <th rowSpan={2}>S.No</th><th rowSpan={2}>Vehicle Type</th><th rowSpan={2}>No. of working days</th><th rowSpan={2}>Monthly Km</th><th rowSpan={2}>Shift</th><th rowSpan={2}>Location</th>
+                <th rowSpan={2}>S.No</th><th rowSpan={2}>Vehicle Age</th><th rowSpan={2}>Vehicle Type</th><th rowSpan={2}>No. of working days</th><th rowSpan={2}>Monthly Km</th><th rowSpan={2}>Shift</th><th rowSpan={2}>Location</th>
                 <th colSpan={4} className="ac">AC Operations</th><th colSpan={4} className="nac">Non-AC Operations</th><th rowSpan={2} />
               </tr>
               <tr>{["Amount (₹)", "Extra Km", "Extra Hr", "KMPL", "Amount (₹)", "Extra Km", "Extra Hr", "KMPL"].map((h, i) => <th key={i} className={i < 4 ? "ac" : "nac"}>{h}</th>)}</tr>
@@ -110,6 +123,12 @@ export default function QuotationLetter({ customers, vehicleTypes, listPath, onS
               {f.rows.map((r, i) => (
                 <tr key={r.id}>
                   <td>{i + 1}</td>
+                  <td className="vt">
+                    <select value={r.vehicleAge} aria-label="Vehicle age" onChange={(e) => setRow(r.id, "vehicleAge", e.target.value)}>
+                      <option value="">Select age</option>
+                      {VEHICLE_AGES.map((a) => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                  </td>
                   <td className="vt"><select value={r.vehicleType} aria-label="Vehicle type" onChange={(e) => setRow(r.id, "vehicleType", e.target.value)}><option value="">Select vehicle</option>{vehicleTypes.map((v) => <option key={v} value={v}>{v}</option>)}</select></td>
                   {FIELDS.map(([k, label, type]) => (
                     <td key={k} className={i0(k)}>
@@ -136,6 +155,13 @@ export default function QuotationLetter({ customers, vehicleTypes, listPath, onS
           </div>
         ))}
         <button type="button" className="sf-more" onClick={() => set("extra", [...f.extra, ""])}><Plus size={14} /> Add More</button>
+      </div>
+
+      <div className="sf-card">
+        {CLOSING.map((t) => <div key={t}>{t}</div>)}
+        <div style={{ textAlign: "right", marginTop: 16 }}>
+          {SIGNATORY.map((t) => <div key={t}>{t}</div>)}
+        </div>
       </div>
 
       <div className="sf-actions">

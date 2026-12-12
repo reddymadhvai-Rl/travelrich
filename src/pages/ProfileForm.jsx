@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package } from "lucide-react";
@@ -12,7 +12,7 @@ import { GENDERS, MARITAL, BLOOD_GROUPS, DL_TYPES, initialOf, ageOf, toBody, val
 
 const LIST = "/profiles";
 const USER_ROLES = ["Driver", "Supervisor"];
-const DRIVER_ONLY = ["drivingLicenceNumber", "drivingLicenceType", "drivingLicenceExpiry", "badgeNumber"];
+const DRIVER_ONLY = ["drivingLicenceNumber", "drivingLicenceFile", "drivingLicenceType", "drivingLicenceExpiry", "badgeNumber"];
 const NEW_REQUIRED = {
   currentDesignation: "Designation",
   profilePhotoFile: "Profile Photo",
@@ -38,7 +38,7 @@ const DATE_ICON_CSS = `
 `;
 
 /* Full-page Add / Edit profile  (routes: /profiles/new, /profiles/:id/edit) – the Dinesh Travels Employee Bio-Data form.
-   "User Role" (Driver / Supervisor) is the first field of 1. Personal Details; driving licence fields are for drivers only.
+   "User Role" (Driver / Supervisor) is the first field of 1. Personal Details; driving licence fields are optional for supervisors.
    Drivers are saved through the drivers API; supervisors are kept in teamStore.js until a supervisor API exists. */
 export default function ProfileForm() {
   const { id } = useParams();
@@ -57,14 +57,36 @@ export default function ProfileForm() {
   const current = editId === null ? null : isSupEdit ? supervisors.find((x) => x.id === editId) : drivers.find((d) => String(d.id) === String(editId));
   const editType = isSupEdit ? "Supervisor" : "Driver";
 
+  /* selected User Role: driving licence fields are mandatory for drivers only */
+  const [roleChoice, setRoleChoice] = useState(null);
+  const licenceRequired = (roleChoice ?? editType) === "Driver";
+
+  /* "Present address same as permanent" check box. Until it is clicked, a saved profile with two equal addresses shows it ticked. */
+  const [sameChoice, setSameChoice] = useState(null);
+  const sameAddress = sameChoice ?? Boolean(current?.permanentAddress && current.permanentAddress === current.presentAddress);
+  const pageRef = useRef(null);
+
+  /* ticking copies the permanent address into the Present Address box; unticking clears it */
+  const toggleSame = (checked) => {
+    const box = (ph) => pageRef.current?.querySelector(`textarea[placeholder="${ph}"]`);
+    const from = box("Enter permanent address"), to = box("Enter present address");
+    if (from && to) {
+      /* set the value the way typing does, so EntryForm saves it in its own state */
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(to, checked ? from.value : "");
+      to.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    setSameChoice(checked); // keep this after the event above
+  };
+
   const sections = useMemo(() => [
     { icon: UserRound, title: "1. Personal Details", fields: [
-      { key: "userType", label: "User Role", required: true, type: "select", options: () => (editId === null ? USER_ROLES : [editType]), placeholder: "Select user role" },
+      { key: "userType", label: "User Role", required: true, type: "select", options: () => (editId === null ? USER_ROLES : [editType]), placeholder: "Select user role",
+        onChange: (v) => { setRoleChoice(v); return {}; } },
       { key: "currentDesignation", label: "Designation", required: true, placeholder: "Enter designation" },
       { key: "name", label: (f) => `${f.userType || "Driver"} Full Name`, required: true, placeholder: "Enter surname and name" },
       { key: "profilePhotoFile", label: "Profile Photo", required: true, type: "file", accept: ".jpg,.jpeg,.png", hint: "JPG or PNG" },
       { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
-      { key: "age", label: "Age", compute: (f) => ageOf(f.dateOfBirth) },
+      { key: "age", label: "Age", required: true, compute: (f) => ageOf(f.dateOfBirth) },
       { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
       { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: BLOOD_GROUPS },
       { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: MARITAL },
@@ -74,40 +96,54 @@ export default function ProfileForm() {
     ] },
     { icon: Phone, title: "2. Contact Details", fields: [
       { key: "mobileNumber", label: "Contact Number", type: "tel", required: true, placeholder: "Enter 10 digit contact number" },
-      { key: "alternateNumber", label: "Alternate Contact Number", required: true, type: "tel", placeholder: "Enter alternate contact number" },
+      { key: "alternateNumber", label: "Alternate Contact Number", required: false, type: "tel", placeholder: "Enter alternate contact number" },
       { key: "email", label: "Email ID", type: "email", placeholder: "name@example.com", hint: "Not mandatory" },
-      { key: "permanentAddress", label: "Permanent Address", required: true, type: "textarea", rows: 3, span: 2, placeholder: "Enter permanent address" },
+      { key: "permanentAddress", label: "Permanent Address", required: true, type: "textarea", rows: 3, span: 2, placeholder: "Enter permanent address",
+        /* while ticked, typing here also updates Present Address */
+        onChange: (v) => (sameAddress ? { presentAddress: v } : {}),
+        hint: (
+          <label style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontWeight: 400, cursor: "pointer" }}>
+            <input type="checkbox" checked={sameAddress} onChange={(e) => toggleSame(e.target.checked)}
+              style={{ width: 16, height: 16, minHeight: 0, margin: 0, padding: 0 }} />
+            Present address is same as permanent address
+          </label>
+        ) },
       { key: "presentAddress", label: "Present Address", required: true, type: "textarea", rows: 3, span: 2, placeholder: "Enter present address",
+        /* editing Present Address by hand unticks the box */
+        onChange: () => { if (sameAddress) setSameChoice(false); return {}; },
         hint: "If same as permanent address, no need to provide separate proof; if different, attach an Electricity/Gas Bill." },
-      { key: "addressProofFile", label: "Present Address Proof (Electricity/Gas Bill)", required: true, type: "file", accept: ".pdf,.jpg,.jpeg,.png" },
+      { key: "addressProofFile", label: "Present Address Proof (Electricity/Gas Bill)", required: true, type: "file", accept: ".pdf,.jpg,.jpeg,.png", visible: () => !sameAddress },
     ] },
     { icon: IdCard, title: "3. Identification Details", fields: [
       { key: "aadhaarNumber", label: "Aadhaar Number", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12 },
       { key: "aadhaarFile", label: "Aadhaar Document", required: true, type: "file" },
       { key: "panNumber", label: "PAN Number", required: true, placeholder: "e.g. ABCDE1234F", maxLength: 10, onChange: upper("panNumber") },
       { key: "panFile", label: "PAN Document", required: true, type: "file" },
-      { key: "drivingLicenceNumber", label: "Driving Licence Number", required: true, placeholder: "Enter driving licence number", onChange: upper("drivingLicenceNumber"), visible: isDriverType },
-      { key: "drivingLicenceFile", label: "Driving Licence Document", required: true, type: "file", visible: isDriverType },
-      { key: "drivingLicenceType", label: "Driving Licence Type", required: true, type: "select", options: DL_TYPES, visible: isDriverType },
-      { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: true, type: "date", hint: "For Transport & Non Transport, as applicable", visible: isDriverType },
-      { key: "badgeNumber", label: "Badge Number", required: true, placeholder: "Enter badge number", visible: isDriverType },
+      { key: "drivingLicenceNumber", label: "Driving Licence Number", required: licenceRequired, placeholder: "Enter driving licence number", onChange: upper("drivingLicenceNumber") },
+      { key: "drivingLicenceFile", label: "Driving Licence Document", required: licenceRequired, type: "file" },
+      { key: "drivingLicenceType", label: "Driving Licence Type", required: licenceRequired, type: "select", options: DL_TYPES },
+      { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: licenceRequired, type: "date", hint: "For Transport & Non Transport, as applicable" },
+      { key: "badgeNumber", label: "Badge Number", required: false, placeholder: "Enter badge number", visible: isDriverType },
     ] },
     { icon: Landmark, title: "4. Account Details", fields: [
       { key: "accountNumber", label: "Account Number", required: true, placeholder: "Enter account number" },
       { key: "accountHolderName", label: "Name of the Account Holder", required: true, placeholder: "Enter name as in bank records" },
       { key: "ifscCode", label: "IFSC Code", required: true, placeholder: "e.g. SBIN0001234", maxLength: 11, onChange: upper("ifscCode") },
-      { key: "micrCode", label: "MICR Code", required: true, placeholder: "Enter 9 digit MICR code", maxLength: 9 },
+      { key: "micrCode", label: "MICR Code", required: false, placeholder: "Enter 9 digit MICR code", maxLength: 9 },
       { key: "bankName", label: "Bank Name", required: true, placeholder: "Enter bank name" },
       { key: "bankBranch", label: "Branch Name", required: true, placeholder: "Enter branch name" },
       { key: "bankProofFile", label: "Cancelled Cheque / Bank Passbook Front Page", required: true, type: "file" },
+      { key: "uanNumber", label: "UAN Number", required: false, placeholder: "Enter 12 digit UAN number", maxLength: 12 },
+      { key: "pfNumber", label: "PF Number", required: false, placeholder: "Enter PF number", onChange: upper("pfNumber") },
+      { key: "esiNumber", label: "ESI Number", required: false, placeholder: "Enter ESI number" },
       { key: "bankAddress", label: "Bank Address", required: true, type: "textarea", rows: 3, span: 4, placeholder: "Enter bank address" },
+   
     ] },
     { icon: Briefcase, title: "5. Job Details", fields: [
       { key: "dateOfJoining", label: "Date of Joining", required: true, type: "date" },
       { key: "workLocation", label: "Site / Work Location", required: true, placeholder: "Enter company location" },
       { key: "workingDays", label: "No. of Working Days", required: true, type: "number", placeholder: "Enter number of working days" },
       { key: "salary", label: "Salary (₹)", required: true, type: "number", placeholder: "Enter salary amount" },
-      { key: "status", label: "Status", required: true, type: "select", options: ["Active", "Inactive"] },
     ] },
     { icon: History, title: "6. Previous Work Experience", fields: [
       { key: "previousCompany", label: "Previous Organisation Name", required: true, placeholder: "Enter previous organisation name" },
@@ -126,17 +162,20 @@ export default function ProfileForm() {
     ] },
     { icon: ClipboardCheck, title: "8. Onboarding", fields: [
       { key: "inductionDate", label: "Date of Induction", required: true, type: "date", hint: "Name & designation of authorised person" },
-      { key: "authorisedPerson", label: "Authorised Person Name & Designation", required: true, placeholder: "Enter name and designation" },
+      { key: "authorisedPerson", label: "Authorised Person Name ", required: true, placeholder: "Enter name and designation" },
+      { key: "authorisedPerson", label: "Designation", required: true, placeholder: "Enter name and designation" },
       { key: "approvedDate", label: "Approved Date", required: true, type: "date" },
       { key: "approvedBy", label: "Approved By", required: true, placeholder: "Enter name" },
     ] },
     { icon: Package, title: "9. Office Kit", fields: [
       { key: "uniformHandoverDate", label: "Uniform (2 pairs) – Date of Handover", required: true, type: "date" },
       { key: "idCardHandoverDate", label: "ID Card – Date of Handover", required: true, type: "date" },
-      { key: "medicalCertificateFile", label: "Medical Certificate", required: true, type: "file", hint: "Validity: 6/12 months" },
-      { key: "policeVerificationFile", label: "Police Verification Certificate", required: true, type: "file", hint: "Validity: 1 year" },
+      { key: "medicalCertificateFile", label: "Medical Certificate", required: false, type: "file", hint: "Validity: 6/12 months" },
+      { key: "policeVerificationFile", label: "Police Verification Certificate", required: false, type: "file", hint: "Validity: 1 year" },
+         { key: "status", label: "Status", required: true, type: "select", options: ["Active", "Inactive"] },
+
     ] },
-  ], [editId, editType]);
+  ], [editId, editType, sameAddress, licenceRequired]);
 
   /* supervisors keep their uploaded files as lists already, so they skip initialOf's file conversion */
   const initial = useMemo(() => {
@@ -145,6 +184,9 @@ export default function ProfileForm() {
       currentDesignation: current?.currentDesignation ?? "",
       /* same empty value as the other file fields */
       profilePhotoFile: current?.profilePhotoFile ?? initialOf(null).aadhaarFile,
+      uanNumber: current?.uanNumber ?? "",
+      pfNumber: current?.pfNumber ?? "",
+      esiNumber: current?.esiNumber ?? "",
       bankName: current?.bankName ?? "",
       bankBranch: current?.bankBranch ?? "",
       /* old records have one combined value: show it in Bank Address */
@@ -162,6 +204,12 @@ export default function ProfileForm() {
     const errs = validateDriver(f, others);
     if (f.userType !== "Driver") DRIVER_ONLY.forEach((k) => { errs[k] = ""; });
 
+    if (sameAddress) {
+      errs.presentAddress = "";
+      errs.addressProofFile = "";
+    }
+
+    if (!String(f.micrCode ?? "").trim()) errs.micrCode = ""; // optional
     errs.bankNameBranchAddress = ""; // replaced by three separate fields
     Object.entries(NEW_REQUIRED).forEach(([k, label]) => {
       errs[k] = String(f[k] ?? "").trim() ? "" : `${label} is required`;
@@ -174,6 +222,8 @@ export default function ProfileForm() {
 
   const onSubmit = async (d) => {
     const { userType, ...rest } = d;
+    if (sameAddress) rest.presentAddress = rest.permanentAddress;
+
     /* keep the old combined value filled for existing lists / API */
     rest.bankNameBranchAddress = [rest.bankName, rest.bankBranch, rest.bankAddress]
       .map((v) => String(v ?? "").trim()).filter(Boolean).join(", ");
@@ -205,7 +255,7 @@ export default function ProfileForm() {
   }
 
   return (
-    <div className="pf">
+    <div className="pf" ref={pageRef}>
       <style>{DATE_ICON_CSS}</style>
       <EntryForm
         key={editId ?? "new"}

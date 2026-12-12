@@ -49,13 +49,14 @@ const menu = [
       { label: "Response Types", to: "/master/response-types", icon: ClipboardCheck },
     ],
   },
-{ label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] },  { label: "Profiles", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
+{ label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] },  { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
   { label: "Bookings", icon: CalendarCheck, children: manageAdd({ label: "Bookings", to: "/bookings" }, "Booking") },
   {
     label: "Expenses", icon: Receipt, children: [
+            { label: "Expense Heads", to: "/expense-heads", icon: Tag },
+
       { label: "Add Expense", to: "/expenses", icon: Plus, add: true },
       { label: "Manage Expenses", to: "/expenses", icon: List },
-      { label: "Expense Heads", to: "/expense-heads", icon: Tag },
     ],
   },
   { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company")] },

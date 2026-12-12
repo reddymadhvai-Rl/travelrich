@@ -22,6 +22,24 @@ const YN = ["Yes", "No"];
 const AC_TYPES = ["AC", "Non-AC"];
 const HYPO_STATUS = ["Loan active", "Loan closed"];
 
+/* Make -> Model list (edit to match your fleet) */
+const MAKE_MODELS = {
+  "Toyota": ["Innova Crysta", "Innova Hycross", "Etios", "Fortuner"],
+  "Maruti Suzuki": ["Dzire", "Ertiga", "XL6", "Ciaz", "Eeco", "Swift"],
+  "Tata": ["Winger", "Starbus", "Nexon EV", "Tigor EV", "Xpres-T EV", "Safari"],
+  "Mahindra": ["Bolero", "Scorpio", "XUV700", "Marazzo", "Treo", "Cruzio"],
+  "Force": ["Traveller", "Urbania", "Trax Cruiser"],
+  "Ashok Leyland": ["Viking", "Lynx", "Oyster", "Sunshine"],
+  "Eicher": ["Skyline", "Starline"],
+  "Hyundai": ["Aura", "Verna", "Creta"],
+  "Kia": ["Carens"],
+  "Bajaj": ["RE", "Maxima"],
+  "Piaggio": ["Ape City"],
+};
+
+/* keeps an already-saved value visible even if it is not in the list */
+const withCurrent = (list, v) => (v && !list.includes(v) ? [v, ...list] : list);
+
 /* Tools & equipment (Yes/No + date of handover) */
 const TOOLS = [
   ["stepney", "Stepney / Spare Tyre"], ["stepneyRod", "Stepney Rod"], ["jack", "Jack"],
@@ -155,17 +173,8 @@ export default function VehicleForm() {
   const newId = useMemo(() => nextVehicleId(), []); // eslint-disable-line
   const vehicleId = existing?.id || newId;
 
-  if (id && !existing) {
-    return (
-      <div className="zpage">
-        <div className="zcard vf-empty">Vehicle not found. <button className="zbtn" onClick={() => nav("/vehicles")}>Back to Vehicles</button></div>
-      </div>
-    );
-  }
-
-  const set = (k, v) => { setForm((p) => ({ ...p, [k]: v })); setErrors((p) => ({ ...p, [k]: undefined })); };
-
-  /* expired / expiring-soon documents, computed from this form's own expiry fields */
+  /* expired / expiring-soon documents, computed from this form's own expiry fields.
+     Must stay above the early return (Rules of Hooks). */
   const docs = useMemo(() => {
     const expired = [], soon = [];
     DOC_EXPIRIES.forEach(([k, l]) => {
@@ -176,8 +185,28 @@ export default function VehicleForm() {
     return { expired, soon };
   }, [form]);
 
+  if (id && !existing) {
+    return (
+      <div className="zpage">
+        <div className="zcard vf-empty">Vehicle not found. <button className="zbtn" onClick={() => nav("/vehicles")}>Back to Vehicles</button></div>
+      </div>
+    );
+  }
+
+  const set = (k, v) => {
+    setForm((p) => ({
+      ...p,
+      [k]: v,
+      /* changing Make clears the old Model */
+      ...(k === "make" && v !== p.make ? { model: "" } : {}),
+    }));
+    setErrors((p) => ({ ...p, [k]: undefined }));
+  };
+
   const isCompany = form.ownership === "Company-owned";
   const loanClosed = form.hypothecationStatus === "Loan closed";
+  const makeOptions = withCurrent(Object.keys(MAKE_MODELS), form.make);
+  const modelOptions = withCurrent(MAKE_MODELS[form.make] || [], form.model);
 
   const onFile = (k) => (e) => {
     const f = e.target.files?.[0];
@@ -243,6 +272,7 @@ export default function VehicleForm() {
           <DatePicker
             id={`v_${k}`} selected={toMonthDate(form[k])} onChange={(d) => set(k, toMonthIso(d))}
             dateFormat="MM/yyyy" placeholderText="mm/yyyy" isClearable autoComplete="off"
+            showIcon toggleCalendarOnIconClick
             showMonthYearPicker showFullMonthYearPicker
             maxDate={new Date()}
             wrapperClassName="vf-dp"
@@ -259,6 +289,7 @@ export default function VehicleForm() {
           <DatePicker
             id={`v_${k}`} selected={toDate(form[k])} onChange={(d) => set(k, toIso(d))}
             dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
+            showIcon toggleCalendarOnIconClick
             showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
             wrapperClassName="vf-dp" />
         ) : props.options ? (
@@ -348,6 +379,11 @@ export default function VehicleForm() {
         .vf .zf .vf-file-clear:hover { color: #dc2626; }
         .vf .vf-dp { width: 100%; display: block; }
         .vf .react-datepicker-popper { z-index: 50; }
+        .vf .vf-dp .react-datepicker__view-calendar-icon input { padding-left: 12px; padding-right: 60px; }
+        .vf .vf-dp .react-datepicker__input-container .react-datepicker__calendar-icon {
+          left: auto; right: 4px; top: 50%; transform: translateY(-50%); color: #94a3b8; fill: currentColor;
+        }
+        .vf .vf-dp .react-datepicker__close-icon { right: 28px; }
         .vf .zf input[readonly] { background: #f1f5f9; color: #475569; cursor: default; }
         .vf .zf input:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
         .vf .vf-lock {
@@ -382,8 +418,11 @@ export default function VehicleForm() {
         {/* 1–9 */}
         <Section icon={Car} title="Basic Vehicle Information">
           {F("regNo", "Vehicle Number", { required: true, placeholder: "TS09AB1234" })}
-          {F("make", "Vehicle Make / Maker's Name", { required: true, placeholder: "Toyota, Maruti, Force" })}
-          {F("model", "Vehicle Model / Maker's Classification", { required: true, placeholder: "Innova Crysta" })}
+          {F("make", "Vehicle Make / Maker's Name", { options: makeOptions })}
+          {F("model", "Vehicle Model / Maker's Classification", {
+            options: modelOptions,
+            hint: form.make ? undefined : "Select Make first",
+          })}
           {F("type", "Vehicle Type", { required: true, options: VEHICLE_TYPES })}
           {F("seats", "Seating Capacity (P+D)", { required: true, placeholder: "e.g. 7+1 (passengers + driver)" })}
           {F("mfgMonth", "Month & Year of Manufacture", { type: "month", hint: ageText(form.mfgMonth) })}

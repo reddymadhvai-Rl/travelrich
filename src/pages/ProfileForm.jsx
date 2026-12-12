@@ -8,17 +8,37 @@ import { toast } from "../components/Toast.jsx";
 import { fetchDrivers, createDriver, updateDriver } from "../redux/driversSlice.js";
 import { useStore } from "../masterStore.js";
 import { supervisorStore } from "../teamStore.js";
-import { GENDERS, MARITAL, BLOOD_GROUPS, DL_TYPES, WORKING_DAYS, initialOf, ageOf, toBody, validateDriver } from "./driverShared.js";
+import { GENDERS, MARITAL, BLOOD_GROUPS, DL_TYPES, initialOf, ageOf, toBody, validateDriver } from "./driverShared.js";
 
 const LIST = "/profiles";
-const USER_TYPES = ["Driver", "Supervisor"];
+const USER_ROLES = ["Driver", "Supervisor"];
 const DRIVER_ONLY = ["drivingLicenceNumber", "drivingLicenceType", "drivingLicenceExpiry", "badgeNumber"];
+const NEW_REQUIRED = {
+  currentDesignation: "Designation",
+  profilePhotoFile: "Profile Photo",
+  bankName: "Bank Name",
+  bankBranch: "Branch Name",
+  bankAddress: "Bank Address",
+};
 const isDriverType = (f) => f.userType === "Driver";
 const msgOf = (m, fallback) => (typeof m === "string" ? m : fallback);
 const upper = (key) => (v) => ({ [key]: String(v).toUpperCase() });
 
+/* calendar icon inside every date / month picker on this page */
+const CALENDAR_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E";
+const DATE_ICON_CSS = `
+  .pf .react-datepicker__input-container input {
+    padding-right: 60px;
+    background-image: url("${CALENDAR_ICON}");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px 16px;
+  }
+  .pf .react-datepicker__close-icon { right: 28px; }
+`;
+
 /* Full-page Add / Edit profile  (routes: /profiles/new, /profiles/:id/edit) – the Dinesh Travels Employee Bio-Data form.
-   "User Type" (Driver / Supervisor) is the first field of 1. Personal Details; driving licence fields are for drivers only.
+   "User Role" (Driver / Supervisor) is the first field of 1. Personal Details; driving licence fields are for drivers only.
    Drivers are saved through the drivers API; supervisors are kept in teamStore.js until a supervisor API exists. */
 export default function ProfileForm() {
   const { id } = useParams();
@@ -39,8 +59,10 @@ export default function ProfileForm() {
 
   const sections = useMemo(() => [
     { icon: UserRound, title: "1. Personal Details", fields: [
-      { key: "userType", label: "User Type", required: true, type: "select", options: () => (editId === null ? USER_TYPES : [editType]), placeholder: "Select user type" },
+      { key: "userType", label: "User Role", required: true, type: "select", options: () => (editId === null ? USER_ROLES : [editType]), placeholder: "Select user role" },
+      { key: "currentDesignation", label: "Designation", required: true, placeholder: "Enter designation" },
       { key: "name", label: (f) => `${f.userType || "Driver"} Full Name`, required: true, placeholder: "Enter surname and name" },
+      { key: "profilePhotoFile", label: "Profile Photo", required: true, type: "file", accept: ".jpg,.jpeg,.png", hint: "JPG or PNG" },
       { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
       { key: "age", label: "Age", compute: (f) => ageOf(f.dateOfBirth) },
       { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
@@ -75,14 +97,15 @@ export default function ProfileForm() {
       { key: "accountHolderName", label: "Name of the Account Holder", required: true, placeholder: "Enter name as in bank records" },
       { key: "ifscCode", label: "IFSC Code", required: true, placeholder: "e.g. SBIN0001234", maxLength: 11, onChange: upper("ifscCode") },
       { key: "micrCode", label: "MICR Code", required: true, placeholder: "Enter 9 digit MICR code", maxLength: 9 },
+      { key: "bankName", label: "Bank Name", required: true, placeholder: "Enter bank name" },
+      { key: "bankBranch", label: "Branch Name", required: true, placeholder: "Enter branch name" },
       { key: "bankProofFile", label: "Cancelled Cheque / Bank Passbook Front Page", required: true, type: "file" },
-      { key: "bankNameBranchAddress", label: "Bank Name & Branch Name & Address", required: true, type: "textarea", rows: 3, span: 4, placeholder: "Enter bank name, branch name and address" },
-
+      { key: "bankAddress", label: "Bank Address", required: true, type: "textarea", rows: 3, span: 4, placeholder: "Enter bank address" },
     ] },
     { icon: Briefcase, title: "5. Job Details", fields: [
       { key: "dateOfJoining", label: "Date of Joining", required: true, type: "date" },
       { key: "workLocation", label: "Site / Work Location", required: true, placeholder: "Enter company location" },
-      { key: "workingDays", label: "No. of Working Days", required: true, type: "select", options: WORKING_DAYS },
+      { key: "workingDays", label: "No. of Working Days", required: true, type: "number", placeholder: "Enter number of working days" },
       { key: "salary", label: "Salary (₹)", required: true, type: "number", placeholder: "Enter salary amount" },
       { key: "status", label: "Status", required: true, type: "select", options: ["Active", "Inactive"] },
     ] },
@@ -99,7 +122,7 @@ export default function ProfileForm() {
       { key: "emergencyContactNumber", label: "Contact Number", required: true, type: "tel", placeholder: "Enter 10 digit contact number" },
       { key: "emergencyAadhaarNumber", label: "Aadhaar Number (ID Proof)", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12 },
       { key: "emergencyAadhaarFile", label: "Aadhaar ID Proof", required: true, type: "file" },
-       { key: "emergencyAddress", label: "Address", required: true, type: "textarea", rows: 3, span: 6, placeholder: "Enter address" },
+      { key: "emergencyAddress", label: "Address", required: true, type: "textarea", rows: 3, span: 6, placeholder: "Enter address" },
     ] },
     { icon: ClipboardCheck, title: "8. Onboarding", fields: [
       { key: "inductionDate", label: "Date of Induction", required: true, type: "date", hint: "Name & designation of authorised person" },
@@ -117,10 +140,20 @@ export default function ProfileForm() {
 
   /* supervisors keep their uploaded files as lists already, so they skip initialOf's file conversion */
   const initial = useMemo(() => {
-    if (!current) return { ...initialOf(null), userType: "Driver" };
-    if (!isSupEdit) return { ...initialOf(current), userType: "Driver" };
+    /* fields that initialOf() may not know about yet */
+    const extra = {
+      currentDesignation: current?.currentDesignation ?? "",
+      /* same empty value as the other file fields */
+      profilePhotoFile: current?.profilePhotoFile ?? initialOf(null).aadhaarFile,
+      bankName: current?.bankName ?? "",
+      bankBranch: current?.bankBranch ?? "",
+      /* old records have one combined value: show it in Bank Address */
+      bankAddress: current?.bankAddress ?? current?.bankNameBranchAddress ?? "",
+    };
+    if (!current) return { ...initialOf(null), ...extra, userType: "Driver" };
+    if (!isSupEdit) return { ...initialOf(current), ...extra, userType: "Driver" };
     const base = initialOf(null);
-    return { ...base, ...Object.fromEntries(Object.keys(base).map((k) => [k, current[k] ?? base[k]])), userType: "Supervisor", age: ageOf(current.dateOfBirth) };
+    return { ...base, ...Object.fromEntries(Object.keys(base).map((k) => [k, current[k] ?? base[k]])), ...extra, userType: "Supervisor", age: ageOf(current.dateOfBirth) };
   }, [current, isSupEdit]);
 
   /* contact number / Aadhaar must be unique across every profile */
@@ -128,11 +161,23 @@ export default function ProfileForm() {
     const others = [...drivers.filter((x) => String(x.id) !== String(editId)), ...supervisors.filter((x) => x.id !== editId)];
     const errs = validateDriver(f, others);
     if (f.userType !== "Driver") DRIVER_ONLY.forEach((k) => { errs[k] = ""; });
+
+    errs.bankNameBranchAddress = ""; // replaced by three separate fields
+    Object.entries(NEW_REQUIRED).forEach(([k, label]) => {
+      errs[k] = String(f[k] ?? "").trim() ? "" : `${label} is required`;
+    });
+
+    const days = Number(f.workingDays);
+    errs.workingDays = Number.isInteger(days) && days >= 1 && days <= 31 ? "" : "Enter working days between 1 and 31";
     return errs;
   };
 
   const onSubmit = async (d) => {
     const { userType, ...rest } = d;
+    /* keep the old combined value filled for existing lists / API */
+    rest.bankNameBranchAddress = [rest.bankName, rest.bankBranch, rest.bankAddress]
+      .map((v) => String(v ?? "").trim()).filter(Boolean).join(", ");
+
     if (userType === "Supervisor") {
       if (isSupEdit) {
         supervisorStore.set((l) => l.map((x) => (x.id === editId ? { ...x, ...rest } : x)));
@@ -160,12 +205,15 @@ export default function ProfileForm() {
   }
 
   return (
-    <EntryForm
-      key={editId ?? "new"}
-      title={editId === null ? "Add Profile" : "Edit Profile"}
-      idLine={editId === null ? "Profile details & documents" : `Update details of ${current?.name || "the profile"}`}
-      listPath={LIST} manageLabel="Manage Profiles" saveLabel={editId === null ? "Save Profile" : "Update Profile"}
-      uniform sections={sections} initial={initial} validate={validate} onSubmit={onSubmit}
-    />
+    <div className="pf">
+      <style>{DATE_ICON_CSS}</style>
+      <EntryForm
+        key={editId ?? "new"}
+        title={editId === null ? "Add Profile" : "Edit Profile"}
+        idLine={editId === null ? "Profile details & documents" : `Update details of ${current?.name || "the profile"}`}
+        listPath={LIST} manageLabel="Manage Profiles" saveLabel={editId === null ? "Save Profile" : "Update Profile"}
+        uniform sections={sections} initial={initial} validate={validate} onSubmit={onSubmit}
+      />
+    </div>
   );
 }

@@ -109,6 +109,16 @@ const NUM = [
 const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : null);
 const toIso = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "");
 
+/* "yyyy-mm" <-> local Date (first day of the month) */
+const toMonthDate = (s) => (s ? new Date(`${s}-01T00:00:00`) : null);
+const toMonthIso = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}` : "");
+
+/* Year list for the month picker header (current year back 40 years) */
+const MONTH_PICKER_YEARS = (() => {
+  const y = new Date().getFullYear();
+  return Array.from({ length: 41 }, (_, i) => y - i);
+})();
+
 const ageText = (ym) => {
   if (!ym) return null;
   const [y, m] = ym.split("-").map(Number);
@@ -229,7 +239,23 @@ export default function VehicleForm() {
     return (
       <div className={`zf ${errors[k] ? "vf-err" : ""}`} style={props.wide ? { gridColumn: "1 / -1" } : undefined}>
         <label htmlFor={`v_${k}`}>{label}<span className="zreq">*</span></label>
-        {props.type === "date" ? (
+        {props.type === "month" ? (
+          <DatePicker
+            id={`v_${k}`} selected={toMonthDate(form[k])} onChange={(d) => set(k, toMonthIso(d))}
+            dateFormat="MM/yyyy" placeholderText="mm/yyyy" isClearable autoComplete="off"
+            showMonthYearPicker showFullMonthYearPicker
+            maxDate={new Date()}
+            wrapperClassName="vf-dp"
+            renderCustomHeader={({ date, changeYear, decreaseYear, increaseYear, prevYearButtonDisabled, nextYearButtonDisabled }) => (
+              <div className="vf-mp-head">
+                <button type="button" onClick={decreaseYear} disabled={prevYearButtonDisabled} aria-label="Previous year">‹</button>
+                <select value={date.getFullYear()} onChange={(e) => changeYear(Number(e.target.value))}>
+                  {MONTH_PICKER_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+                <button type="button" onClick={increaseYear} disabled={nextYearButtonDisabled} aria-label="Next year">›</button>
+              </div>
+            )} />
+        ) : props.type === "date" ? (
           <DatePicker
             id={`v_${k}`} selected={toDate(form[k])} onChange={(d) => set(k, toIso(d))}
             dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
@@ -329,6 +355,19 @@ export default function VehicleForm() {
           border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 500;
         }
         .vf .vf-sub { grid-column: 1 / -1; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #475569; }
+        .vf .vf-mp-head {
+          display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 0;
+        }
+        .vf .vf-mp-head select {
+          width: auto; padding: 4px 8px; border: 1px solid #d6dbe3; border-radius: 6px;
+          background: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .vf .vf-mp-head button {
+          border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer;
+          color: #475569; padding: 0 8px;
+        }
+        .vf .vf-mp-head button:disabled { opacity: .35; cursor: not-allowed; }
+        .vf .react-datepicker__month-text { width: 4.6rem; padding: 6px 0; }
       `}</style>
       <div className="vf-top">
         <div>
@@ -351,7 +390,7 @@ export default function VehicleForm() {
           {F("regDate", "Date of Registration", { type: "date" })}
           {F("chassisNo", "Chassis Number")}
           {F("engineNo", "Engine Number")}
-          {F("status", "Vehicle Status", { options: VEHICLE_STATUS })}
+          {/* {F("status", "Vehicle Status", { options: VEHICLE_STATUS })} */}
         </Section>
 
         {/* 10–13 */}

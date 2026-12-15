@@ -1,0 +1,19 @@
+/* Sidebar badges + Notifications page */
+.menu-item .menu-badge{
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: #e0314b; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center;
+}
+
+.nt-tabs{ display: flex; gap: 6px; padding: 10px 14px 0; border-bottom: 1px solid #e1e5ee; }
+.nt-tabs button{ background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; font-size: 14px; font-weight: 500; color: #5b6483; cursor: pointer; }
+.nt-tabs button span{ margin-left: 6px; background: #eef1f8; color: #3b4468; border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+.nt-tabs button.on{ color: #001d51; border-bottom-color: #001d51; font-weight: 600; }
+
+.nt-x{ background: none; border: 0; color: #98a1ba; cursor: pointer; padding: 6px; border-radius: 6px; }
+.nt-x:hover{ background: #fdeaed; color: #e0314b; }
+.nt-empty{ display: grid; justify-items: center; gap: 6px; padding: 56px 16px; color: #7a839f; }
+.nt-empty b{ color: #001848; font-size: 15px; }
+
+.nt-chips{ display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-chips button{ border: 1px solid #d5dae6; background: #fff; color: #001848; border-radius: 16px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.nt-chips button:hover{ border-color: #001d51; background: #f4f6fb; }

@@ -44,7 +44,7 @@ export const ENDPOINTS = {
   supportTitles: crud("/admin/supportTitles"),
   siteLocation: crud("/admin/siteLocation"),
   maritalStatuses: crud("/admin/maritalStatuses"),
-  bloodGroups: crud("/admin/bloodGroups"),
+  bloodGroups: { list: "/admin/bloodGroups/list" }, // view only – no create / update / delete
   companyTypes: crud("/admin/companyTypes"),
   licenseTypes: crud("/admin/licenseTypes"),
   salaryTypes: crud("/admin/salaryTypes"),

@@ -168,13 +168,9 @@ export const vNotFuture = (v, label) => {
   return d > t ? `${label} cannot be in the future` : "";
 };
 
-/* ---------- Marital Status / Blood Group masters ---------- */
+/* ---------- Marital Status master ---------- */
 export const vMaritalStatus = (v) =>
   vText(v, "Marital status", { min: 2, max: 30, re: /^[A-Za-z]+(?:[ -][A-Za-z]+)*$/, reMsg: "Marital status can contain only letters, spaces and hyphens" });
-export const vBloodGroup = (v) => {
-  if (!s(v)) return "Blood group is required";
-  return /^(A|A1|A2|B|AB|A1B|A2B|O)[+-]$/.test(s(v).toUpperCase()) ? "" : "Enter a valid blood group (e.g. A+, B-, AB+, O-)";
-};
 
 /* ---------- Site Location (GPS) ---------- */
 export const vLatitude = (v) => {

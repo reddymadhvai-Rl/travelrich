@@ -19,7 +19,7 @@ export const EmailAlertsPage = () => (
     tabs={[
       { label: "All Alerts", icon: BellRing },
       { label: "Active", icon: CircleCheck, test: (r) => r.status === "Active" },
-      { label: "Inactive", icon: Hourglass, test: (r) => r.status === "Inactive" },
+      { label: "In-active", icon: Hourglass, test: (r) => r.status === "Inactive" },
     ]}
     columns={[
       { key: "id", label: "ID", id: true },

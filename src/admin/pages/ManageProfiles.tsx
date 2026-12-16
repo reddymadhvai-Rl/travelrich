@@ -37,7 +37,7 @@ export default function ManageProfiles() {
     { label: "Supervisors", icon: UserRound, test: (r) => r.userType === "Supervisor" },
     { label: "Admins", icon: UserRound, test: (r) => r.userType === "Admin" },
     { label: "Active", icon: UserCheck, test: (r) => r.status === "Active" },
-    { label: "Inactive", icon: UserX, test: (r) => r.status === "Inactive" },
+    { label: "In-active", icon: UserX, test: (r) => r.status === "Inactive" },
   ];
 
   const optionsOf = (k) => [...new Set(all.map((r) => r[k]).filter(Boolean))].map(String);

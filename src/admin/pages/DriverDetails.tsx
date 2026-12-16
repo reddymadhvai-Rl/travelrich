@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useStore, driverStore } from "../../redux/stores/masterStore";
 import { List, Pencil, UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package, IndianRupee, CalendarDays, Activity } from "lucide-react";
 import PageLoader from "../../components/Loader";
+import { statusText } from "../../utils/helpers";
 import { ageOf } from "../../utils/driverShared";
 import "../../assets/styles/driver-details.css";
 
@@ -52,14 +53,14 @@ export default function DriverDetails() {
           <h2>{d.name}</h2>
           <p>DR-{d.id}{d.workLocation ? ` · ${d.workLocation}` : ""}</p>
         </div>
-        <div className="dd-tags"><span className={`dd-pill ${tone(d.status)}`}>{d.status}</span></div>
+        <div className="dd-tags"><span className={`dd-pill ${tone(d.status)}`}>{statusText(d.status)}</span></div>
       </div>
 
       <div className="dd-stats">
         <div className="dd-stat"><IndianRupee size={18} /><div><small>Salary</small><b>{money(d.salary)}</b><span>Salary</span></div></div>
         <div className="dd-stat"><CalendarDays size={18} /><div><small>Date of joining</small><b>{fmt(joined)}</b><span>{dash(d.workLocation)}</span></div></div>
         <div className="dd-stat"><UserRound size={18} /><div><small>Age</small><b>{dash(ageOf(d.dateOfBirth))}</b><span>{fmt(dob)}</span></div></div>
-        <div className="dd-stat"><Activity size={18} /><div><small>Status</small><b>{dash(d.status)}</b><span>Account {String(d.status).toLowerCase()}</span></div></div>
+        <div className="dd-stat"><Activity size={18} /><div><small>Status</small><b>{dash(statusText(d.status))}</b><span>Account {String(statusText(d.status)).toLowerCase()}</span></div></div>
       </div>
 
       <div className="dd-card">
@@ -106,7 +107,7 @@ export default function DriverDetails() {
           <Row label="Site / Work Location">{dash(d.workLocation)}</Row>
           <Row label="No. of Working Days">{dash(d.workingDays)}</Row>
           <Row label="Salary">{money(d.salary)}</Row>
-          <Row label="Status">{dash(d.status)}</Row>
+          <Row label="Status">{dash(statusText(d.status))}</Row>
         </Section>
         <Section icon={History} title="Previous Work Experience">
           <Row label="Previous Organisation Name">{dash(d.previousCompany)}</Row>

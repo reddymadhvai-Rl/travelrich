@@ -65,7 +65,8 @@ export const expenseHeadsApi = createMasterApi("expenseHeads", [], {
   }),
 });
 export const maritalStatusesApi = createMasterApi("maritalStatuses", ["maritalStatus"]);
-export const bloodGroupsApi = createMasterApi("bloodGroups", ["bloodGroup"]);
+/* Blood Groups are view only – only the list call is exposed */
+export const bloodGroupsApi = { list: createMasterApi("bloodGroups", ["bloodGroup"]).list };
 export const companyTypesApi = createMasterApi("companyTypes", ["name", "description"]);
 export const licenseTypesApi = createMasterApi("licenseTypes", ["name", "description"]);
 export const salaryTypesApi = createMasterApi("salaryTypes", ["name", "description"]);

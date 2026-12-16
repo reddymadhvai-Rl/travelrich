@@ -22,7 +22,7 @@ export default function DriversPage() {
       tabs={[
         { label: "All Drivers", icon: UserRound },
         { label: "Active", icon: UserCheck, test: (r) => r.status === "Active" },
-        { label: "Inactive", icon: UserX, test: (r) => r.status === "Inactive" },
+        { label: "In-active", icon: UserX, test: (r) => r.status === "Inactive" },
       ]}
       columns={[
         { key: "id", label: "ID", id: true },

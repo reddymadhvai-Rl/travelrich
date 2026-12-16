@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
 import { toMobile } from "../../common/validation";
+import { statusText } from "../../utils/helpers";
 import { useVehicleMakes } from "../../redux/stores/masterHooks";
 import {
   useVehicles, addVehicle, updateVehicle, nextVehicleId, daysLeft, VEHICLE_STATUS,
@@ -339,7 +340,7 @@ export default function VehicleForm() {
           k === "status" || props.native ? (
             <select id={`v_${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)}>
               <option value="">{`Select ${nm}`}</option>
-              {props.options.map((o) => <option key={o}>{o}</option>)}
+              {props.options.map((o) => <option key={o} value={o}>{statusText(o)}</option>)}
             </select>
           ) : (
             <SearchSelect id={`v_${k}`} value={form[k]} options={props.options} placeholder={`Search ${nm}`}

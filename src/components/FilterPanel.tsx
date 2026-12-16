@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, ChevronRight, ArrowLeft, Check } from "lucide-react";
 import DateField from "./DateField";
+import { statusText } from "../utils/helpers";
 import "../assets/styles/controls.css";
 
 /**
@@ -76,7 +77,7 @@ export default function FilterPanel({ open, onClose, defs, values, mode = "all",
               {options.map((o) => (
                 <button type="button" key={o} className={`fp-opt ${draft[def.key] === String(o) ? "on" : ""}`}
                   onClick={() => setV(def.key, draft[def.key] === String(o) ? "" : String(o))}>
-                  <span>{o}</span>{draft[def.key] === String(o) && <Check size={16} />}
+                  <span>{statusText(String(o))}</span>{draft[def.key] === String(o) && <Check size={16} />}
                 </button>
               ))}
               {!options.length && <div className="fp-empty">No options</div>}

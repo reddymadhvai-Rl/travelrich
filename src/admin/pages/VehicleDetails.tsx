@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useVehicles, docState, maintenanceState, showDate, daysLeft } from "../../redux/stores/vehicleStore";
 import VehicleMap from "../../components/VehicleMap";
-import { addDays, isoDay, fmtDate } from "../../utils/helpers";
+import { addDays, isoDay, fmtDate, statusText } from "../../utils/helpers";
 import rcptFuel6 from "../../assets/images/receipts/fuel-6.png";
 import rcptToll7 from "../../assets/images/receipts/toll-7.pdf";
 import rcptPark8 from "../../assets/images/receipts/parking-8.png";
@@ -134,7 +134,7 @@ function Table({ cols, rows, empty, foot }: any) {
                   return (
                     <td key={c.label} className={c.badge ? "zst" : c.primary ? "prim" : undefined}
                       style={c.right ? { textAlign: "right" } : undefined}>
-                      {val === "" || val === undefined || val === null ? <span className="zmuted">N/A</span> : c.badge ? <span className={`zpill ${c.badge(r)}`}>{val}</span> : val}
+                      {val === "" || val === undefined || val === null ? <span className="zmuted">N/A</span> : c.badge ? <span className={`zpill ${c.badge(r)}`}>{statusText(val)}</span> : val}
                     </td>
                   );
                 })}
@@ -228,7 +228,7 @@ export default function VehicleDetails() {
       <div className="vf-top">
         <button type="button" className="zbtn ghost" onClick={() => nav("/vehicles")}><ArrowLeft size={15} /> Back</button>
         <div style={{ flex: 1 }}>
-          <h2>{v.regNo} <span className={`zst ${vehicleTone(v.status)} vd-pill`}>{v.status}</span></h2>
+          <h2>{v.regNo} <span className={`zst ${vehicleTone(v.status)} vd-pill`}>{statusText(v.status)}</span></h2>
           <p>{v.id} · {v.make} {v.model}{v.year ? ` (${v.year})` : ""} · {v.type}</p>
         </div>
         <button type="button" className="zbtn" onClick={() => nav(`/vehicles/${v.id}/edit`)}><Pencil size={15} /> Edit Vehicle</button>
@@ -372,7 +372,7 @@ export default function VehicleDetails() {
           </Block>
 
           <Block icon={CarFront} title="Vehicle Operational Details">
-            <Info label="Vehicle Status" value={v.status} />
+            <Info label="Vehicle Status" value={statusText(v.status)} />
             <Info label="Current Location" value={v.currentLocation} />
             <Info label="Assigned Branch" value={v.branch} />
             <Info label="Last Service" value={v.lastService} kind="date" />
@@ -403,7 +403,7 @@ export default function VehicleDetails() {
             <Info label="Added By" value={v.addedBy} />
             <Info label="Last Updated" value={v.updatedDate} kind="date" />
             <Info label="Updated By" value={v.updatedBy} />
-            <Info label="Active / Inactive" value={v.active} />
+            <Info label="Active / In-active" value={v.active} />
             <Info label="Internal Remarks" value={v.remarks} wide />
           </Block>
         </>

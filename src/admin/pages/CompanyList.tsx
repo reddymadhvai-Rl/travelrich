@@ -36,7 +36,7 @@ export default function CompaniesPage() {
       tabs={[
         { label: "All Companies", icon: Building2 },
         { label: "Active", icon: CircleCheck, test: (r) => r.status === "Active" },
-        { label: "Inactive", icon: Hourglass, test: (r) => r.status === "Inactive" },
+        { label: "In-active", icon: Hourglass, test: (r) => r.status === "Inactive" },
       ]}
       columns={[
         { key: "id", label: "ID", id: true },

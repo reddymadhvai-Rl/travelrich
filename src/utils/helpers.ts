@@ -1,3 +1,6 @@
+/* Status text shown on screen: the stored / API value stays "Inactive", the display is "In-active" */
+export const statusText = (v) => (v === "Inactive" ? "In-active" : v);
+
 /* ---- date helpers ---- */
 /* small date helpers used by the sample data in the pages */
 const DAY = 86400000;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Filter, FilterX, Search, RefreshCw } from "lucide-react";
 import DateField from "./DateField";
+import { statusText } from "../utils/helpers";
 import FilterPanel from "./FilterPanel";
 import "../assets/styles/controls.css";
 
@@ -25,7 +26,7 @@ function FilterInput({ def, fv, set, inline }: any) {
       {def.kind === "select" ? (
         <select value={fv[def.key] || ""} onChange={(e) => set(def.key, e.target.value)} aria-label={def.label}>
           <option value="">{inline ? `Select ${def.label}` : `All ${def.label}`}</option>
-          {def.options.map((o) => <option key={o} value={String(o)}>{o}</option>)}
+          {def.options.map((o) => <option key={o} value={String(o)}>{statusText(String(o))}</option>)}
         </select>
       ) : (
         <input value={fv[def.key] || ""} placeholder={inline ? def.label : `Filter by ${def.label.toLowerCase()}`} onChange={(e) => set(def.key, e.target.value)} aria-label={def.label} />

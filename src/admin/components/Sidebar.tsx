@@ -30,7 +30,7 @@ export const menu: any[] = [
       { label: "Leave Types", to: "/master/leave-types", icon: CalendarOff },
       { label: "Support Titles", to: "/master/support-titles", icon: LifeBuoy },
       { label: "Marital Status", to: "/master/marital-statuses", icon: Heart },
-      { label: "Blood Group", to: "/master/blood-groups", icon: Droplet },
+      // { label: "Blood Group", to: "/master/blood-groups", icon: Droplet },
       // { label: "Company Types", to: "/master/company-types", icon: Briefcase },
       // { label: "License Types", to: "/master/license-types", icon: IdCard },
       // { label: "Salary Types", to: "/master/salary-types", icon: Wallet },

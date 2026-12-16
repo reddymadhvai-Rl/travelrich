@@ -20,7 +20,7 @@ export default function ExpenseSubCategoriesPage() {
       tabs={[
         { label: "All Sub Categories", icon: Layers },
         { label: "Active", icon: UserCheck, test: (r) => r.status === "Active" },
-        { label: "Inactive", icon: UserX, test: (r) => r.status === "Inactive" },
+        { label: "In-active", icon: UserX, test: (r) => r.status === "Inactive" },
       ]}
       columns={[
         { key: "id", label: "ID", id: true },

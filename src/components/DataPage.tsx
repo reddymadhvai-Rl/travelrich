@@ -22,7 +22,7 @@ import SearchBar from "./SearchBar";
 import "../assets/styles/controls.css";
 import { toMobile } from "../common/validation";
 import { clipLimit, clipText } from "../utils/helpers";
-import { fmtDate, fmtTime } from "../utils/helpers";
+import { fmtDate, fmtTime, statusText } from "../utils/helpers";
 
 const NO_MASTER = { items: [], loaded: false, fetching: false, saving: false, busyId: null, error: "" };
 const NO_STORE = createStore([]);
@@ -387,7 +387,7 @@ export default function DataPage({
   const exportCsv = () => {
     const cols = columns.filter((c) => !c.id || true);
     const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const csv = [cols.map((c) => esc(c.label)).join(","), ...list.map((r) => cols.map((c) => esc(c.id ? r.id : r[c.key])).join(","))].join("\n");
+    const csv = [cols.map((c) => esc(c.label)).join(","), ...list.map((r) => cols.map((c) => esc(c.id ? r.id : statusText(r[c.key]))).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = `${title.toLowerCase()}.csv`;
@@ -408,7 +408,7 @@ export default function DataPage({
     if (f.type === "checkbox") return v ? "Yes" : "No";
     if (Array.isArray(v)) return v.length ? v.join(", ") : "N/A";
     if (f.type === "number" && f.label.includes("₹")) return money(v);
-    return v === undefined || v === "" ? "N/A" : String(v);
+    return v === undefined || v === "" ? "N/A" : statusText(String(v));
   };
   const reset = () => { setStSel(""); setQ(""); setFv({}); setFMode("all"); setSortMode("all"); setTab(0); };
 
@@ -416,7 +416,7 @@ export default function DataPage({
     const v = r[c.key];
     if (!c.id && !c.masked && !c.primary && isEmpty(v)) return NA;
     if (c.id) return <span className="zchip">{typeof r.id === "number" ? `${idPrefix}-${r.id}` : r.id}</span>;
-    if (c.badge) return v ? <span className={`zpill ${tone(v)}`}>{v}</span> : NA;
+    if (c.badge) return v ? <span className={`zpill ${tone(v)}`}>{statusText(v)}</span> : NA;
     if (c.masked) return <span className="zmuted" style={{ letterSpacing: 2 }}>••••••••</span>;
     if (c.files) {
       const n = Array.isArray(v) ? v.length : 0;
@@ -432,7 +432,7 @@ export default function DataPage({
     if (Array.isArray(v)) return v.length ? <span className="zclip" title={v.join(", ")}>{v.join(", ")}</span> : NA;
     if (c.rich) { const t = stripHtml(v); return t ? <span className="zclip" title={t}>{t}</span> : NA; }
     if (c.primary) return readOnly || viewOnly ? <b>{v || "N/A"}</b> : <button type="button" className="zlink" onClick={() => openEdit(r)}>{v || "N/A"}</button>;
-    return v === undefined || v === "" ? NA : v;
+    return v === undefined || v === "" ? NA : statusText(v);
   };
 
   /* group fields: consecutive half-width fields share a row */
@@ -452,7 +452,7 @@ export default function DataPage({
           {f.type === "select" && isStatusField(f) ? (
             <select id={`f_${f.key}`} value={form[f.key]} onChange={(e) => set(f.key, e.target.value)}>
               <option value="">{f.placeholder || `Select ${labelText(f)}`}</option>
-              {f.options.map((o) => <option key={o}>{o}</option>)}
+              {f.options.map((o) => <option key={o} value={o}>{statusText(o)}</option>)}
             </select>
           ) : f.type === "select" ? (
             <SearchSelect id={`f_${f.key}`} value={form[f.key]} options={f.optionsFn ? f.optionsFn(form) : f.options} placeholder={f.placeholder || `Search ${labelText(f)}`} onChange={(v) => set(f.key, v)} />
@@ -541,7 +541,7 @@ export default function DataPage({
               {statusFilter && (
                 <select className="zsb-status" value={stSel} onChange={(e) => setStSel(e.target.value)} aria-label="Filter by status">
                   <option value="">Select Status</option>
-                  {statusFilter.map((o) => <option key={o}>{o}</option>)}
+                  {statusFilter.map((o) => <option key={o} value={o}>{statusText(o)}</option>)}
                 </select>
               )}
             </SearchBar>

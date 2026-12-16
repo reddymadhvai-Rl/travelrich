@@ -6,6 +6,7 @@ import { List, X, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { toast } from "./Toast";
 import "../assets/styles/entry-form.css";
 import { toMobile } from "../common/validation";
+import { statusText } from "../utils/helpers";
 
 /* ---------- date helpers (form state keeps ISO yyyy-mm-dd / HH:MM / yyyy) ---------- */
 const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : null);
@@ -205,7 +206,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
         return (
           <select id={id} value={v} disabled={off} onChange={(e) => set(f, e.target.value)}>
             <option value="">{f.placeholder || sel}</option>
-            {f.options.map((o) => <option key={o}>{o}</option>)}
+            {f.options.map((o) => <option key={o} value={o}>{statusText(o)}</option>)}
           </select>
         );
       case "search":

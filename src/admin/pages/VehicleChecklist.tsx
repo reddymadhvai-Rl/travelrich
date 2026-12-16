@@ -22,7 +22,7 @@ export default function VehicleChecklistPage() {
       tabs={[
         { label: "All Items", icon: ListChecks },
         { label: "Active", icon: ClipboardCheck, test: (r) => r.status === "Active" },
-        { label: "Inactive", icon: Layers, test: (r) => r.status === "Inactive" },
+        { label: "In-active", icon: Layers, test: (r) => r.status === "Inactive" },
       ]}
       columns={[
         { key: "id", label: "S.No", id: true },

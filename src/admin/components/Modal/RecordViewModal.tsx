@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { X, Pencil } from "lucide-react";
+import { statusText } from "../../../utils/helpers";
 
 function EscClose({ onClose }: any) {
   useEffect(() => {
@@ -17,7 +18,7 @@ export default function RecordViewModal({ row, groups, singular, idPrefix, readO
   const showVal = (f) => {
     const raw = row[f.key];
     const empty = raw === undefined || raw === "" || raw === null || (Array.isArray(raw) && !raw.length);
-    if (!empty && /status/i.test(f.key) && f.type === "select") return <b className={`zpill ${tone(raw)}`}>{raw}</b>;
+    if (!empty && /status/i.test(f.key) && f.type === "select") return <b className={`zpill ${tone(raw)}`}>{statusText(raw)}</b>;
     return empty ? <span className="zmuted">N/A</span> : viewVal(f, raw);
   };
   const firstF = groups[0]?.[0];
@@ -40,7 +41,7 @@ export default function RecordViewModal({ row, groups, singular, idPrefix, readO
         </div>
         <div className="vw-tags">
           {row.cancelled && <span className="vw-tag bad">Cancelled</span>}
-          {statusRaw && !row.cancelled && <span className={`zpill ${tone(statusRaw)}`}>{statusRaw}</span>}
+          {statusRaw && !row.cancelled && <span className={`zpill ${tone(statusRaw)}`}>{statusText(statusRaw)}</span>}
         </div>
         <button type="button" className="vw-x" onClick={onClose} aria-label="Close"><X size={18} /></button>
       </div>

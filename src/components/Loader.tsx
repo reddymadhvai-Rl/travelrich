@@ -1,4 +1,5 @@
 import { Component } from "react";
+import "../assets/styles/controls.css"; /* must load with the loader itself, not with the page it is waiting for */
 
 /* Shown while a lazy-loaded page chunk is downloading. */
 export default function PageLoader({ label = "Loading..." }: any) {

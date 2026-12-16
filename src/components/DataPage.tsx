@@ -492,7 +492,7 @@ export default function DataPage({
           ) : (
             <input id={`f_${f.key}`} type={f.type || "text"} maxLength={f.type === "number" ? undefined : f.maxLength} aria-invalid={!!errors[f.key]} value={form[f.key]} min={f.type === "number" ? 0 : undefined}
               inputMode={f.type === "tel" ? "numeric" : undefined}
-              placeholder={f.compute ? "Auto calculated" : f.placeholder || `Enter ${labelText(f)}`} autoFocus={autoFocus} readOnly={!!f.compute} className={f.compute ? "zro" : undefined} onChange={(e) => set(f.key, f.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
+              placeholder={f.compute ? "Auto calculated" : f.placeholder || `Enter ${labelText(f)}`} autoFocus={autoFocus} readOnly={!!(f.compute || f.readOnly)} className={f.compute || f.readOnly ? "zro" : undefined} onChange={(e) => set(f.key, f.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
           )}
         </>
       )}

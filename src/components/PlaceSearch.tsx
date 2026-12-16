@@ -126,13 +126,13 @@ export default function PlaceSearch({ id, value, onChange, onPick, bias = "", pl
       {open && typed && (
         <ul className="ss-list" role="listbox">
           {busy ? <li className="empty"><Loader2 size={13} className="spin" /> Searching places…</li>
-            : failed ? <li className="empty">{failed} – enter latitude / longitude manually</li>
+            : failed ? <li className="empty">{failed}</li>
               : items.length ? items.map((p, i) => (
                 <li key={p.id} role="option" aria-selected={i === hi} className={i === hi ? "hi" : ""}
                   onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => pick(p)}>
                   <MapPin size={13} /> <span>{p.label}</span>
                 </li>
-              )) : <li className="empty">No places found – enter latitude / longitude manually</li>}
+              )) : <li className="empty">Invalid location – no places found</li>}
           <li className="empty ss-credit">Powered by Google</li>
         </ul>
       )}

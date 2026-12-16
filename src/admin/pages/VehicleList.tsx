@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "../../components/Toast";
 import { useLocation, useNavigate } from "react-router-dom";
-import { MapPin, MoreHorizontal, Ban, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning } from "lucide-react";
-import { Menu } from "../../components/DataPage";
+import { MapPin, Plus, Pencil, Eye, Trash2, Search, X, Check, Car, CircleCheck, CalendarClock, Wrench, FileWarning } from "lucide-react";
 import ConfirmDialog from "../components/Modal/ConfirmDialog";
 import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
@@ -65,14 +64,6 @@ export default function VehiclesList() {
 
   const { rows: pageRows, pager } = usePagination(list);
   const [confirm, setConfirm] = useState<any>(null);
-  const cancelVehicle = (v) => {
-    if (v.status === "Inactive") return;
-    setConfirm({
-      tone: "warn", title: "Cancel vehicle?", message: `${v.regNo} will be set to Inactive. You can change the status again from Edit.`,
-      confirmLabel: "Yes, cancel",
-      run: () => { updateVehicle(v.id, { status: "Inactive" }); flash("Vehicle cancelled (Inactive)"); },
-    });
-  };
   const remove = (v) => setConfirm({
     tone: "danger", title: "Delete vehicle?", message: `${v.regNo} will be permanently removed. This action cannot be undone.`,
     confirmLabel: "Yes, delete",
@@ -127,12 +118,9 @@ export default function VehiclesList() {
                     <td className="actcol">
                       <span className="zacts">
                         <button onClick={() => { const t = tracking.find((x) => x.vehicle.replace(/\s+/g, "") === String(v.regNo).replace(/\s+/g, "")); nav(t ? `/tracking/${t.id}` : "/tracking"); }} title="Location" aria-label="Location"><MapPin size={16} /></button>
+                        <button onClick={() => nav(`/vehicles/${v.id}`)} title="View" aria-label="View"><Eye size={16} /></button>
                         <button onClick={() => nav(`/vehicles/${v.id}/edit`)} title="Edit" aria-label="Edit"><Pencil size={16} /></button>
                         <button className="del" onClick={() => remove(v)} title="Delete" aria-label="Delete"><Trash2 size={16} /></button>
-                        <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
-                          <button onClick={() => nav(`/vehicles/${v.id}`)}><Eye size={15} /> View</button>
-                          <button disabled={v.status === "Inactive"} onClick={() => cancelVehicle(v)}><Ban size={15} /> Cancel</button>
-                        </Menu>
                       </span>
                     </td>
                   </tr>

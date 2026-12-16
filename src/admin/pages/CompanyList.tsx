@@ -3,12 +3,14 @@ import DataPage from "../../components/DataPage";
 import { vText, vPerson, vMobileReq, vOptEmail, vGst, vPan, vPincode, vMaxLen, vCity, vSelectReq, vFile, vOneOf, vUnique } from "../../common/validation";
 import { companyStore, COMPANY_TYPES } from "../../redux/stores/fleetStore";
 import { useStates } from "../../redux/stores/masterStore";
+import { useCompanyTypes } from "../../redux/stores/masterHooks";
 
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.svg,.webp";
 
 /* Companies – same layout as States / Branches (DataPage) */
 export default function CompaniesPage() {
   const stateNames = useStates();
+  const companyTypes = useCompanyTypes(COMPANY_TYPES);
   const validate = (f, editId, all) => ({
     name: vText(f.name, "Company name", { min: 2, max: 100, re: /^[A-Za-z0-9][A-Za-z0-9 .,&'()-]*$/, reMsg: "Company name can contain only letters, numbers, spaces and . , & ' ( ) -" })
       || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Company"),
@@ -53,7 +55,7 @@ export default function CompaniesPage() {
       ]}
       fields={[
         { key: "name", label: "Company Name", required: true, half: true },
-        { key: "companyType", label: "Company Type", type: "select", options: COMPANY_TYPES, required: true, placeholder: "Select company type", half: true },
+        { key: "companyType", label: "Company Type", type: "select", options: companyTypes, required: true, placeholder: "Select company type", half: true },
         { key: "contactPerson", label: "Contact Person", required: true, half: true },
         { key: "contactNumber", label: "Contact Number", type: "tel", required: true, placeholder: "Enter 10 digit contact number", half: true },
         { key: "email", label: "Email", type: "email", placeholder: "company@example.com", half: true },

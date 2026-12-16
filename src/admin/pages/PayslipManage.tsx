@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MoreHorizontal, Plus, Pencil, Eye, Trash2, FileDown, ReceiptText, ShieldCheck, ShieldOff, Users } from "lucide-react";
+import { Plus, Pencil, Eye, Trash2, FileDown, ReceiptText, ShieldCheck, ShieldOff, Users } from "lucide-react";
 import { toast } from "../../components/Toast";
-import { Menu } from "../../components/DataPage";
 import ConfirmDialog from "../components/Modal/ConfirmDialog";
 import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
@@ -120,11 +119,9 @@ export default function PayslipManage() {
                   <td className="actcol">
                     <span className="zacts">
                       <button onClick={() => setPrinting(r.raw)} title="Generate PDF" aria-label="Generate PDF"><FileDown size={16} /></button>
+                      <button onClick={() => nav(`/payslips/${r.id}`)} title="View" aria-label="View"><Eye size={16} /></button>
                       <button onClick={() => nav(`/payslips/${r.id}/edit`)} title="Edit" aria-label="Edit"><Pencil size={16} /></button>
                       <button className="del" onClick={() => remove(r)} title="Delete" aria-label="Delete"><Trash2 size={16} /></button>
-                      <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
-                        <button onClick={() => nav(`/payslips/${r.id}`)}><Eye size={15} /> View</button>
-                      </Menu>
                     </span>
                   </td>
                 </tr>

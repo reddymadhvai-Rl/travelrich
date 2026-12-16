@@ -51,9 +51,16 @@ const VehicleAlertsPage = lazy(() => import("../admin/pages/VehicleAlerts"));
 const VehicleChecklistPage = lazy(() => import("../admin/pages/VehicleChecklist"));
 const ResponseTypesPage = lazy(() => import("../admin/pages/ResponseTypes"));
 const DriverDetails = lazy(() => import("../admin/pages/DriverDetails"));
+const ExpenseSubCategoriesPage = lazy(() => import("../admin/pages/ExpenseSubCategories"));
+const ExpenseCategoriesPage = lazy(() => import("../admin/pages/ExpenseCategories"));
 const ExpenseHeadsPage = lazy(() => import("../admin/pages/ExpenseHeads"));
 const CompaniesPage = lazy(() => import("../admin/pages/CompanyList"));
 const FuelTypesPage = lazy(() => import("../admin/pages/FuelTypes"));
+const MaritalStatusesPage = lazy(() => import("../admin/pages/MaritalStatuses"));
+const BloodGroupsPage = lazy(() => import("../admin/pages/BloodGroups"));
+const CompanyTypesPage = lazy(() => import("../admin/pages/CompanyTypes"));
+const LicenseTypesPage = lazy(() => import("../admin/pages/LicenseTypes"));
+const SalaryTypesPage = lazy(() => import("../admin/pages/SalaryTypes"));
 const VehicleCategoriesPage = lazy(() => import("../admin/pages/VehicleCategories"));
 const LeaveTypesPage = lazy(() => import("../admin/pages/LeaveTypes"));
 const SupportTitlesPage = lazy(() => import("../admin/pages/SupportTitles"));
@@ -121,6 +128,8 @@ export default function AppRoutes() {
         <Route path="/drivers/:id" element={<DriverDetails />} />
         <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/expenses" element={<ExpensesPage />} />
+        <Route path="/expense-sub-categories" element={<ExpenseSubCategoriesPage />} />
+        <Route path="/expense-categories" element={<ExpenseCategoriesPage />} />
         <Route path="/expense-heads" element={<ExpenseHeadsPage />} />
         <Route path="/attendance" element={<Navigate to="/attendance/today" replace />} />
         <Route path="/attendance/today" element={<TodayAttendance />} />
@@ -134,6 +143,11 @@ export default function AppRoutes() {
         <Route path="/master/states" element={<StatesPage />} />
         <Route path="/master/branches" element={<BranchesPage />} />
         <Route path="/master/fuel-types" element={<FuelTypesPage />} />
+        <Route path="/master/marital-statuses" element={<MaritalStatusesPage />} />
+        <Route path="/master/blood-groups" element={<BloodGroupsPage />} />
+        <Route path="/master/company-types" element={<CompanyTypesPage />} />
+        <Route path="/master/license-types" element={<LicenseTypesPage />} />
+        <Route path="/master/salary-types" element={<SalaryTypesPage />} />
         <Route path="/master/response-types" element={<ResponseTypesPage />} />
         <Route path="/master/vehicle-categories" element={<VehicleCategoriesPage />} />
         <Route path="/master/vehicle-make" element={<VehicleMakesPage />} />

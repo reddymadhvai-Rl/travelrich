@@ -12,7 +12,7 @@ export default function VehicleCategoriesPage() {
 
   return (
     <DataPage
-      title="Vehicle Category" singular="Vehicle Category" idPrefix="VC" master="vehicleCategory" validate={validate} noDuplicate statusFilter={["Active", "Inactive"]}
+      title="Vehicle Category" singular="Vehicle Category" idPrefix="VC" master="vehicleCategory" validate={validate} noDuplicate noFilter statusFilter={["Active", "Inactive"]}
       subtitle="Vehicle categories (Car, SUV, Bus …) used when adding a vehicle"
       tabs={[{ label: "All Categories", icon: Layers }]}
       columns={[

@@ -15,7 +15,7 @@ export default function NotificationsPage() {
   return (
     <>
       <DataPage
-        title="Notifications" singular="Notification" idPrefix="NT" store={sentStore} noDuplicate noEdit noCancel
+        title="Notifications" singular="Notification" idPrefix="NT" store={sentStore} noDuplicate noEdit 
         subtitle="Send wishes, announcements, reminders and alerts to drivers, staff and companies."
         onNew={() => setSending(true)}
         headActions={<button className="zbtn ghost" onClick={clearSent} disabled={!list.length}><Trash2 size={15} /> Clear all</button>}

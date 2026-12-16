@@ -45,16 +45,16 @@ const bookings = [
 ];
 
 const expenses = [
-  { id: 1, date: fmtDate(addDays(-0)), vehicle: "TS 09 UA 1234", category: "Fuel", amount: 4200, note: "Diesel – 45 L", paidBy: isoDay(-1), spentBy: isoDay(-0), receipt: [{ name: "fuel-1.png", url: rcptFuel1 }] },
-  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", paidBy: isoDay(-2), spentBy: isoDay(-1), receipt: [{ name: "toll-2.pdf", url: rcptToll2 }] },
-  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", category: "Maintenance", amount: 6800, note: "Brake pads", paidBy: isoDay(-3), spentBy: isoDay(-2), receipt: [{ name: "maintenance-3.png", url: rcptMaint3 }] },
-  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", category: "Fuel", amount: 2900, note: "Petrol – 28 L", paidBy: isoDay(-4), spentBy: isoDay(-3), receipt: [{ name: "fuel-4.pdf", url: rcptFuel4 }] },
-  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", category: "Driver Allowance", amount: 1500, note: "Night halt", paidBy: isoDay(-5), spentBy: isoDay(-4), receipt: [{ name: "allowance-5.png", url: rcptAllow5 }] },
-  { id: 6, date: fmtDate(addDays(-5)), vehicle: "AP 09 TF 2210", category: "Fuel", amount: 5600, note: "Diesel – 60 L", paidBy: isoDay(-6), spentBy: isoDay(-5), receipt: [{ name: "fuel-6.png", url: rcptFuel6 }] },
-  { id: 7, date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", category: "Toll", amount: 450, note: "ORR toll", paidBy: isoDay(-7), spentBy: isoDay(-6), receipt: [{ name: "toll-7.pdf", url: rcptToll7 }] },
-  { id: 8, date: fmtDate(addDays(-7)), vehicle: "AP 28 TC 7788", category: "Parking", amount: 600, note: "Airport parking", paidBy: isoDay(-8), spentBy: isoDay(-7), receipt: [{ name: "parking-8.png", url: rcptPark8 }] },
-  { id: 9, date: fmtDate(addDays(-8)), vehicle: "TS 10 UC 3344", category: "Maintenance", amount: 3200, note: "Oil change", paidBy: isoDay(-9), spentBy: isoDay(-8), receipt: [{ name: "maintenance-9.pdf", url: rcptMaint9 }] },
-  { id: 10, date: fmtDate(addDays(-9)), vehicle: "TS 08 UB 4521", category: "Fuel", amount: 3550, note: "Diesel – 38 L", paidBy: isoDay(-10), spentBy: isoDay(-9), receipt: [{ name: "fuel-10.png", url: rcptFuel10 }] },
+  { id: 1, date: fmtDate(addDays(-0)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 4200, note: "Diesel – 45 L", remarks: "", paidBy: isoDay(-1), spentBy: isoDay(-0), receipt: [{ name: "fuel-1.png", url: rcptFuel1 }] },
+  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", remarks: "", paidBy: isoDay(-2), spentBy: isoDay(-1), receipt: [{ name: "toll-2.pdf", url: rcptToll2 }] },
+  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 6800, note: "Brake pads", remarks: "", paidBy: isoDay(-3), spentBy: isoDay(-2), receipt: [{ name: "maintenance-3.png", url: rcptMaint3 }] },
+  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 2900, note: "Petrol – 28 L", remarks: "", paidBy: isoDay(-4), spentBy: isoDay(-3), receipt: [{ name: "fuel-4.pdf", url: rcptFuel4 }] },
+  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", expenseCategory: "Staff expenses", expenseSubCategory: "Allowance", category: "Driver Allowance", amount: 1500, note: "Night halt", remarks: "", paidBy: isoDay(-5), spentBy: isoDay(-4), receipt: [{ name: "allowance-5.png", url: rcptAllow5 }] },
+  { id: 6, date: fmtDate(addDays(-5)), vehicle: "AP 09 TF 2210", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 5600, note: "Diesel – 60 L", remarks: "", paidBy: isoDay(-6), spentBy: isoDay(-5), receipt: [{ name: "fuel-6.png", url: rcptFuel6 }] },
+  { id: 7, date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 450, note: "ORR toll", remarks: "", paidBy: isoDay(-7), spentBy: isoDay(-6), receipt: [{ name: "toll-7.pdf", url: rcptToll7 }] },
+  { id: 8, date: fmtDate(addDays(-7)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Parking", category: "Parking", amount: 600, note: "Airport parking", remarks: "", paidBy: isoDay(-8), spentBy: isoDay(-7), receipt: [{ name: "parking-8.png", url: rcptPark8 }] },
+  { id: 9, date: fmtDate(addDays(-8)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 3200, note: "Oil change", remarks: "", paidBy: isoDay(-9), spentBy: isoDay(-8), receipt: [{ name: "maintenance-9.pdf", url: rcptMaint9 }] },
+  { id: 10, date: fmtDate(addDays(-9)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 3550, note: "Diesel – 38 L", remarks: "", paidBy: isoDay(-10), spentBy: isoDay(-9), receipt: [{ name: "fuel-10.png", url: rcptFuel10 }] },
 ];
 
 const payments = [
@@ -458,9 +458,12 @@ export default function VehicleDetails() {
             foot={<>Entries: <b>{rel.vExpenses.length}</b> &nbsp;·&nbsp; Total: <b>{inr(expenseTotal)}</b></>}
             cols={[
               { label: "Date", key: "date", primary: true },
-              { label: "Category", key: "category" },
+              { label: "Expense Category", key: "expenseCategory" },
+              { label: "Expense Sub Category", key: "expenseSubCategory" },
+              { label: "Expense Head", key: "category" },
               { label: "Amount", render: (r) => inr(r.amount), right: true },
               { label: "Narration", key: "note" },
+              { label: "Remarks", key: "remarks" },
             ]}
           />
         </div>

@@ -6,7 +6,6 @@ import { ENDPOINTS } from "../../config/config";
      PUT    update/:id      body -> { message }
      POST   list            { page, limit, search, pagination, status } -> { data, total, page, limit, totalPages }
      DELETE delete/:id      -> { message }
-     GET    getById/:id     -> record
    The UI uses "Active" / "Inactive"; the API uses status: true / false – converted here. */
 
 export const apiError = (err, fallback = "Something went wrong. Please try again.") => {
@@ -27,11 +26,6 @@ export function createMasterApi(module, keys, opts: any = {}) {
   });
   const PAGE = 100;
   return {
-    /* one page, as the server returns it */
-    page: async (params: any = {}) => {
-      const { data } = await api.post(ep.list, { page: 1, limit: PAGE, search: "", pagination: true, status: "", ...(opts.listParams || {}), ...params });
-      return { ...data, data: (data.data || []).map(toUi) };
-    },
     /* every record (loops through the server pages) – the screens filter / page on the client */
     list: async () => {
       const out = [];
@@ -45,7 +39,6 @@ export function createMasterApi(module, keys, opts: any = {}) {
       } while (page <= totalPages);
       return out.map(toUi);
     },
-    getById: async (id) => toUi((await api.get(ep.getById(id))).data),
     create: async (form) => (await api.post(ep.create, toApi(form))).data,
     update: async (id, form) => (await api.put(ep.update(id), toApi(form))).data,
     remove: async (id) => (await api.delete(ep.remove(id))).data,
@@ -54,7 +47,40 @@ export function createMasterApi(module, keys, opts: any = {}) {
 
 export const fuelTypesApi = createMasterApi("fuelTypes", ["name", "description"]);
 export const vehicleCategoryApi = createMasterApi("vehicleCategory", ["name", "description"]);
-export const expenseHeadsApi = createMasterApi("expenseHeads", ["title", "narration"]);
+/* Expense Head: the form shows category / sub category NAMES, the API wants expenseCategoryId / expenseSubCategoryId
+   (the slice resolves the ids before calling update / create) and calls the remarks field "narration". */
+const nameOf = (v, key) => (v && typeof v === "object" ? v[key] ?? v.name ?? v.title ?? "" : v ?? "");
+export const expenseHeadsApi = createMasterApi("expenseHeads", [], {
+  toUi: (r) => ({
+    ...r,
+    expenseCategory: nameOf(r.expenseCategory, "expenseCategory") || r.expenseCategoryName || "",
+    expenseSubCategory: nameOf(r.expenseSubCategory, "expenseSubCategory") || r.expenseSubCategoryName || "",
+    narration: r.narration ?? "",
+  }),
+  toApi: (f) => ({
+    expenseCategoryId: Number(f.expenseCategoryId),
+    expenseSubCategoryId: Number(f.expenseSubCategoryId),
+    title: String(f.title ?? "").trim(),
+    narration: String(f.narration ?? "").trim(),
+  }),
+});
+export const maritalStatusesApi = createMasterApi("maritalStatuses", ["maritalStatus"]);
+export const bloodGroupsApi = createMasterApi("bloodGroups", ["bloodGroup"]);
+export const companyTypesApi = createMasterApi("companyTypes", ["name", "description"]);
+export const licenseTypesApi = createMasterApi("licenseTypes", ["name", "description"]);
+export const salaryTypesApi = createMasterApi("salaryTypes", ["name", "description"]);
 export const leaveTypesApi = createMasterApi("leaveTypes", ["leaveType"]);
 export const supportTitlesApi = createMasterApi("supportTitles", ["title"]);
 export const vehicleMakeApi = createMasterApi("vehicleMake", ["title"]);
+/* Expense Sub Category: the form shows the category NAME, the API wants expenseCategoryId (resolved in the slice). */
+export const expenseSubCategoriesApi = createMasterApi("expenseSubCategories", [], {
+  toUi: (r) => ({
+    ...r,
+    expenseCategory: nameOf(r.expenseCategory, "expenseCategory") || r.expenseCategoryName || "",
+  }),
+  toApi: (f) => ({
+    expenseCategoryId: Number(f.expenseCategoryId),
+    expenseSubCategory: String(f.expenseSubCategory ?? "").trim(),
+  }),
+});
+export const expenseCategoriesApi = createMasterApi("expenseCategories", ["expenseCategory"]);

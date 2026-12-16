@@ -19,7 +19,7 @@ export default function SiteLocationsPage() {
 
   return (
     <DataPage
-      title="Site Locations" singular="Site Location" idPrefix="SL" master="siteLocation" validate={validate} noDuplicate statusFilter={["Active", "Inactive"]}
+      title="Site Locations" singular="Site Location" idPrefix="SL" master="siteLocation" validate={validate} noDuplicate noFilter statusFilter={["Active", "Inactive"]}
       subtitle="Branch site points and allowed radius (used for location check-in)"
       tabs={[{ label: "All Site Locations", icon: MapPin }]}
       listKeys={["id", "siteLocationName", "branch", "latitude", "longitude", "radiusInMeters", "status"]}
@@ -35,9 +35,9 @@ export default function SiteLocationsPage() {
       fields={[
         { key: "branch", label: "Branch", type: "select", options: branches, required: true, placeholder: "Select branch" },
         {
-          /* type a place (e.g. "madhapur") -> suggestions for the selected branch's city; picking one fills Latitude + Longitude (still editable) */
+          /* type a place (e.g. "madhapur") -> Google suggestions near the selected branch; picking one fills Latitude + Longitude (still editable) */
           key: "siteLocationName", label: "Site Location Name", type: "place", required: true, placeholder: "Type a place, e.g. Madhapur Metro", maxLength: 100,
-          placeBias: (form) => branchStore.get().find((b) => b.name === form.branch)?.city || "",
+          placeBias: (form) => { const b = branchStore.get().find((x) => x.name === form.branch); return b ? [b.address || b.name, b.state].filter(Boolean).join(", ") : ""; },
           onPlace: (p) => ({ latitude: p.lat, longitude: p.lon }),
         },
         { key: "latitude", label: "Latitude", required: true, placeholder: "e.g. 17.4399", half: true, noFilter: true, maxLength: 11 },

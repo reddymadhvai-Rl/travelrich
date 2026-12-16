@@ -25,7 +25,7 @@ export default function AssignedVehiclesPage() {
   return (
     <>
       <DataPage
-        title="Assigned Vehicles" singular="Assignment" idPrefix="DA" store={driverAssignStore} noDuplicate noCancel
+        title="Assigned Vehicles" singular="Assignment" idPrefix="DA" store={driverAssignStore} noDuplicate 
         subtitle="Vehicles assigned to drivers" onNew={() => setPopup({})} onEdit={(r) => setPopup({ edit: r })}
         rowActions={[{ label: "End assignment", icon: CircleOff, onClick: endAssignment }]}
         tabs={[

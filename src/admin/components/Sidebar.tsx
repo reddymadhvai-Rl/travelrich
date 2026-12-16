@@ -4,7 +4,7 @@ import {
   ChevronDown, ShieldCheck, List, Plus, Tag, ClipboardCheck, UserCheck, CalendarDays,
   Building2, History, BellRing, CalendarPlus, ArrowDownToLine, UsersRound,
   IdCard, ReceiptText, ShoppingCart, FileWarning, FileText, FileSpreadsheet, MailWarning,
-  Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation,
+  Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation, Heart, Droplet, Briefcase, Wallet
 } from "lucide-react";
 import { useVehicles, buildVehicleAlerts } from "../../redux/stores/vehicleStore";
 import logo from "../../assets/images/travel-rich-logo.png";
@@ -29,16 +29,23 @@ export const menu: any[] = [
       { label: "Response Types", to: "/master/response-types", icon: ClipboardCheck },
       { label: "Leave Types", to: "/master/leave-types", icon: CalendarOff },
       { label: "Support Titles", to: "/master/support-titles", icon: LifeBuoy },
+      { label: "Marital Status", to: "/master/marital-statuses", icon: Heart },
+      { label: "Blood Group", to: "/master/blood-groups", icon: Droplet },
+      { label: "Company Types", to: "/master/company-types", icon: Briefcase },
+      { label: "License Types", to: "/master/license-types", icon: IdCard },
+      { label: "Salary Types", to: "/master/salary-types", icon: Wallet },
+      { label: "Challan Type", to: "/master/challan-type", icon: FileWarning },
     ],
   },
   { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] }, { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
   { label: "Trips", icon: Navigation, children: manageAdd({ label: "Trips", to: "/trips" }, "Trip") },
   {
     label: "Expenses", icon: Receipt, children: [
-      { label: "Expense Heads", to: "/expense-heads", icon: Tag },
-
-      { label: "Add Expense", to: "/expenses", icon: Plus, add: true },
-      { label: "Manage Expenses", to: "/expenses", icon: List },
+      { label: "Expense Category", to: "/expense-categories", icon: Layers },
+      { label: "Expense Sub Category", to: "/expense-sub-categories", icon: Tag },
+      { label: "Expense Head", to: "/expense-heads", icon: Tag },
+      // { label: "Add Expense", to: "/expenses", icon: Plus, add: true },
+      // { label: "Manage Expenses", to: "/expenses", icon: List },
     ],
   },
   { label: "Challans", icon: FileWarning, children: manageAdd({ label: "Challans", to: "/challans" }, "Challan") },

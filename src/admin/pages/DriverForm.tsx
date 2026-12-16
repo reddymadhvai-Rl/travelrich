@@ -3,7 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package } from "lucide-react";
 import EntryForm from "../../components/EntryForm";
 import { useStore, driverStore } from "../../redux/stores/masterStore";
-import { GENDERS, MARITAL, BLOOD_GROUPS, DL_TYPES, WORKING_DAYS, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
+import { GENDERS, WORKING_DAYS, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
+import { useBloodGroups, useMaritalStatuses, useLicenseTypes } from "../../redux/stores/masterHooks";
+
+/* a saved value stays selectable even if it was later removed from the master */
+const keep = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 const LIST = "/drivers";
 const upper = (key) => (v) => ({ [key]: String(v).toUpperCase() });
@@ -17,14 +21,17 @@ export default function DriverForm() {
 
   const current = editId !== null ? drivers.find((d) => String(d.id) === String(editId)) : null;
 
+  const bloodGroups = useBloodGroups();
+  const maritalStatuses = useMaritalStatuses();
+  const licenseTypes = useLicenseTypes();
   const sections = useMemo(() => [
     { icon: UserRound, title: "1. Personal Details", fields: [
       { key: "name", label: "Driver Full Name ", required: true, placeholder: "Enter surname and name" },
       { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
       { key: "age", label: "Age", compute: (f) => ageOf(f.dateOfBirth) },
       { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
-      { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: BLOOD_GROUPS },
-      { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: MARITAL },
+      { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: (f) => keep(bloodGroups, f.bloodGroup) },
+      { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: (f) => keep(maritalStatuses, f.maritalStatus) },
       { key: "fatherSpouseName", label: "Father's / Spouse's Name", required: true, placeholder: "Enter father's or spouse's name" },
       { key: "nationality", label: "Nationality", required: true, placeholder: "Enter nationality" },
       { key: "religion", label: "Religion", required: true, placeholder: "Enter religion" },
@@ -45,7 +52,7 @@ export default function DriverForm() {
       { key: "panFile", label: "PAN Document", required: true, type: "file" },
       { key: "drivingLicenceNumber", label: "Driving Licence Number", required: true, placeholder: "Enter driving licence number", onChange: upper("drivingLicenceNumber") },
       { key: "drivingLicenceFile", label: "Driving Licence Document", required: true, type: "file" },
-      { key: "drivingLicenceType", label: "Driving Licence Type", required: true, type: "select", options: DL_TYPES },
+      { key: "drivingLicenceType", label: "Driving Licence Type", required: true, type: "select", options: (f) => keep(licenseTypes, f.drivingLicenceType) },
       { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: true, type: "date", hint: "For Transport & Non Transport, as applicable" },
       { key: "badgeNumber", label: "Badge Number", required: true, placeholder: "Enter badge number" },
     ] },
@@ -92,7 +99,7 @@ export default function DriverForm() {
       { key: "medicalCertificateFile", label: "Medical Certificate", required: true, type: "file", hint: "Validity: 6/12 months" },
       { key: "policeVerificationFile", label: "Police Verification Certificate", required: true, type: "file", hint: "Validity: 1 year" },
     ] },
-  ], []);
+  ], [bloodGroups.join(), maritalStatuses.join(), licenseTypes.join()]); // eslint-disable-line
 
   const initial = useMemo(() => initialOf(current), [current]);
   const validate = (f) => validateDriver(f, drivers.filter((x) => String(x.id) !== String(editId)));

@@ -3,10 +3,13 @@ import {
 } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { driverStore } from "../../redux/stores/masterStore";
-import { GENDERS, MARITAL, BLOOD_GROUPS, validateDriver } from "../../utils/driverShared";
+import { GENDERS, validateDriver } from "../../utils/driverShared";
+import { useBloodGroups, useMaritalStatuses } from "../../redux/stores/masterHooks";
 
 /* Drivers – same layout as States / Branches (DataPage). Add / edit happens on the full pages (DriverForm). */
 export default function DriversPage() {
+  const bloodGroups = useBloodGroups();
+  const maritalStatuses = useMaritalStatuses();
   const validate = (f, editId, all) => validateDriver(f, all.filter((x) => x.id !== editId));
 
   return (
@@ -52,8 +55,8 @@ export default function DriversPage() {
       fields={[
         { key: "name", label: "Full Name", required: true, placeholder: "Enter full name" },
         { key: "gender", label: "Gender", type: "select", options: GENDERS, half: true },
-        { key: "maritalStatus", label: "Marital Status", type: "select", options: MARITAL, half: true },
-        { key: "bloodGroup", label: "Blood Group", type: "select", options: BLOOD_GROUPS, half: true },
+        { key: "maritalStatus", label: "Marital Status", type: "select", options: maritalStatuses, half: true },
+        { key: "bloodGroup", label: "Blood Group", type: "select", options: bloodGroups, half: true },
         { key: "dateOfBirth", label: "Date of Birth", type: "date", half: true },
         { key: "mobileNumber", label: "Mobile Number", type: "tel", required: true, placeholder: "Enter 10 digit mobile number", half: true },
         { key: "workLocation", label: "Work Location / Site", placeholder: "Enter work location or site", half: true },

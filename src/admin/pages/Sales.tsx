@@ -7,6 +7,31 @@ import {
   quotationStore, invoiceStore, SERVICE_TYPES, QUOTE_VEHICLES, QUOTE_STATUS, GST_RATES, INVOICE_STATUS, INVOICE_PAY_MODES, withTax,
 } from "../../redux/stores/salesStore";
 import { num } from "../../redux/stores/fleetStore";
+import { vUnique, vParty, vMobileReq, vOptEmail, vAmount, vRef, vGstin, vMaxLen, vDateOrder } from "../../common/validation";
+
+/* rules shared by quotations and invoices */
+const salesRules = (f) => ({
+  customer: vParty(f.customer, "Customer name"),
+  contact: vMobileReq(f.contact, "Contact number", false),
+  email: vOptEmail(f.email),
+  route: vMaxLen(f.route, 100, "Route / details"),
+  gstin: vGstin(f.gstin),
+  bookingRef: vRef(f.bookingRef, "Booking ref"),
+  amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
+  discount: vAmount(f.discount, "Discount") || (Number(f.discount || 0) > Number(f.amount || 0) ? "Discount cannot exceed the amount" : ""),
+  notes: vMaxLen(f.notes, 500, "Notes"),
+});
+const validateQuotation = (f, editId, all) => ({
+  ...salesRules(f),
+  quoteNo: vRef(f.quoteNo, "Quotation number", { required: true, max: 20 }) || vUnique(f.quoteNo, all.filter((x) => x.id !== editId).map((x) => x.quoteNo), "Quotation number"),
+  validTill: vDateOrder(f.date, f.validTill, "Valid till date", "quotation date"),
+});
+const validateInvoice = (f, editId, all) => ({
+  ...salesRules(f),
+  invoiceNo: vRef(f.invoiceNo, "Invoice number", { required: true, max: 20 }) || vUnique(f.invoiceNo, all.filter((x) => x.id !== editId).map((x) => x.invoiceNo), "Invoice number"),
+  dueDate: vDateOrder(f.date, f.dueDate, "Due date", "invoice date"),
+  paid: vAmount(f.paid, "Amount paid") || (Number(f.paid || 0) > total(f) ? "Amount paid cannot exceed the total amount" : ""),
+});
 
 const gstOptions = GST_RATES.map(String);
 /* form values come back as strings; GST is stored as a number */
@@ -15,7 +40,7 @@ const total = (f) => withTax(f.amount, f.gstPct, f.discount);
 /* ======================= Quotations ======================= */
 export const QuotationsPage = () => (
   <DataPage
-    title="Quotations" singular="Quotation" idPrefix="QT" store={quotationStore} noDuplicate newPath="/quotations/add"
+    title="Quotations" singular="Quotation" idPrefix="QT" store={quotationStore} noDuplicate validate={validateQuotation} newPath="/quotations/add"
     subtitle="Price quotes sent to customers – valid till date, amount and status"
     tabs={[
       { label: "All Quotations", icon: FileText },
@@ -58,7 +83,7 @@ const balance = (f) => total(f) - num(f.paid);
 
 export const InvoicesPage = () => (
   <DataPage
-    title="Invoices" singular="Invoice" idPrefix="IN" store={invoiceStore} noDuplicate newPath="/invoices/add" viewPath={(r) => `/invoices/${r.id}`}
+    title="Invoices" singular="Invoice" idPrefix="IN" store={invoiceStore} noDuplicate validate={validateInvoice} newPath="/invoices/add" viewPath={(r) => `/invoices/${r.id}`}
     subtitle="Customer invoices – GST, amount received and balance due"
     tabs={[
       { label: "All Invoices", icon: Receipt },

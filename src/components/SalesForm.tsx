@@ -7,6 +7,7 @@ import {
 import DateField from "./DateField";
 import SearchSelect from "./Select";
 import { toast } from "./Toast";
+import { vParty, vMaxLen } from "../common/validation";
 import "../assets/styles/sales-form.css";
 
 const n = (v) => Number(v) || 0;
@@ -83,16 +84,36 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
 
   const submit = async (status) => {
     const e: any = {};
-    if (!f.customer.trim()) e.customer = "Customer name is required";
+    const customerErr = vParty(f.customer, "Customer name");
+    if (customerErr) e.customer = customerErr;
+    const titleErr = vMaxLen(f.title, 100, "Title") || vMaxLen(f.subject, 150, "Subject");
+    if (titleErr) e.title = titleErr;
     if (!f.date) e.date = "Required";
     if (!f.endDate) e.endDate = "Required";
     else if (f.date && f.endDate < f.date) e.endDate = isQ ? "Valid till can't be before the quotation date" : "Due date can't be before the invoice date";
     const filled = f.items.filter((it) => it.name.trim());
     if (status !== "Draft" && !filled.length) e.items = "Add at least one item";
+    /* every filled row: quantity > 0, rate >= 0, tax 0-100, HSN 4-8 digits (quotations) */
+    for (let i = 0; i < filled.length && !e.items; i++) {
+      const it = filled[i];
+      const row = `Item ${i + 1}`;
+      if (it.name.trim().length > 100) e.items = `${row}: name cannot exceed 100 characters`;
+      else if (!(n(it.qty) > 0)) e.items = `${row}: quantity must be greater than 0`;
+      else if (n(it.qty) > 100000) e.items = `${row}: quantity is too large`;
+      else if (String(it.rate).trim() === "" || n(it.rate) < 0) e.items = `${row}: rate must be 0 or more`;
+      else if (n(it.rate) > 10000000) e.items = `${row}: rate is too large`;
+      else if (n(it.tax) < 0 || n(it.tax) > 100) e.items = `${row}: tax must be between 0 and 100`;
+      else if (isQ && it.hsn && !/^\d{4,8}$/.test(it.hsn)) e.items = `${row}: HSN code must be 4 to 8 digits`;
+    }
+    if (filled.length) {
+      const names = filled.map((it) => it.name.trim().toLowerCase());
+      const dup = names.find((x, i) => names.indexOf(x) !== i);
+      if (dup && !e.items) e.items = `"${dup}" is added more than once`;
+    }
     if (n(f.discount) < 0 || n(f.discount) > totals.subtotal) e.discount = "Discount can't exceed the subtotal";
     setErrors(e);
     if (Object.keys(e).length) {
-      toast.error(e.items || e.discount || "Please fix the highlighted fields");
+      toast.error(e.items || e.discount || e.title || "Please fix the highlighted fields");
       return;
     }
     setBusy(true);
@@ -146,11 +167,11 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
             <>
               <div className="sf-f">
                 <label>Quotation Title</label>
-                <div className="sf-in"><FolderOpen size={16} className="lead" /><input value={f.title} placeholder="Enter Quotation Title" onChange={(e) => set("title", e.target.value)} /></div>
+                <div className="sf-in"><FolderOpen size={16} className="lead" /><input value={f.title} maxLength={100} placeholder="Enter Quotation Title" onChange={(e) => set("title", e.target.value)} /></div>
               </div>
               <div className="sf-f">
                 <label>Subject</label>
-                <div className="sf-in"><AlignLeft size={16} className="lead" /><input value={f.subject} placeholder="Enter subject" onChange={(e) => set("subject", e.target.value)} /></div>
+                <div className="sf-in"><AlignLeft size={16} className="lead" /><input value={f.subject} maxLength={150} placeholder="Enter subject" onChange={(e) => set("subject", e.target.value)} /></div>
               </div>
               <div className="sf-f">
                 <label>Attach File(s)</label>

@@ -6,6 +6,25 @@ import { useStore } from "../../redux/stores/masterStore";
 import { roleStore, accessStore, advanceStore, APP_PAGES, ACCESS_TYPES, PAGE_GROUPS } from "../../redux/stores/teamStore";
 import "../../assets/styles/page-access.css";
 import { addDays, fmtDate } from "../../utils/helpers";
+import { vUnique, vText, vMaxLen, vParty, vPerson, vAmount, vRef, vNotFuture } from "../../common/validation";
+
+/* ---- form rules (DataPage already checks required fields; these add format / range rules) ---- */
+const validateRole = (f, editId, all) => ({
+  name: vText(f.name, "Role name", { min: 2, max: 40, re: /^[A-Za-z][A-Za-z &/-]*$/, reMsg: "Role name may contain only letters, spaces, & / and -" })
+    || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Role"),
+  description: vMaxLen(f.description, 150, "Description"),
+});
+const validateAdvance = (f) => {
+  const b = bookings.find((x) => x.id === f.booking);
+  const amt = vAmount(f.amount, "Advance amount", { required: true, positive: true });
+  return {
+    customer: vParty(f.customer, "Customer name"),
+    date: vNotFuture(f.date, "Advance date"),
+    amount: amt || (b && Number(f.amount) > b.amount ? `Advance cannot exceed the booking amount (₹${b.amount.toLocaleString("en-IN")})` : ""),
+    reference: vRef(f.reference, "Reference no"),
+    receivedBy: vPerson(f.receivedBy, "Received by", false),
+  };
+};
 
 /* ---- sample data ---- */
 const bk = (id, customer, from, to, vehicle, driver, d, travelTime, amount, advance, paid, discount, status, notes) => ({
@@ -27,7 +46,7 @@ const bookings = [
 /* ---------------- Team → Roles ---------------- */
 export const RolesPage = () => (
   <DataPage
-    title="Roles" singular="Role" idPrefix="RL" store={roleStore} noDuplicate
+    title="Roles" singular="Role" idPrefix="RL" store={roleStore} noDuplicate validate={validateRole}
     subtitle="Create roles, then give each role its pages under Team → Page Access"
     columns={[
       { key: "id", label: "ID", id: true },
@@ -134,7 +153,7 @@ export function PageAccessPage() {
 /* ---------------- Payments → Advance Payments ---------------- */
 export const AdvancePaymentsPage = () => (
   <DataPage
-    title="Advance Payments" singular="Advance Payment" idPrefix="ADV" store={advanceStore} noDuplicate
+    title="Advance Payments" singular="Advance Payment" idPrefix="ADV" store={advanceStore} noDuplicate validate={validateAdvance}
     subtitle="Advances received against bookings"
     tabs={[
       { label: "All Advances", icon: ArrowDownToLine },

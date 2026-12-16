@@ -5,6 +5,7 @@ import "react-datepicker/dist/react-datepicker.css";
 import { List, X, ChevronDown, Eye, EyeOff } from "lucide-react";
 import { toast } from "./Toast";
 import "../assets/styles/entry-form.css";
+import { toMobile } from "../common/validation";
 
 /* ---------- date helpers (form state keeps ISO yyyy-mm-dd / HH:MM / yyyy) ---------- */
 const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : null);
@@ -145,7 +146,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
       const v = typeof raw === "string" ? raw.trim() : raw;
       const empty = Array.isArray(v) ? !v.length : v === "" || v === undefined || v === null;
       if (f.required && empty) e[f.key] = `${labelOf(f)} is required`;
-      else if (f.type === "tel" && v && String(v).replace(/\D/g, "").length < 10) e[f.key] = "Enter a valid 10 digit number";
+      else if (f.type === "tel" && v && String(v).replace(/\D/g, "").length !== 10) e[f.key] = "Enter a valid 10 digit number";
       else if (f.maxLength && String(v ?? "").length > f.maxLength) e[f.key] = `${labelOf(f)} cannot exceed ${f.maxLength} characters`;
       else if (f.type === "number" && !empty && Number(v) < 0) e[f.key] = "Must be 0 or more";
     });
@@ -225,7 +226,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
         return (
           <input id={id} type={f.type || "text"} maxLength={f.type === "number" ? undefined : f.maxLength} value={v} placeholder={f.compute || f.readOnly ? "Auto" : ph}
             min={f.type === "number" ? 0 : undefined} step={f.type === "number" ? "any" : undefined}
-            readOnly={!!(f.compute || f.readOnly)} disabled={off} onChange={(e) => set(f, e.target.value)} />
+            readOnly={!!(f.compute || f.readOnly)} disabled={off} inputMode={f.type === "tel" ? "numeric" : undefined} onChange={(e) => set(f, f.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
         );
     }
   };

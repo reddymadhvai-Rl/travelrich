@@ -5,7 +5,11 @@ import EntryForm from "../../components/EntryForm";
 import { toast } from "../../components/Toast";
 import { useStore, driverStore } from "../../redux/stores/masterStore";
 import { supervisorStore } from "../../redux/stores/teamStore";
-import { GENDERS, MARITAL, BLOOD_GROUPS, DL_TYPES, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
+import { GENDERS, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
+import { useBloodGroups, useMaritalStatuses, useLicenseTypes } from "../../redux/stores/masterHooks";
+
+/* a saved value stays selectable even if it was later removed from the master */
+const keep = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 const LIST = "/profiles";
 const USER_ROLES = ["Driver", "Supervisor", "Admin"];
@@ -74,6 +78,9 @@ export default function ProfileForm() {
     setSameChoice(checked); // keep this after the event above
   };
 
+  const bloodGroups = useBloodGroups();
+  const maritalStatuses = useMaritalStatuses();
+  const licenseTypes = useLicenseTypes();
   const sections = useMemo(() => [
     {
       icon: UserRound, title: "1. Personal Details", fields: [
@@ -95,8 +102,8 @@ export default function ProfileForm() {
         }, { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
         { key: "age", label: "Age", required: true, compute: (f) => ageOf(f.dateOfBirth) },
         { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
-        { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: BLOOD_GROUPS },
-        { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: MARITAL },
+        { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: (f) => keep(bloodGroups, f.bloodGroup) },
+        { key: "maritalStatus", label: "Marital Status", required: true, type: "select", options: (f) => keep(maritalStatuses, f.maritalStatus) },
         { key: "fatherSpouseName", label: "Father's / Spouse's Name", required: true, placeholder: "Enter father's or spouse's name" },
         { key: "nationality", label: "Nationality", required: true, placeholder: "Enter nationality" },
         { key: "religion", label: "Religion", required: true, placeholder: "Enter religion" },
@@ -136,7 +143,7 @@ export default function ProfileForm() {
         { key: "panFile", label: "PAN Document", required: true, type: "file" },
         { key: "drivingLicenceNumber", label: "Driving Licence Number", required: licenceRequired, placeholder: "Enter driving licence number", onChange: upper("drivingLicenceNumber") },
         { key: "drivingLicenceFile", label: "Driving Licence Document", required: licenceRequired, type: "file" },
-        { key: "drivingLicenceType", label: "Driving Licence Type", required: licenceRequired, type: "select", options: DL_TYPES },
+        { key: "drivingLicenceType", label: "Driving Licence Type", required: licenceRequired, type: "select", options: (f) => keep(licenseTypes, f.drivingLicenceType) },
         { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: licenceRequired, type: "date", hint: "For Transport & Non Transport, as applicable" },
         { key: "badgeNumber", label: "Badge Number", required: false, placeholder: "Enter badge number", visible: isDriverType },
       ]
@@ -204,7 +211,7 @@ export default function ProfileForm() {
 
       ]
     },
-  ], [editId, editType, sameAddress, licenceRequired, dutyRequired, passwordRequired, role]);
+  ], [editId, editType, sameAddress, licenceRequired, dutyRequired, passwordRequired, role, bloodGroups.join(), maritalStatuses.join(), licenseTypes.join()]); // eslint-disable-line
 
   /* supervisors keep their uploaded files as lists already, so they skip initialOf's file conversion */
   const initial = useMemo(() => {

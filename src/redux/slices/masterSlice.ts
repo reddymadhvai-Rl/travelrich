@@ -1,42 +1,144 @@
-import { combineReducers } from "@reduxjs/toolkit";
+import { combineReducers, createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import {
+  apiError, fuelTypesApi, vehicleCategoryApi, vehicleMakeApi, expenseHeadsApi, expenseSubCategoriesApi,
+  expenseCategoriesApi, leaveTypesApi, supportTitlesApi,
+  maritalStatusesApi, bloodGroupsApi, companyTypesApi,
+  licenseTypesApi, salaryTypesApi,
+} from "../api/masterApi";
+import { siteLocationApi } from "../api/siteLocationApi";
 
-/* Master Data registry.
-   Every Master Data module has its OWN slice file in ./master (model, thunks, reducer).
-   This file only plugs them together under  state.master.<name>  so that
-   <DataPage master="fuelTypes" /> and the dropdown hooks (masterHooks.ts) can find them by name.
+/* Master Data – ONE slice factory for every master (state.master.<name>).
+   Rows are loaded from the API; create / update / delete reload the list once the server has answered.
+   Toasts and loading spinners are handled by <DataPage master="<name>" />. */
 
-   To add a new master:  1) add its API in redux/api  2) copy a slice file in ./master
-                         3) register it in `masterActions` and `masterReducer` below. */
-
-import fuelTypeReducer, { getAllFuelTypes, getFuelTypeById, createFuelType, updateFuelType, deleteFuelType } from "./master/fuelTypeSlice";
-import vehicleCategoryReducer, { getAllVehicleCategories, getVehicleCategoryById, createVehicleCategory, updateVehicleCategory, deleteVehicleCategory } from "./master/vehicleCategorySlice";
-import vehicleMakeReducer, { getAllVehicleMakes, getVehicleMakeById, createVehicleMake, updateVehicleMake, deleteVehicleMake } from "./master/vehicleMakeSlice";
-import expenseHeadReducer, { getAllExpenseHeads, getExpenseHeadById, createExpenseHead, updateExpenseHead, deleteExpenseHead } from "./master/expenseHeadSlice";
-import leaveTypeReducer, { getAllLeaveTypes, getLeaveTypeById, createLeaveType, updateLeaveType, deleteLeaveType } from "./master/leaveTypeSlice";
-import supportTitleReducer, { getAllSupportTitles, getSupportTitleById, createSupportTitle, updateSupportTitle, deleteSupportTitle } from "./master/supportTitleSlice";
-import siteLocationReducer, { getAllSiteLocations, getSiteLocationById, createSiteLocation, updateSiteLocation, deleteSiteLocation } from "./master/siteLocationSlice";
-
-/* same 5 names for every master, so DataPage can work with any of them */
-export const masterActions = {
-  fuelTypes: { fetchAll: getAllFuelTypes, getById: getFuelTypeById, create: createFuelType, update: updateFuelType, remove: deleteFuelType },
-  vehicleCategory: { fetchAll: getAllVehicleCategories, getById: getVehicleCategoryById, create: createVehicleCategory, update: updateVehicleCategory, remove: deleteVehicleCategory },
-  vehicleMake: { fetchAll: getAllVehicleMakes, getById: getVehicleMakeById, create: createVehicleMake, update: updateVehicleMake, remove: deleteVehicleMake },
-  expenseHeads: { fetchAll: getAllExpenseHeads, getById: getExpenseHeadById, create: createExpenseHead, update: updateExpenseHead, remove: deleteExpenseHead },
-  leaveTypes: { fetchAll: getAllLeaveTypes, getById: getLeaveTypeById, create: createLeaveType, update: updateLeaveType, remove: deleteLeaveType },
-  supportTitles: { fetchAll: getAllSupportTitles, getById: getSupportTitleById, create: createSupportTitle, update: updateSupportTitle, remove: deleteSupportTitle },
-  siteLocation: { fetchAll: getAllSiteLocations, getById: getSiteLocationById, create: createSiteLocation, update: updateSiteLocation, remove: deleteSiteLocation },
+const initialState = {
+  items: [] as any[],
+  loaded: false,   // list has been loaded at least once
+  fetching: false, // list is loading
+  saving: false,   // add / update in progress
+  busyId: null as number | string | null, // row being deleted
+  error: "",
 };
 
-export type MasterName = keyof typeof masterActions;
+/* label: used in error messages. opts.prepare(form, thunkApi) -> form sent to the API.
+   opts.complete(rows, thunkApi) -> rows shown on screen. */
+function createMaster(name: string, api: any, label: string, opts: any = {}) {
+  const thunk = (action: string, run: (arg: any, t: any) => Promise<any>, fallback: string) =>
+    createAsyncThunk<any, any, { rejectValue: string }>(`master/${name}/${action}`, async (arg, t) => {
+      try {
+        return await run(arg, t);
+      } catch (error: any) {
+        /* errors thrown by prepare() have no server response – show their own message */
+        return t.rejectWithValue(!error?.response && opts.prepare && error?.message ? error.message : apiError(error, fallback));
+      }
+    });
+  const prepare = async (form: any, t: any) => (opts.prepare ? opts.prepare(form, t) : form);
 
-export const masterReducer = combineReducers({
-  fuelTypes: fuelTypeReducer,
-  vehicleCategory: vehicleCategoryReducer,
-  vehicleMake: vehicleMakeReducer,
-  expenseHeads: expenseHeadReducer,
-  leaveTypes: leaveTypeReducer,
-  supportTitles: supportTitleReducer,
-  siteLocation: siteLocationReducer,
+  const fetchAll = thunk("fetchAll", async (_, t) => {
+    const rows = await api.list();
+    return opts.complete ? opts.complete(rows, t) : rows;
+  }, `Failed to load ${label}`);
+  const reloadAfter = async (res: any, t: any) => { await t.dispatch(fetchAll(undefined)); return res; };
+  const create = thunk("create", async (form, t) => reloadAfter(await api.create(await prepare(form, t)), t), "Could not save");
+  const update = thunk("update", async ({ id, form }, t) => reloadAfter(await api.update(id, await prepare(form, t)), t), "Could not update");
+  const remove = thunk("delete", async (id, t) => reloadAfter(await api.remove(id), t), "Could not delete");
+
+  const slice = createSlice({
+    name: `master_${name}`,
+    initialState,
+    reducers: {},
+    extraReducers: (builder) => {
+      builder
+        .addCase(fetchAll.pending, (s) => { s.fetching = true; s.error = ""; })
+        .addCase(fetchAll.fulfilled, (s, a) => { s.fetching = false; s.loaded = true; s.items = a.payload; })
+        .addCase(fetchAll.rejected, (s, a) => { s.fetching = false; s.error = a.payload || a.error.message || `Failed to load ${label}`; })
+        .addCase(create.pending, (s) => { s.saving = true; })
+        .addCase(create.fulfilled, (s) => { s.saving = false; })
+        .addCase(create.rejected, (s) => { s.saving = false; })
+        .addCase(update.pending, (s) => { s.saving = true; })
+        .addCase(update.fulfilled, (s) => { s.saving = false; })
+        .addCase(update.rejected, (s) => { s.saving = false; })
+        .addCase(remove.pending, (s, a) => { s.busyId = a.meta.arg; })
+        .addCase(remove.fulfilled, (s) => { s.busyId = null; })
+        .addCase(remove.rejected, (s) => { s.busyId = null; });
+    },
+  });
+
+  return { reducer: slice.reducer, actions: { fetchAll, create, update, remove } };
+}
+
+/* ---------- Expense Category -> Sub Category -> Head: the forms hold NAMES, the API wants ids ---------- */
+const sameName = (a: any, b: any) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+const nameById = (rows: any[], id: any, key: string) => rows.find((r) => String(r.id) === String(id))?.[key] || "";
+
+const fuelTypes = createMaster("fuelTypes", fuelTypesApi, "fuel types");
+const vehicleCategory = createMaster("vehicleCategory", vehicleCategoryApi, "vehicle categories");
+const vehicleMake = createMaster("vehicleMake", vehicleMakeApi, "vehicle makes");
+const leaveTypes = createMaster("leaveTypes", leaveTypesApi, "leave types");
+const supportTitles = createMaster("supportTitles", supportTitlesApi, "support titles");
+const maritalStatuses = createMaster("maritalStatuses", maritalStatusesApi, "marital statuses");
+const bloodGroups = createMaster("bloodGroups", bloodGroupsApi, "blood groups");
+const companyTypes = createMaster("companyTypes", companyTypesApi, "company types");
+const licenseTypes = createMaster("licenseTypes", licenseTypesApi, "license types");
+const salaryTypes = createMaster("salaryTypes", salaryTypesApi, "salary types");
+const siteLocation = createMaster("siteLocation", siteLocationApi, "site locations");
+const expenseCategories = createMaster("expenseCategories", expenseCategoriesApi, "expense categories");
+
+/* loads the lists needed to translate names <-> ids */
+const ensureLoaded = async (t: any, lookups: Record<string, any>) => {
+  await Promise.all(Object.entries(lookups).map(([name, m]) => !t.getState().master[name].loaded && t.dispatch(m.actions.fetchAll(undefined))));
+  return t.getState().master;
+};
+
+const needCategories = { expenseCategories };
+const expenseSubCategories = createMaster("expenseSubCategories", expenseSubCategoriesApi, "expense sub categories", {
+  complete: async (rows: any[], t: any) => {
+    if (rows.every((r) => r.expenseCategory)) return rows;
+    const m = await ensureLoaded(t, needCategories);
+    return rows.map((r) => ({ ...r, expenseCategory: r.expenseCategory || nameById(m.expenseCategories.items, r.expenseCategoryId, "expenseCategory") }));
+  },
+  prepare: async (form: any, t: any) => {
+    const m = await ensureLoaded(t, needCategories);
+    const cat = m.expenseCategories.items.find((c: any) => sameName(c.expenseCategory, form.expenseCategory));
+    if (cat?.id === undefined) throw new Error("Selected expense category was not found");
+    return { ...form, expenseCategoryId: cat.id };
+  },
 });
+
+const needBoth = { expenseCategories, expenseSubCategories };
+const expenseHeads = createMaster("expenseHeads", expenseHeadsApi, "expense heads", {
+  complete: async (rows: any[], t: any) => {
+    if (rows.every((r) => r.expenseCategory && r.expenseSubCategory)) return rows;
+    const m = await ensureLoaded(t, needBoth);
+    return rows.map((r) => ({
+      ...r,
+      expenseCategory: r.expenseCategory || nameById(m.expenseCategories.items, r.expenseCategoryId, "expenseCategory"),
+      expenseSubCategory: r.expenseSubCategory || nameById(m.expenseSubCategories.items, r.expenseSubCategoryId, "expenseSubCategory"),
+    }));
+  },
+  prepare: async (form: any, t: any) => {
+    const m = await ensureLoaded(t, needBoth);
+    const cat = m.expenseCategories.items.find((c: any) => sameName(c.expenseCategory, form.expenseCategory));
+    const sub = m.expenseSubCategories.items.find(
+      (s: any) => sameName(s.expenseSubCategory, form.expenseSubCategory) && (!s.expenseCategory || sameName(s.expenseCategory, form.expenseCategory))
+    );
+    if (cat?.id === undefined) throw new Error("Selected expense category was not found");
+    if (sub?.id === undefined) throw new Error("Selected expense sub category was not found under this category");
+    return { ...form, expenseCategoryId: cat.id, expenseSubCategoryId: sub.id };
+  },
+});
+
+const masters = {
+  fuelTypes, vehicleCategory, vehicleMake, expenseHeads, expenseSubCategories,
+  expenseCategories, leaveTypes, supportTitles, siteLocation, maritalStatuses, bloodGroups, companyTypes, licenseTypes, salaryTypes,
+};
+export type MasterName = keyof typeof masters;
+
+/* same 4 actions for every master, so DataPage can work with any of them */
+export const masterActions = Object.fromEntries(Object.entries(masters).map(([k, m]) => [k, m.actions])) as Record<MasterName, typeof fuelTypes.actions>;
+
+export const masterReducer = combineReducers(
+  Object.fromEntries(Object.entries(masters).map(([k, m]) => [k, m.reducer])) as Record<MasterName, typeof fuelTypes.reducer>
+);
 
 export const selectMaster = (name: MasterName) => (state: any) => state.master[name];

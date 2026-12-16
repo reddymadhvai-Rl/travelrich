@@ -7,6 +7,7 @@ import {
   HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock, MoreHorizontal,
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
+import { toMobile } from "../../common/validation";
 import { useVehicleMakes } from "../../redux/stores/masterHooks";
 import {
   useVehicles, addVehicle, updateVehicle, nextVehicleId, daysLeft, VEHICLE_STATUS,
@@ -349,7 +350,7 @@ export default function VehicleForm() {
         ) : (
           <input id={`v_${k}`} type={props.type || "text"} value={form[k]} placeholder={ph}
             min={props.type === "number" ? 0 : undefined} step={props.step}
-            disabled={props.disabled} readOnly={props.readOnly} onChange={(e) => set(k, e.target.value)} />
+            disabled={props.disabled} readOnly={props.readOnly} inputMode={props.type === "tel" ? "numeric" : undefined} onChange={(e) => set(k, props.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
         )}
         {props.hint && <small className="vf-hint">{props.hint}</small>}
         {errors[k] && <small className="zerr">{errors[k]}</small>}

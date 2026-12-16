@@ -78,6 +78,17 @@ export const vText = (v, label, { min = 2, max = 50, re, reMsg, required = true 
   return lenMsg(v, label, min, max) || (re && !re.test(s(v)) ? reMsg || `${label} contains invalid characters` : "");
 };
 export const vSelectReq = (v, label) => (s(v) ? "" : `Select ${label.toLowerCase()}`);
+
+/* ---------- Expense Sub Category: letters only, no numbers ----------
+   Allows spaces and & / . ' - between words (e.g. "Fuel & Oil", "Tyres / Tubes"). */
+export const vSubCategory = (v, label = "Expense sub category", { required = true } = {}) =>
+  vText(v, label, {
+    min: 2,
+    max: 50,
+    required,
+    re: /^[A-Za-z]+(?:[ &/.'-]+[A-Za-z]+)*$/,
+    reMsg: `${label} can contain only letters, spaces, & / . ' and -. Numbers are not allowed`,
+  });
 export const vDigits = (v, n, label, required = false) => {
   const d = s(v).replace(/[\s-]/g, "");
   if (!d) return required ? `${label} is required` : "";
@@ -157,6 +168,14 @@ export const vNotFuture = (v, label) => {
   return d > t ? `${label} cannot be in the future` : "";
 };
 
+/* ---------- Marital Status / Blood Group masters ---------- */
+export const vMaritalStatus = (v) =>
+  vText(v, "Marital status", { min: 2, max: 30, re: /^[A-Za-z]+(?:[ -][A-Za-z]+)*$/, reMsg: "Marital status can contain only letters, spaces and hyphens" });
+export const vBloodGroup = (v) => {
+  if (!s(v)) return "Blood group is required";
+  return /^(A|A1|A2|B|AB|A1B|A2B|O)[+-]$/.test(s(v).toUpperCase()) ? "" : "Enter a valid blood group (e.g. A+, B-, AB+, O-)";
+};
+
 /* ---------- Site Location (GPS) ---------- */
 export const vLatitude = (v) => {
   const x = s(v);
@@ -175,4 +194,116 @@ export const vRadius = (v, { min = 10, max = 5000 } = {}) => {
   if (!x) return "Radius is required";
   if (!/^\d+$/.test(x)) return "Radius must be a whole number of meters";
   return Number(x) < min || Number(x) > max ? `Radius must be between ${min} and ${max} meters` : "";
+};
+
+/* =====================================================================
+   Extra rules used by the sales / bookings / expenses / fleet / users forms.
+   Every rule returns "" (ok) or a short message. Optional fields pass when empty.
+   ===================================================================== */
+
+/* money: a number, >= min, <= max, at most 2 decimals. min 0.01 => "must be greater than 0" */
+export const vAmount = (v, label, { required = false, min = 0, max = 9999999, positive = false } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  if (!/^\d+(\.\d{1,2})?$/.test(x)) return `${label} must be a valid amount (numbers only, up to 2 decimals)`;
+  const n = Number(x);
+  if (positive && n <= 0) return `${label} must be greater than 0`;
+  if (n < min) return `${label} must be ${min} or more`;
+  if (n > max) return `${label} cannot exceed ${max.toLocaleString("en-IN")}`;
+  return "";
+};
+
+/* whole number in a range (seats, days, display order ...) */
+export const vInt = (v, label, { required = false, min = 0, max = 9999 } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  if (!/^\d+$/.test(x)) return `${label} must be a whole number`;
+  const n = Number(x);
+  return n < min || n > max ? `${label} must be between ${min} and ${max}` : "";
+};
+
+/* Indian vehicle registration: TS09UA1234, TS 09 UA 1234, TS-09-UA-1234 or BH series 22BH1234AA */
+export const vVehicleNo = (v, { required = true } = {}) => {
+  const x = s(v).replace(/[\s-]/g, "").toUpperCase();
+  if (!x) return required ? "Vehicle number is required" : "";
+  return /^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{4}$/.test(x) || /^\d{2}BH\d{4}[A-Z]{1,2}$/.test(x)
+    ? "" : "Enter a valid vehicle number (e.g. TS 09 UA 1234)";
+};
+
+/* customer / company / seller names: letters, digits and . , & ' - ( ) / */
+export const vParty = (v, label = "Customer name", { required = true, min = 2, max = 80 } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  if (x.length < min) return `${label} must be at least ${min} characters`;
+  if (x.length > max) return `${label} cannot exceed ${max} characters`;
+  return /^[A-Za-z0-9][A-Za-z0-9 .,&'()/-]*$/.test(x) ? "" : `${label} contains invalid characters`;
+};
+
+/* place names (from / to / location) */
+export const vPlace = (v, label = "Location", { required = true, min = 2, max = 80 } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  if (x.length < min) return `${label} must be at least ${min} characters`;
+  if (x.length > max) return `${label} cannot exceed ${max} characters`;
+  return /^[A-Za-z0-9][A-Za-z0-9 .,&'()/-]*$/.test(x) ? "" : `${label} contains invalid characters`;
+};
+
+/* reference / document numbers: letters, digits, - / _ (e.g. QT-1005, INV-2005, TS-CH-000123, UPI txn no) */
+export const vRef = (v, label = "Reference number", { required = false, min = 3, max = 30 } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  if (x.length < min) return `${label} must be at least ${min} characters`;
+  if (x.length > max) return `${label} cannot exceed ${max} characters`;
+  return /^[A-Za-z0-9][A-Za-z0-9/_-]*$/.test(x) ? "" : `${label} may contain only letters, numbers, - / and _`;
+};
+
+/* a later date must not be before an earlier one (ISO yyyy-mm-dd strings) */
+export const vDateOrder = (from, to, label = "End date", fromLabel = "start date") =>
+  s(from) && s(to) && s(to) < s(from) ? `${label} cannot be before the ${fromLabel}` : "";
+
+/* GSTIN typed in lower case is still accepted */
+export const vGstin = (v) => vGst(s(v).toUpperCase());
+
+/* comma / semicolon separated list of e-mails, max 10 */
+export const vEmailList = (v, label = "Recipient emails", { required = true, max = 10 } = {}) => {
+  const list = s(v).split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+  if (!list.length) return required ? `${label} are required` : "";
+  if (list.length > max) return `${label}: add at most ${max} addresses`;
+  const bad = list.find((x) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+  return bad ? `"${bad}" is not a valid email address` : "";
+};
+
+/* password set by an admin: 6-32 characters, no spaces */
+export const vPassword = (v, { required = true, min = 6, max = 32 } = {}) => {
+  const x = String(v ?? "");
+  if (!x) return required ? "Password is required" : "";
+  if (/\s/.test(x)) return "Password cannot contain spaces";
+  if (x.length < min) return `Password must be at least ${min} characters`;
+  return x.length > max ? `Password cannot exceed ${max} characters` : "";
+};
+
+/* time typed as text: 09:00 AM, 9:30 pm or 18:45 */
+export const vTimeText = (v, label = "Time", { required = false } = {}) => {
+  const x = s(v);
+  if (!x) return required ? `${label} is required` : "";
+  return /^(0?[1-9]|1[0-2]):[0-5]\d\s?(AM|PM)$/i.test(x) || /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)
+    ? "" : `Enter a valid ${label.toLowerCase()} (e.g. 09:00 AM)`;
+};
+/* minutes since midnight for a vTimeText-valid value */
+export const timeToMin = (v) => {
+  const m = s(v).match(/^(\d{1,2}):(\d{2})\s?(AM|PM)?$/i);
+  if (!m) return NaN;
+  let h = Number(m[1]);
+  const ap = (m[3] || "").toUpperCase();
+  if (ap === "PM" && h < 12) h += 12;
+  if (ap === "AM" && h === 12) h = 0;
+  return h * 60 + Number(m[2]);
+};
+
+/* first rule that fails, for one field: vAll(vRef(...), vMaxLen(...)) */
+export const vAll = firstError;
+/* mobile inputs: digits only, never more than 10. A pasted +91 number keeps its last 10 digits. */
+export const toMobile = (v) => {
+  const d = String(v ?? "").replace(/\D/g, "");
+  return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(0, 10);
 };

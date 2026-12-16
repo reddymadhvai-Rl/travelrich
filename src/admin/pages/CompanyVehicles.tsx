@@ -7,6 +7,12 @@ import { useVehicles } from "../../redux/stores/vehicleStore";
 
 const STATUS = ["Active", "Inactive"];
 
+/* a vehicle can be actively assigned to only one company at a time */
+const validateAssign = (f, editId, all) => ({
+  vehicleNo: f.status === "Active" && f.vehicleNo && all.some((x) => x.id !== editId && x.vehicleNo === f.vehicleNo && x.status === "Active")
+    ? "This vehicle is already assigned to a company" : "",
+});
+
 /* ADMIN page – assign vehicles to a company (Companies → Assign Vehicles). The company sees these in its own portal. */
 export default function CompanyVehiclesPage() {
   const vehicles = useVehicles();
@@ -15,7 +21,7 @@ export default function CompanyVehiclesPage() {
   const byNo = Object.fromEntries(vehicles.map((v) => [v.regNo, v]));
   return (
     <DataPage
-      title="Company Vehicles" singular="Assignment" idPrefix="CV" store={assignStore} noDuplicate statusFilter={STATUS}
+      title="Company Vehicles" singular="Assignment" idPrefix="CV" store={assignStore} noDuplicate validate={validateAssign} statusFilter={STATUS}
       subtitle="Assign vehicles to a company – the company can see and track them after logging in"
       transform={(d) => ({ vehicleType: byNo[d.vehicleNo]?.type || "" })}
       columns={[

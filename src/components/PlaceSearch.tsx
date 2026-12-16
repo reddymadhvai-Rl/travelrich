@@ -1,98 +1,69 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, MapPin } from "lucide-react";
+import { GOOGLE_MAPS_API_KEY } from "../config/config";
 import "../assets/styles/controls.css";
 
-/* Text box with place suggestions – search-as-you-type, no API key.
-   Photon (OpenStreetMap, made for autocomplete, finds metro stations / colonies / landmarks) and Nominatim are
-   searched together and the results are merged. Picking one calls onPick({ name, label, lat, lon }) so the form can
-   fill Latitude / Longitude. `bias` = city of the selected branch – its places are listed first. */
-export type Place = { name: string; label: string; lat: string; lon: string; approx?: boolean };
+/* Text box with Google place suggestions (Places API (New)).
+   Typing shows suggestions; picking one looks up its coordinates and calls onPick({ name, label, lat, lon })
+   so the form can fill Latitude / Longitude. `bias` = address of the selected branch – places near it are listed first. */
+export type Place = { name: string; label: string; lat: string; lon: string };
+type Suggestion = { id: string; name: string; label: string };
 
-const PHOTON = "https://photon.komoot.io/api/";
-const NOMINATIM = "https://nominatim.openstreetmap.org/search";
+const API = "https://places.googleapis.com/v1";
 const coord = (v) => String(Number(Number(v).toFixed(7))); // max 7 decimals (same rule as the form validation)
-const uniq = (a: string[]) => a.filter((x, i) => x && a.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
 
-const centers = new Map<string, Promise<{ lat: number; lon: number } | null>>(); // city -> centre point (looked up once)
-async function cityCenter(city: string, signal: AbortSignal) {
-  if (!city) return null;
-  if (!centers.has(city)) {
-    centers.set(city, fetch(`${PHOTON}?q=${encodeURIComponent(city)}&limit=1&lang=en`, { signal })
-      .then((r) => r.json())
-      .then((j) => { const c = j.features?.[0]?.geometry?.coordinates; return c ? { lat: c[1], lon: c[0] } : null; })
-      .catch(() => { centers.delete(city); return null; }));
-  }
-  return centers.get(city)!;
-}
-
-async function photon(q: string, city: string, signal: AbortSignal): Promise<Place[]> {
-  const c = await cityCenter(city, signal);
-  const bias = c ? `&lat=${c.lat}&lon=${c.lon}` : "";
-  const res = await fetch(`${PHOTON}?q=${encodeURIComponent(q)}&limit=10&lang=en${bias}`, { signal });
-  if (!res.ok) throw new Error("Photon failed");
-  const j = await res.json();
-  return (j.features || [])
-    .filter((f) => !f.properties?.countrycode || f.properties.countrycode === "IN")
-    .map((f) => {
-      const p = f.properties || {};
-      const name = p.name || p.street || q;
-      return { name, label: uniq([name, p.street, p.district, p.city, p.state]).join(", "), lat: coord(f.geometry.coordinates[1]), lon: coord(f.geometry.coordinates[0]) };
-    });
-}
-
-async function nominatim(q: string, signal: AbortSignal): Promise<Place[]> {
-  const res = await fetch(`${NOMINATIM}?format=jsonv2&limit=8&countrycodes=in&accept-language=en&q=${encodeURIComponent(q)}`, { signal });
-  if (!res.ok) throw new Error("Nominatim failed");
-  const rows = await res.json();
-  return rows.map((r) => {
-    const parts = String(r.display_name || "").split(", ");
-    return { name: r.name || parts[0] || q, label: parts.slice(0, 4).join(", "), lat: coord(r.lat), lon: coord(r.lon) };
+async function google(path: string, fields: string, body?: any, signal?: AbortSignal) {
+  const res = await fetch(`${API}/${path}`, {
+    method: body ? "POST" : "GET",
+    signal,
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": GOOGLE_MAPS_API_KEY, ...(fields ? { "X-Goog-FieldMask": fields } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
   });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error?.message || `Google Places error ${res.status}`);
+  return j;
 }
 
-/* all sources at once, merged, same place only once */
-async function search(q: string, city: string, signal: AbortSignal): Promise<Place[]> {
-  const jobs = [photon(q, city, signal), nominatim(city ? `${q}, ${city}` : q, signal), ...(city ? [nominatim(q, signal)] : [])];
-  const done = await Promise.allSettled(jobs);
-  if (done.every((d) => d.status === "rejected")) throw (done[0] as PromiseRejectedResult).reason;
-  const out: Place[] = [];
-  done.forEach((d) => {
-    if (d.status !== "fulfilled") return;
-    d.value.forEach((p) => {
-      const dup = out.some((o) => o.label.toLowerCase() === p.label.toLowerCase() || (Math.abs(+o.lat - +p.lat) < 0.0005 && Math.abs(+o.lon - +p.lon) < 0.0005));
-      if (!dup) out.push(p);
-    });
-  });
-  return out.slice(0, 10);
-}
-
-/* Nothing (or little) found for the full text, e.g. "madhapur ayyapa s" -> OpenStreetMap does not know that exact name.
-   Retry with fewer words ("madhapur ayyapa", "madhapur") and offer those areas; picking one keeps the name the user typed
-   and fills the coordinates of the nearest known place (the user can fine-tune them). */
-async function smartSearch(text: string, city: string, signal: AbortSignal): Promise<Place[]> {
-  const out = await search(text, city, signal);
-  const words = text.trim().split(/\s+/).filter(Boolean);
-  for (let n = words.length - 1; n >= 1 && out.length < 6; n--) {
-    const q = words.slice(0, n).join(" ");
-    if (q.length < 3) break;
-    const more = await search(q, city, signal);
-    more.forEach((p) => {
-      const dup = out.some((o) => o.label.toLowerCase() === p.label.toLowerCase() || (Math.abs(+o.lat - +p.lat) < 0.0005 && Math.abs(+o.lon - +p.lon) < 0.0005));
-      if (!dup) out.push({ ...p, name: text.trim(), label: `${p.label} (nearby – adjust the numbers if needed)`, approx: true });
-    });
+const centers = new Map<string, any>(); // branch address -> centre point (looked up once)
+async function centerOf(address: string, signal: AbortSignal) {
+  if (!address) return null;
+  if (!centers.has(address)) {
+    try {
+      const j = await google("places:searchText", "places.location", { textQuery: address, regionCode: "IN", pageSize: 1 }, signal);
+      centers.set(address, j.places?.[0]?.location || null);
+    } catch (e: any) {
+      if (e?.name === "AbortError") throw e;
+      return null; // suggestions still work without the bias
+    }
   }
-  return out.slice(0, 10);
+  return centers.get(address);
 }
+
+async function suggest(input: string, bias: string, sessionToken: string, signal: AbortSignal): Promise<Suggestion[]> {
+  const center = await centerOf(bias, signal);
+  const j = await google("places:autocomplete", "", {
+    input, sessionToken, includedRegionCodes: ["in"], languageCode: "en",
+    ...(center ? { locationBias: { circle: { center, radius: 50000 } } } : {}),
+  }, signal);
+  return (j.suggestions || []).map((x) => x.placePrediction).filter(Boolean)
+    .map((p) => ({ id: p.placeId, name: p.structuredFormat?.mainText?.text || p.text.text, label: p.text.text }));
+}
+
+/* keep only the characters the Site Location Name rule accepts */
+const cleanName = (v: string) => v.replace(/[^A-Za-z0-9 &/().,-]+/g, " ").replace(/\s+/g, " ").replace(/^[^A-Za-z0-9]+/, "").trim();
+const newSession = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 export default function PlaceSearch({ id, value, onChange, onPick, bias = "", placeholder, maxLength, invalid }: any) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Place[]>([]);
+  const [items, setItems] = useState<Suggestion[]>([]);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [hi, setHi] = useState(0);
   const ref = useRef<any>(null);
   const timer = useRef<any>(null);
   const abort = useRef<AbortController | null>(null);
+  const session = useRef(newSession()); // one Google billing session: typing + the final pick
+  const seq = useRef(0); // ignores a coordinate lookup that finishes after the user typed again
 
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -103,23 +74,40 @@ export default function PlaceSearch({ id, value, onChange, onPick, bias = "", pl
   const lookup = (text: string) => {
     clearTimeout(timer.current);
     abort.current?.abort();
+    seq.current++;
     const t = text.trim();
-    if (t.length < 2) { setItems([]); setBusy(false); setFailed(false); return; }
-    setBusy(true); setFailed(false);
+    if (t.length < 2) { setItems([]); setBusy(false); setFailed(""); return; }
+    setBusy(true); setFailed("");
     timer.current = setTimeout(async () => {
       const ctl = new AbortController();
       abort.current = ctl;
       try {
-        setItems(await smartSearch(t, bias, ctl.signal)); setHi(0);
+        setItems(await suggest(t, bias, session.current, ctl.signal)); setHi(0);
       } catch (e: any) {
-        if (e?.name !== "AbortError") { console.warn("Place search failed", e); setItems([]); setFailed(true); }
+        if (e?.name !== "AbortError") { console.warn("Place search failed", e); setItems([]); setFailed(e?.message || "Could not search places"); }
         else return;
       }
       setBusy(false);
     }, 450); // wait until the user stops typing
   };
 
-  const pick = (p: Place) => { onPick?.(p); setOpen(false); setItems([]); };
+  const pick = async (s: Suggestion) => {
+    const mine = ++seq.current;
+    const name = (cleanName(s.name) || cleanName(s.label)).slice(0, maxLength || 100);
+    clearTimeout(timer.current); abort.current?.abort();
+    setOpen(false); setItems([]); setBusy(false); setFailed("");
+    onChange(name || s.name);
+    try {
+      const token = session.current;
+      session.current = newSession();
+      const j = await google(`places/${encodeURIComponent(s.id)}?sessionToken=${token}`, "location");
+      if (mine !== seq.current) return;
+      onPick?.({ name: name || s.name, label: s.label, lat: coord(j.location.latitude), lon: coord(j.location.longitude) });
+    } catch (e: any) {
+      console.warn("Place lookup failed", e);
+      if (mine === seq.current) { setFailed(e?.message || "Could not get the location"); setOpen(true); }
+    }
+  };
   const key = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, items.length - 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
@@ -138,13 +126,14 @@ export default function PlaceSearch({ id, value, onChange, onPick, bias = "", pl
       {open && typed && (
         <ul className="ss-list" role="listbox">
           {busy ? <li className="empty"><Loader2 size={13} className="spin" /> Searching places…</li>
-            : items.length ? items.map((p, i) => (
-              <li key={`${p.lat},${p.lon},${i}`} role="option" aria-selected={i === hi} className={i === hi ? "hi" : ""}
-                onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => pick(p)}>
-                <MapPin size={13} /> <span>{p.label}</span>
-              </li>
-            )) : <li className="empty">{failed ? "Could not search places – enter latitude / longitude manually" : "No places found – enter latitude / longitude manually"}</li>}
-          <li className="empty ss-credit">Map data © OpenStreetMap contributors · Photon</li>
+            : failed ? <li className="empty">{failed} – enter latitude / longitude manually</li>
+              : items.length ? items.map((p, i) => (
+                <li key={p.id} role="option" aria-selected={i === hi} className={i === hi ? "hi" : ""}
+                  onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setHi(i)} onClick={() => pick(p)}>
+                  <MapPin size={13} /> <span>{p.label}</span>
+                </li>
+              )) : <li className="empty">No places found – enter latitude / longitude manually</li>}
+          <li className="empty ss-credit">Powered by Google</li>
         </ul>
       )}
     </div>

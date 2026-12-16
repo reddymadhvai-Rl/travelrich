@@ -8,9 +8,10 @@ import { useNavigate } from "react-router-dom";
 import { History, Building2, Mail as MailIcon } from "lucide-react";
 import { useVehicles } from "../../redux/stores/vehicleStore";
 import { useBranches, useStore, driverStore } from "../../redux/stores/masterStore";
-import { useExpenseHeads } from "../../redux/stores/masterHooks";
+import { useExpenseHeads, useExpenseCategories, useExpenseSubCategories } from "../../redux/stores/masterHooks";
 import { roleStore } from "../../redux/stores/teamStore";
 import { addDays, isoDay, fmtDate } from "../../utils/helpers";
+import { vUnique, vVehicleNo, vInt, vParty, vPlace, vAmount, vMaxLen, vDateOrder, vFile, vPerson, vMobileReq, vEmail, vPassword, vText } from "../../common/validation";
 import rcptFuel6 from "../../assets/images/receipts/fuel-6.png";
 import rcptToll7 from "../../assets/images/receipts/toll-7.pdf";
 import rcptPark8 from "../../assets/images/receipts/parking-8.png";
@@ -61,16 +62,16 @@ const bookings = [
 ];
 
 const expenses = [
-  { id: 1, date: fmtDate(addDays(-0)), vehicle: "TS 09 UA 1234", category: "Fuel", amount: 4200, note: "Diesel – 45 L", paidBy: isoDay(-1), spentBy: isoDay(-0), receipt: [{ name: "fuel-1.png", url: rcptFuel1 }] },
-  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", paidBy: isoDay(-2), spentBy: isoDay(-1), receipt: [{ name: "toll-2.pdf", url: rcptToll2 }] },
-  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", category: "Maintenance", amount: 6800, note: "Brake pads", paidBy: isoDay(-3), spentBy: isoDay(-2), receipt: [{ name: "maintenance-3.png", url: rcptMaint3 }] },
-  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", category: "Fuel", amount: 2900, note: "Petrol – 28 L", paidBy: isoDay(-4), spentBy: isoDay(-3), receipt: [{ name: "fuel-4.pdf", url: rcptFuel4 }] },
-  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", category: "Driver Allowance", amount: 1500, note: "Night halt", paidBy: isoDay(-5), spentBy: isoDay(-4), receipt: [{ name: "allowance-5.png", url: rcptAllow5 }] },
-  { id: 6, date: fmtDate(addDays(-5)), vehicle: "AP 09 TF 2210", category: "Fuel", amount: 5600, note: "Diesel – 60 L", paidBy: isoDay(-6), spentBy: isoDay(-5), receipt: [{ name: "fuel-6.png", url: rcptFuel6 }] },
-  { id: 7, date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", category: "Toll", amount: 450, note: "ORR toll", paidBy: isoDay(-7), spentBy: isoDay(-6), receipt: [{ name: "toll-7.pdf", url: rcptToll7 }] },
-  { id: 8, date: fmtDate(addDays(-7)), vehicle: "AP 28 TC 7788", category: "Parking", amount: 600, note: "Airport parking", paidBy: isoDay(-8), spentBy: isoDay(-7), receipt: [{ name: "parking-8.png", url: rcptPark8 }] },
-  { id: 9, date: fmtDate(addDays(-8)), vehicle: "TS 10 UC 3344", category: "Maintenance", amount: 3200, note: "Oil change", paidBy: isoDay(-9), spentBy: isoDay(-8), receipt: [{ name: "maintenance-9.pdf", url: rcptMaint9 }] },
-  { id: 10, date: fmtDate(addDays(-9)), vehicle: "TS 08 UB 4521", category: "Fuel", amount: 3550, note: "Diesel – 38 L", paidBy: isoDay(-10), spentBy: isoDay(-9), receipt: [{ name: "fuel-10.png", url: rcptFuel10 }] },
+  { id: 1, date: fmtDate(addDays(-0)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 4200, note: "Diesel – 45 L", remarks: "", paidBy: isoDay(-1), spentBy: isoDay(-0), receipt: [{ name: "fuel-1.png", url: rcptFuel1 }] },
+  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", remarks: "", paidBy: isoDay(-2), spentBy: isoDay(-1), receipt: [{ name: "toll-2.pdf", url: rcptToll2 }] },
+  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 6800, note: "Brake pads", remarks: "", paidBy: isoDay(-3), spentBy: isoDay(-2), receipt: [{ name: "maintenance-3.png", url: rcptMaint3 }] },
+  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 2900, note: "Petrol – 28 L", remarks: "", paidBy: isoDay(-4), spentBy: isoDay(-3), receipt: [{ name: "fuel-4.pdf", url: rcptFuel4 }] },
+  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", expenseCategory: "Staff expenses", expenseSubCategory: "Allowance", category: "Driver Allowance", amount: 1500, note: "Night halt", remarks: "", paidBy: isoDay(-5), spentBy: isoDay(-4), receipt: [{ name: "allowance-5.png", url: rcptAllow5 }] },
+  { id: 6, date: fmtDate(addDays(-5)), vehicle: "AP 09 TF 2210", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 5600, note: "Diesel – 60 L", remarks: "", paidBy: isoDay(-6), spentBy: isoDay(-5), receipt: [{ name: "fuel-6.png", url: rcptFuel6 }] },
+  { id: 7, date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 450, note: "ORR toll", remarks: "", paidBy: isoDay(-7), spentBy: isoDay(-6), receipt: [{ name: "toll-7.pdf", url: rcptToll7 }] },
+  { id: 8, date: fmtDate(addDays(-7)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Parking", category: "Parking", amount: 600, note: "Airport parking", remarks: "", paidBy: isoDay(-8), spentBy: isoDay(-7), receipt: [{ name: "parking-8.png", url: rcptPark8 }] },
+  { id: 9, date: fmtDate(addDays(-8)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 3200, note: "Oil change", remarks: "", paidBy: isoDay(-9), spentBy: isoDay(-8), receipt: [{ name: "maintenance-9.pdf", url: rcptMaint9 }] },
+  { id: 10, date: fmtDate(addDays(-9)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 3550, note: "Diesel – 38 L", remarks: "", paidBy: isoDay(-10), spentBy: isoDay(-9), receipt: [{ name: "fuel-10.png", url: rcptFuel10 }] },
 ];
 
 const payments = [
@@ -107,11 +108,48 @@ function useDriverNames() {
 }
 const vehicleNos = vehicles.map((v) => v.number);
 
+/* ---- form rules (DataPage already checks required fields; these add format / range rules) ---- */
+const validateVehicle = (f, editId, all) => ({
+  number: vVehicleNo(f.number) || vUnique(String(f.number).replace(/[\s-]/g, ""), all.filter((x) => x.id !== editId).map((x) => String(x.number).replace(/[\s-]/g, "")), "Vehicle number"),
+  seats: vInt(f.seats, "Seats", { required: true, min: 1, max: 60 }),
+});
+const validateBooking = (f) => {
+  const amount = Number(f.amount || 0);
+  const used = Number(f.discount || 0) + Number(f.advance || 0) + Number(f.paid || 0);
+  return {
+    customer: vParty(f.customer, "Customer name"),
+    from: vPlace(f.from, "From location"),
+    to: vPlace(f.to, "To location") || (String(f.from).trim().toLowerCase() === String(f.to).trim().toLowerCase() && f.to ? "To location must be different from From location" : ""),
+    amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
+    discount: vAmount(f.discount, "Discount") || (Number(f.discount || 0) > amount ? "Discount cannot exceed the amount" : ""),
+    advance: vAmount(f.advance, "Advance"),
+    paid: vAmount(f.paid, "Paid amount") || (!vAmount(f.amount, "Amount") && used > amount ? "Discount + advance + paid cannot exceed the amount" : ""),
+    travelTime: vMaxLen(f.travelTime, 30, "Travel time"),
+  };
+};
+const validateExpense = (f) => ({
+  amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
+  spentBy: vDateOrder(f.paidBy, f.spentBy, "To date", "from date"),
+  receipt: vFile(f.receipt, "Receipt", { max: 5, exts: ["pdf", "jpg", "jpeg", "png"] }),
+  note: vMaxLen(f.note, 200, "Narration"),
+  remarks: vMaxLen(f.remarks, 200, "Remarks"),
+});
+const validatePayment = (f) => ({
+  customer: vParty(f.customer, "Customer name"),
+  amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
+});
+const validateUser = (f, editId, all) => ({
+  name: vPerson(f.name, "User name"),
+  email: vEmail(f.email) || vUnique(f.email, all.filter((x) => x.id !== editId).map((x) => x.email), "Email"),
+  phone: vMobileReq(f.phone, "Phone number") || vUnique(String(f.phone).replace(/[\s-]/g, ""), all.filter((x) => x.id !== editId).map((x) => String(x.phone).replace(/[\s-]/g, "")), "Phone number"),
+  password: vPassword(f.password),
+});
+
 export const VehiclesPage = () => {
   const driverNames = useDriverNames();
   return (
   <DataPage
-    title="Vehicles" singular="Vehicle" idPrefix="VH" initial={vehicles}
+    title="Vehicles" singular="Vehicle" idPrefix="VH" initial={vehicles} validate={validateVehicle}
     subtitle="Click a vehicle to edit its details"
     tabs={[
       { label: "All Vehicles", icon: Car },
@@ -147,7 +185,7 @@ export const BookingsPage = () => {
   const driverNames = useDriverNames();
   return (
   <DataPage
-    title="Bookings" singular="Booking" idPrefix="BK" initial={bookings}
+    title="Bookings" singular="Booking" idPrefix="BK" initial={bookings} validate={validateBooking}
     subtitle="Click a booking to edit it"
     transform={(d) => ({ route: `${d.from} → ${d.to}`, balance: bookingBalance(d) })}
     tabs={[
@@ -193,33 +231,40 @@ export const BookingsPage = () => {
 };
 
 export const ExpensesPage = () => {
-  const headNames = useExpenseHeads(); /* Master Data > Expense Heads (API) */
+  const headNames = useExpenseHeads(); /* Expenses > Expense Head (API) */
+  const categoryNames = useExpenseCategories(); /* Expenses > Expense Category (API) */
+  const subCategoryNames = useExpenseSubCategories(); /* Expenses > Expense Sub Category (API) */
   return (
   <DataPage
-    title="Expenses" singular="Expense" idPrefix="EX" initial={expenses}
+    title="Expenses" singular="Expense" idPrefix="EX" initial={expenses} validate={validateExpense}
     subtitle="Click an expense to edit it"
-    listKeys={["id", "date", "category", "vehicle", "amount", "paidBy", "spentBy", "receipt"]}
+    listKeys={["id", "date", "expenseCategory", "expenseSubCategory", "category", "vehicle", "amount", "paidBy", "spentBy", "receipt"]}
     tabs={[{ label: "All Expenses", icon: Receipt }]}
     columns={[
       { key: "id", label: "ID", id: true },
       { key: "date", label: "Date", icon: CalendarDays },
+      { key: "expenseCategory", label: "Expense Category", icon: Tag },
+      { key: "expenseSubCategory", label: "Expense Sub Category", icon: Tag },
       { key: "category", label: "Expense Head", icon: Tag, primary: true },
       { key: "vehicle", label: "Vehicle", icon: Car },
       { key: "amount", label: "Amount", icon: IndianRupee, money: true },
       { key: "paidBy", label: "From Date", icon: CalendarDays, date: true },
       { key: "spentBy", label: "To Date", icon: CalendarDays, date: true },
       { key: "note", label: "Narration", icon: FileText },
+      { key: "remarks", label: "Remarks", icon: FileText },
       { key: "receipt", label: "Receipt", icon: Receipt, files: true },
     ]}
     fields={[
+      { key: "expenseCategory", label: "Expense Category", type: "select", options: categoryNames, required: true, half: true },
+      { key: "expenseSubCategory", label: "Expense Sub Category", type: "select", options: subCategoryNames, required: true, half: true },
       { key: "category", label: "Expense Head", type: "select", options: headNames, required: true, half: true },
       { key: "vehicle", label: "Vehicle (optional)", type: "select", options: vehicleNos, placeholder: "No vehicle", half: true },
       { key: "amount", label: "Amount (₹)", type: "number", required: true, half: true },
          { key: "receipt", label: "Receipt", type: "file" ,half: true },
       { key: "paidBy", label: "From date", type: "date", half: true },
       { key: "spentBy", label: "To date ", type: "date", half: true },
-      { key: "note", label: "Narration" },
-  
+      { key: "note", label: "Narration", type: "textarea", placeholder: "Enter narration" },
+      { key: "remarks", label: "Remarks", type: "textarea", placeholder: "Enter remarks (optional)" },
     ]}
   />
   );
@@ -233,7 +278,7 @@ function HistoryBtn() {
 export const PaymentsPage = () => (
   <DataPage
     headActions={<HistoryBtn />}
-    title="Payments" singular="Payment" idPrefix="PAY" initial={payments}
+    title="Payments" singular="Payment" idPrefix="PAY" initial={payments} validate={validatePayment}
     subtitle="Click a payment to edit it"
     tabs={[
       { label: "All Payments", icon: CreditCard },
@@ -263,7 +308,7 @@ export const UsersPage = () => {
   const roleNames = useStore(roleStore).filter((r) => r.status !== "Inactive").map((r) => r.name);
   return (
   <DataPage
-    title="Users" singular="User" idPrefix="US" initial={users}
+    title="Users" singular="User" idPrefix="US" initial={users} validate={validateUser}
     subtitle="Click a user to edit their details"
     tabs={[
       { label: "All Users", icon: Users },

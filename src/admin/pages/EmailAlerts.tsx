@@ -1,11 +1,20 @@
 import { Mail, BellRing, CircleCheck, Hourglass, Tag, Users, CalendarClock, Repeat, Activity, FileText, Send, XCircle } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { alertRuleStore, alertLogStore, ALERT_TYPES, ALERT_FREQ, ALERT_STATUS } from "../../redux/stores/salesStore";
+import { vUnique, vText, vMaxLen, vInt, vEmailList } from "../../common/validation";
+
+const validateAlert = (f, editId, all) => ({
+  name: vText(f.name, "Alert name", { min: 3, max: 60 }) || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Alert name"),
+  daysBefore: vInt(f.daysBefore, "Days before due", { required: true, min: 0, max: 365 }),
+  recipients: vEmailList(f.recipients),
+  subject: vText(f.subject, "Email subject", { min: 3, max: 120 }),
+  message: vMaxLen(f.message, 1000, "Email message"),
+});
 
 /* ======================= Email Alert rules ======================= */
 export const EmailAlertsPage = () => (
   <DataPage
-    title="Email Alerts" singular="Email Alert" idPrefix="EA" store={alertRuleStore} noDuplicate statusFilter={ALERT_STATUS}
+    title="Email Alerts" singular="Email Alert" idPrefix="EA" store={alertRuleStore} noDuplicate validate={validateAlert} statusFilter={ALERT_STATUS}
     subtitle="Automatic emails for expiries, payments and fleet events – use {{vehicle}}, {{date}}, {{customer}} in the text"
     tabs={[
       { label: "All Alerts", icon: BellRing },

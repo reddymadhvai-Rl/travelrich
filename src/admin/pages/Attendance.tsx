@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
 import DateField from "../../components/DateField";
+import { vTimeText, timeToMin, vMaxLen } from "../../common/validation";
 import {
   STATUSES, CODE, todayIso, getRecord, setRecord, monthDates, nowTime, useAttendanceVersion, useStaff,
 } from "../../redux/stores/attendanceStore";
@@ -138,6 +139,13 @@ export function AddAttendance() {
     e.preventDefault();
     if (!f.date) return toast.error("Select a date");
     if (f.date > todayIso()) return toast.error("Attendance cannot be marked for a future date");
+    if (f.status === "Present") {
+      const bad = vTimeText(f.in, "Check-in time") || vTimeText(f.out, "Check-out time");
+      if (bad) return toast.error(bad);
+      if (f.in && f.out && timeToMin(f.out) <= timeToMin(f.in)) return toast.error("Check-out time must be after check-in time");
+    }
+    const remarksErr = vMaxLen(f.remarks, 100, "Remarks");
+    if (remarksErr) return toast.error(remarksErr);
     setRecord(f.emp, f.date, { status: f.status, in: f.status === "Present" ? f.in || nowTime() : "", out: f.status === "Present" ? f.out : "", remarks: f.remarks });
     toast.success("Attendance saved");
   };
@@ -161,7 +169,7 @@ export function AddAttendance() {
             <div className="zf"><label>Check-out</label><input value={f.out} placeholder="06:00 PM" onChange={(e) => set("out", e.target.value)} /></div>
           </div>
         )}
-        <div className="zf att-f"><label>Remarks</label><input value={f.remarks} placeholder="Optional note" onChange={(e) => set("remarks", e.target.value)} /></div>
+        <div className="zf att-f"><label>Remarks</label><input value={f.remarks} maxLength={100} placeholder="Optional note" onChange={(e) => set("remarks", e.target.value)} /></div>
         <div className="att-form-btns">
           <button className="btn" type="submit"><Save size={15} /> Save Attendance</button>
           <button className="btn outline" type="button" onClick={() => nav("/attendance/today")}>Back to Today</button>

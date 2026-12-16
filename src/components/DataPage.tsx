@@ -3,7 +3,7 @@ import { toast } from "./Toast";
 import {
   Plus, Trash2, Pencil, X, Search, Star, ListFilter, MoreHorizontal, ChevronDown, Hash,
   List, Rows3, Download, RefreshCw, Settings2, Bold, Italic, Underline, Strikethrough, ListOrdered, Link2, Check,
-  Paperclip, Upload, Eye, EyeOff, MapPin, Copy, Ban, RotateCcw,
+  Paperclip, Upload, Eye, EyeOff, MapPin, Copy,
 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { usePagination } from "./Pagination";
@@ -20,6 +20,7 @@ import { applyFilters, countFilters } from "./FilterPanel";
 import DateField from "./DateField";
 import SearchBar from "./SearchBar";
 import "../assets/styles/controls.css";
+import { toMobile } from "../common/validation";
 import { clipLimit, clipText } from "../utils/helpers";
 import { fmtDate, fmtTime } from "../utils/helpers";
 
@@ -169,13 +170,13 @@ function PasswordInput({ id, value, onChange, placeholder }: any) {
 /**
  * Pass newPath / editPath(row) to add & edit on a full page (route) instead of the side drawer.
  * columns: [{ key, label, icon, primary?, badge?, money?, id? }]
- * fields:  [{ key, label, type?, options?, required?, half?, default?, placeholder? }]
+ * fields:  [{ key, label, type?, options?, optionsFn?(form), autofill?(value), required?, half?, default?, placeholder? }]
  * type: text | number | tel | email | date | select | checkbox | rich | file | password
  */
 export default function DataPage({
   title, singular, subtitle, columns, fields = [], initial, idPrefix = "ID", tabs = [], readOnly = false, trackOf,
   headActions, transform, store, newPath, editPath, viewPath, noDuplicate, noFilter, statusFilter,
-  validate: extraValidate, quickFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, noCancel, noNew, master, /* master = Redux master slice name (redux/masterSlice.js) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
+  validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ master, /* master = Redux master slice name (redux/masterSlice.js) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
 }: any) {
   /* optional shared store (Master Data) – otherwise rows live in local state */
   const shared = useStore(store || NO_STORE);
@@ -242,11 +243,14 @@ export default function DataPage({
     const opts = [...new Set(rows.map((r) => r[primary.key]).filter((v) => v !== undefined && v !== null && String(v).trim() !== "").map(String) as string[])].sort((a, b) => a.localeCompare(b));
     return opts.length ? { key: primary.key, label: primary.label, kind: "select", options: opts } : null;
   }, [rows, primary, filterDefs]);
-  const allDefs = useMemo(() => (nameDef ? [nameDef, ...filterDefs] : filterDefs), [nameDef, filterDefs]);
+  const allDefs = useMemo(() => {
+    const all = nameDef ? [nameDef, ...filterDefs] : filterDefs;
+    return onlyFilters ? all.filter((d) => onlyFilters.includes(d.key)) : all; /* onlyFilters: show just these keys, no filter button */
+  }, [nameDef, filterDefs, onlyFilters]);
   /* inline filter inputs: name first, then dropdowns (State, Branch …), then other text filters. Status has its own dropdown when statusFilter is set */
   const quick = (() => {
     const base = quickFilters || [...allDefs.filter((d) => d.kind === "select"), ...allDefs.filter((d) => d.kind === "text")].map((d) => d.key);
-    const keys = [...(nameDef ? [nameDef.key] : []), ...base].filter((k, i, a) => a.indexOf(k) === i && !(statusFilter && k === "status"));
+    const keys = onlyFilters || [...(nameDef ? [nameDef.key] : []), ...base].filter((k, i, a) => a.indexOf(k) === i && !(statusFilter && k === "status"));
     return keys.slice(0, statusFilter ? 3 : 4);
   })();
   const activeFilters = countFilters(allDefs, fv);
@@ -290,7 +294,7 @@ export default function DataPage({
     if (onEdit) { onEdit(r); return; }
     if (editPath) { navigate(editPath(r)); return; }
     const f = blank();
-    fields.forEach((fl) => { const v = r[fl.key]; f[fl.key] = fl.type === "date" ? toInput(v) : v ?? f[fl.key]; });
+    fields.forEach((fl) => { const v = r[fl.key]; f[fl.key] = fl.type === "date" ? toInput(v) : fl.type === "tel" ? toMobile(v) : v ?? f[fl.key]; });
     setEditId(r.id); setForm(withComputed(f)); setErrors({}); setDrawer(true);
   };
   const close = () => { setDrawer(false); setEditId(null); setErrors({}); };
@@ -308,7 +312,7 @@ export default function DataPage({
       const empty = Array.isArray(v) && !v.length;
       const emptyRich = f.type === "rich" && !String(v || "").replace(/<[^>]*>/g, "").trim();
       if (f.required && (f.type === "rich" ? emptyRich : empty || (!v && v !== 0))) err[f.key] = `${f.label} is required`;
-      else if (f.type === "tel" && v && String(v).replace(/\D/g, "").length < 10) err[f.key] = "Enter a valid 10 digit number";
+      else if (f.type === "tel" && v && String(v).replace(/\D/g, "").length !== 10) err[f.key] = "Enter a valid 10 digit number";
       else if (f.type === "email" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) err[f.key] = "Enter a valid email address";
       else if (f.type === "password" && v && String(v).length < 6) err[f.key] = "Password must be at least 6 characters";
       else if (f.maxLength && textLen(f, v) > f.maxLength) err[f.key] = `${f.label} cannot exceed ${f.maxLength} characters`;
@@ -394,33 +398,6 @@ export default function DataPage({
     setRows((p) => [{ ...r, id: nextId(p, idPrefix) }, ...p]);
     flash(`${singular} duplicated`);
   };
-  const statusField = fields.find((f) => f.key === "status" && f.type === "select");
-  /* status select with Active / Inactive (no "Cancelled") -> the cancel button flips the status */
-  const flipStatus = !!statusField?.options.includes("Inactive") && !statusField.options.includes("Cancelled");
-  const isOff = (r) => (flipStatus ? r.status === "Inactive" : !!r.cancelled);
-  const toggleCancel = (r) => {
-    const cancelling = !isOff(r);
-    setConfirm({
-      tone: cancelling ? "warn" : "info",
-      title: cancelling ? `Cancel ${singular.toLowerCase()}?` : `Restore ${singular.toLowerCase()}?`,
-      message: cancelling ? `This ${singular.toLowerCase()} will be marked as cancelled. You can restore it later.` : `This ${singular.toLowerCase()} will be marked active again.`,
-      confirmLabel: cancelling ? "Yes, cancel" : "Yes, restore",
-      run: async () => {
-        if (master && flipStatus) {
-          try { const res = await dispatch(acts.update({ id: r.id, form: { ...r, status: cancelling ? "Inactive" : "Active" }, row: true })).unwrap(); flash(res?.message || (cancelling ? `${singular} cancelled` : `${singular} restored`)); }
-          catch (err) { toast.error(typeof err === "string" ? err : `Could not update ${singular.toLowerCase()}`); }
-          return;
-        }
-        setRows((p) => p.map((x) => {
-          if (x.id !== r.id) return x;
-          if (flipStatus) return { ...x, status: cancelling ? "Inactive" : "Active" };
-          if (cancelling) return { ...x, cancelled: true, _prev: x.status, ...(statusField?.options.includes("Cancelled") ? { status: "Cancelled" } : {}) };
-          return { ...x, cancelled: false, ...(statusField?.options.includes("Cancelled") ? { status: x._prev || statusField.options[0] } : {}) };
-        }));
-        flash(cancelling ? `${singular} cancelled` : `${singular} restored`);
-      },
-    });
-  };
   const viewVal = (f, v) => {
     if (f.type === "file") return Array.isArray(v) && v.length ? <span className="zfiles">{v.map((x, i) => <a key={i} href={x.url} target="_blank" rel="noreferrer"><Paperclip size={12} />{x.name}</a>)}</span> : "N/A";
     if (f.type === "password") return "••••••••";
@@ -454,7 +431,7 @@ export default function DataPage({
     if (c.date) return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? fromInput(v) : v ? v : NA;
     if (Array.isArray(v)) return v.length ? <span className="zclip" title={v.join(", ")}>{v.join(", ")}</span> : NA;
     if (c.rich) { const t = stripHtml(v); return t ? <span className="zclip" title={t}>{t}</span> : NA; }
-    if (c.primary) return readOnly ? <b>{v || "N/A"}</b> : <button type="button" className="zlink" onClick={() => openEdit(r)}>{v || "N/A"}</button>;
+    if (c.primary) return readOnly || viewOnly ? <b>{v || "N/A"}</b> : <button type="button" className="zlink" onClick={() => openEdit(r)}>{v || "N/A"}</button>;
     return v === undefined || v === "" ? NA : v;
   };
 
@@ -478,7 +455,7 @@ export default function DataPage({
               {f.options.map((o) => <option key={o}>{o}</option>)}
             </select>
           ) : f.type === "select" ? (
-            <SearchSelect id={`f_${f.key}`} value={form[f.key]} options={f.options} placeholder={f.placeholder || `Search ${labelText(f)}`} onChange={(v) => set(f.key, v)} />
+            <SearchSelect id={`f_${f.key}`} value={form[f.key]} options={f.optionsFn ? f.optionsFn(form) : f.options} placeholder={f.placeholder || `Search ${labelText(f)}`} onChange={(v) => set(f.key, v)} />
           ) : f.type === "place" ? (
             /* text box with place suggestions – picking one fills the other fields returned by f.onPlace(place, form) (e.g. latitude / longitude) */
             <PlaceSearch id={`f_${f.key}`} value={form[f.key]} placeholder={f.placeholder || `Search ${labelText(f)}`} maxLength={f.maxLength} invalid={!!errors[f.key]}
@@ -514,7 +491,8 @@ export default function DataPage({
             <RichText key={`${editId}-${drawer}`} value={form[f.key]} placeholder={f.placeholder || `Enter ${labelText(f)}`} onChange={(h) => set(f.key, h)} />
           ) : (
             <input id={`f_${f.key}`} type={f.type || "text"} maxLength={f.type === "number" ? undefined : f.maxLength} aria-invalid={!!errors[f.key]} value={form[f.key]} min={f.type === "number" ? 0 : undefined}
-              placeholder={f.compute ? "Auto calculated" : f.placeholder || `Enter ${labelText(f)}`} autoFocus={autoFocus} readOnly={!!f.compute} className={f.compute ? "zro" : undefined} onChange={(e) => set(f.key, e.target.value)} />
+              inputMode={f.type === "tel" ? "numeric" : undefined}
+              placeholder={f.compute ? "Auto calculated" : f.placeholder || `Enter ${labelText(f)}`} autoFocus={autoFocus} readOnly={!!f.compute} className={f.compute ? "zro" : undefined} onChange={(e) => set(f.key, f.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
           )}
         </>
       )}
@@ -528,7 +506,7 @@ export default function DataPage({
         <p>{subtitle}</p>
         <div className="zhead-r">
           {headActions}
-          {!readOnly && !noNew && <button className="zbtn" onClick={openNew}><Plus size={15} /> New {singular}</button>}
+          {!readOnly && !viewOnly && !noNew && <button className="zbtn" onClick={openNew}><Plus size={15} /> New {singular}</button>}
         </div>
       </div>
 
@@ -598,16 +576,19 @@ export default function DataPage({
                     <td className="actcol">
                       <span className="zacts">
                         {busyId === r.id && <span className="zspinner" role="status" aria-label="Please wait" />}
-                        {!noEdit && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
-                        {!noCancel && <button className="cxl" onClick={() => toggleCancel(r)} disabled={busyId === r.id} title={isOff(r) ? "Restore" : "Cancel"} aria-label={isOff(r) ? `Restore ${singular.toLowerCase()}` : `Cancel ${singular.toLowerCase()}`}>{isOff(r) ? <RotateCcw size={16} /> : <Ban size={16} />}</button>}
-                        <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>
-                        <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
-                          <button onClick={() => (viewPath ? navigate(viewPath(r)) : setViewRow(r))}><Eye size={15} /> View</button>
-                          {rowActions?.map((a) => (
-                            <button key={a.label} onClick={() => a.onClick(r)}>{a.icon && <a.icon size={15} />} {a.label}</button>
-                          ))}
-                          {!noDuplicate && <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>}
-                        </Menu>
+                        <button onClick={() => (viewPath ? navigate(viewPath(r)) : setViewRow(r))} title="View" aria-label={`View ${singular.toLowerCase()}`}><Eye size={16} /></button>
+                        {!viewOnly && (<>
+                          {!noEdit && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
+                          <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>
+                          {(rowActions?.length || !noDuplicate) && (
+                            <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
+                              {rowActions?.map((a) => (
+                                <button key={a.label} onClick={() => a.onClick(r)}>{a.icon && <a.icon size={15} />} {a.label}</button>
+                              ))}
+                              {!noDuplicate && <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>}
+                            </Menu>
+                          )}
+                        </>)}
                       </span>
                     </td>
                   )}
@@ -629,7 +610,7 @@ export default function DataPage({
         <RecordFormModal title={editId !== null ? `Edit ${singular}` : `New ${singular}`} isEdit={editId !== null}
           onSubmit={save(false)} onSaveAndNew={save(true)} onClose={close} busy={busy}>
           {groups.map((g, gi) => (
-            <div className={g.length === 3 ? "zrow3" : g.length === 2 ? "zrow2" : "zrow1"} key={gi}>{g.map((f) => renderField(f, gi === 0))}</div>
+            <div className={g.length === 3 ? "zrow3" : g.length === 2 ? "zrow2" : "zrow1"} key={gi}>{g.map((f, fi) => renderField(f, gi === 0 && fi === 0))}</div>
           ))}
         </RecordFormModal>
       )}
@@ -637,7 +618,7 @@ export default function DataPage({
       <ConfirmDialog cfg={confirm} onClose={() => setConfirm(null)} />
 
       {viewRow && (
-        <RecordViewModal row={viewRow} groups={groups} singular={singular} idPrefix={idPrefix} readOnly={readOnly}
+        <RecordViewModal row={viewRow} groups={groups} singular={singular} idPrefix={idPrefix} readOnly={readOnly || viewOnly}
           tone={tone} viewVal={viewVal} onClose={() => setViewRow(null)} onEdit={(r) => { setViewRow(null); openEdit(r); }} />
       )}
 

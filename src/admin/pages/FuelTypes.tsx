@@ -12,7 +12,7 @@ export default function FuelTypesPage() {
 
   return (
     <DataPage
-      title="Fuel Types" singular="Fuel Type" idPrefix="FT" master="fuelTypes" validate={validate} noDuplicate statusFilter={["Active", "Inactive"]}
+      title="Fuel Types" singular="Fuel Type" idPrefix="FT" master="fuelTypes" validate={validate} noDuplicate noFilter statusFilter={["Active", "Inactive"]}
       subtitle="Fuel types available when adding a vehicle"
       tabs={[{ label: "All Fuel Types", icon: Fuel }]}
       columns={[

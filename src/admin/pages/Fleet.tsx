@@ -8,6 +8,26 @@ import { useVehicles } from "../../redux/stores/vehicleStore";
 import { useCategories, useFuelTypes } from "../../redux/stores/masterHooks";
 import { purchaseStore, challanStore, CHALLAN_TYPES, CHALLAN_PAY_STATUS, VEHICLE_BRANDS, PURCHASE_PAY_MODES, PURCHASE_PAY_STATUS } from "../../redux/stores/fleetStore";
 import { addDays, fmtDate } from "../../utils/helpers";
+import { vUnique, vVehicleNo, vText, vParty, vPlace, vAmount, vRef, vFile } from "../../common/validation";
+
+/* ---- form rules (DataPage already checks required fields; these add format / range rules) ---- */
+const DOC = { max: 5, exts: ["pdf", "jpg", "jpeg", "png"] };
+const validatePurchase = (f, editId, all) => ({
+  vehicleNo: vVehicleNo(f.vehicleNo) || vUnique(String(f.vehicleNo).replace(/[\s-]/g, ""), all.filter((x) => x.id !== editId).map((x) => String(x.vehicleNo).replace(/[\s-]/g, "")), "Vehicle number"),
+  model: vText(f.model, "Vehicle model", { min: 2, max: 40, re: /^[A-Za-z0-9][A-Za-z0-9 .+/-]*$/, reMsg: "Vehicle model contains invalid characters" }),
+  sellerName: vParty(f.sellerName, "Seller / dealer name"),
+  invoiceNo: vRef(f.invoiceNo, "Invoice number"),
+  total: vAmount(f.total, "Purchase amount", { required: true, positive: true }),
+  docInvoice: vFile(f.docInvoice, "Vehicle invoice", DOC),
+});
+const validateChallan = (f, editId, all) => ({
+  vehicle: f.vehicle ? vVehicleNo(f.vehicle) : "",
+  challanNo: vRef(f.challanNo, "Challan number", { max: 25 }) || (f.challanNo ? vUnique(f.challanNo, all.filter((x) => x.id !== editId).map((x) => x.challanNo), "Challan number") : ""),
+  location: vPlace(f.location, "Challan location", { required: false, max: 100 }),
+  driverNo: vRef(f.driverNo, "Driver ID number", { min: 1, max: 15 }),
+  fine: vAmount(f.fine, "Fine amount", { required: true, positive: true, max: 1000000 }),
+  document: vFile(f.document, "Challan document", DOC),
+});
 
 /* ---- sample data ---- */
 const drivers = [
@@ -34,7 +54,7 @@ export const PurchasesPage = () => {
   const fuelTypes = useFuelTypes();
   return (
     <DataPage
-      title="Vehicle Purchases" singular="Vehicle Purchase" idPrefix="PU" store={purchaseStore} noDuplicate
+      title="Vehicle Purchases" singular="Vehicle Purchase" idPrefix="PU" store={purchaseStore} noDuplicate validate={validatePurchase}
       subtitle="Vehicles purchased – seller, invoice, amount and payment"
       tabs={[
         { label: "All Purchases", icon: ShoppingCart },
@@ -75,7 +95,7 @@ export const ChallansPage = () => {
   const vehicles = useVehicles();
   return (
     <DataPage
-      title="Challans" singular="Challan" idPrefix="CH" store={challanStore} noDuplicate
+      title="Challans" singular="Challan" idPrefix="CH" store={challanStore} noDuplicate validate={validateChallan}
       subtitle="Traffic challans raised against your vehicles and drivers"
       tabs={[
         { label: "All Challans", icon: FileWarning },

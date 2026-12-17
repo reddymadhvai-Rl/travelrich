@@ -3,7 +3,8 @@ import { X, Link2 } from "lucide-react";
 import { toast } from "../../../components/Toast";
 import SearchSelect from "../../../components/Select";
 import DateField from "../../../components/DateField";
-import { useStore, driverStore } from "../../../redux/stores/masterStore";
+import { useStore } from "../../../redux/stores/masterStore";
+import { useDrivers } from "../../../redux/stores/useDrivers";
 import { useVehicles } from "../../../redux/stores/vehicleStore";
 import { driverAssignStore } from "../../../redux/stores/teamStore";
 
@@ -11,7 +12,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 /* Assign a Vehicle popup – opened from Vehicles sidebar → Assign Vehicle, and from Manage Vehicles → Actions → Assign a vehicle (vehicle pre-selected). */
 export default function AssignVehicleModal({ vehicle, edit, onClose }: any) {
-  const drivers = useStore(driverStore);
+  const drivers = useDrivers();
   const vehicles = useVehicles();
   const assigns = useStore(driverAssignStore);
   const [f, setF] = useState<any>({ vehicle: edit?.vehicleNo || vehicle?.regNo || "", driver: edit?.driver || "", from: edit?.from || today(), notes: edit?.notes || "" });

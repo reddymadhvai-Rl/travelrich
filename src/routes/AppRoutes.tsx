@@ -11,7 +11,7 @@ const ForgotPassword = lazy(() => import("../admin/pages/ForgotPassword"));
 const Dashboard = lazy(() => import("../admin/pages/Dashboard"));
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const BookingsPage = named(() => import("../admin/pages/BookingsPages"), "BookingsPage");
-const ExpensesPage = named(() => import("../admin/pages/BookingsPages"), "ExpensesPage");
+const ExpensesPage = lazy(() => import("../admin/pages/Expenses"));
 const PaymentsPage = named(() => import("../admin/pages/BookingsPages"), "PaymentsPage");
 const UsersPage = named(() => import("../admin/pages/BookingsPages"), "UsersPage");
 const QuotationsPage = named(() => import("../admin/pages/Sales"), "QuotationsPage");
@@ -40,8 +40,6 @@ const VehicleDetails = lazy(() => import("../admin/pages/VehicleDetails"));
 const PaymentHistory = lazy(() => import("../admin/pages/PaymentHistory"));
 const PurchasesPage = named(() => import("../admin/pages/Fleet"), "PurchasesPage");
 const ChallansPage = named(() => import("../admin/pages/Fleet"), "ChallansPage");
-const DriversPage = lazy(() => import("../admin/pages/DriverList"));
-const DriverForm = lazy(() => import("../admin/pages/DriverForm"));
 const RolesPage = named(() => import("../admin/pages/Team"), "RolesPage");
 const PageAccessPage = named(() => import("../admin/pages/Team"), "PageAccessPage");
 const AdvancePaymentsPage = named(() => import("../admin/pages/Team"), "AdvancePaymentsPage");
@@ -50,7 +48,6 @@ const AllNotificationsPage = lazy(() => import("../admin/pages/AllNotifications"
 const VehicleAlertsPage = lazy(() => import("../admin/pages/VehicleAlerts"));
 const VehicleChecklistPage = lazy(() => import("../admin/pages/VehicleChecklist"));
 const ResponseTypesPage = lazy(() => import("../admin/pages/ResponseTypes"));
-const DriverDetails = lazy(() => import("../admin/pages/DriverDetails"));
 const ExpenseSubCategoriesPage = lazy(() => import("../admin/pages/ExpenseSubCategories"));
 const ExpenseCategoriesPage = lazy(() => import("../admin/pages/ExpenseCategories"));
 const ExpenseHeadsPage = lazy(() => import("../admin/pages/ExpenseHeads"));
@@ -62,9 +59,11 @@ const CompanyTypesPage = lazy(() => import("../admin/pages/CompanyTypes"));
 const LicenseTypesPage = lazy(() => import("../admin/pages/LicenseTypes"));
 const SalaryTypesPage = lazy(() => import("../admin/pages/SalaryTypes"));
 const VehicleCategoriesPage = lazy(() => import("../admin/pages/VehicleCategories"));
+const LeavesPage = lazy(() => import("../admin/pages/Leaves"));
 const LeaveTypesPage = lazy(() => import("../admin/pages/LeaveTypes"));
 const SupportTitlesPage = lazy(() => import("../admin/pages/SupportTitles"));
 const VehicleMakesPage = lazy(() => import("../admin/pages/VehicleMakes"));
+const VehicleModelsPage = lazy(() => import("../admin/pages/VehicleModels"));
 const SiteLocationsPage = lazy(() => import("../admin/pages/SiteLocations"));
 const RoutesPage = lazy(() => import("../admin/pages/Routes"));
 const TripsPage = lazy(() => import("../admin/pages/Trips"));
@@ -73,6 +72,7 @@ const BranchesPage = lazy(() => import("../admin/pages/Branches"));
 const PayrollPage = lazy(() => import("../admin/pages/Payroll"));
 const PayslipPage = named(() => import("../admin/pages/Payroll"), "PayslipPage");
 const ManageProfilesPage = lazy(() => import("../admin/pages/ManageProfiles"));
+const ProfileViewPage = lazy(() => import("../admin/pages/ProfileView"));
 const ProfileFormPage = lazy(() => import("../admin/pages/ProfileForm"));
 const PayslipGeneratorPage = lazy(() => import("../admin/pages/PayslipGenerator"));
 const PayslipManagePage = lazy(() => import("../admin/pages/PayslipManage"));
@@ -121,11 +121,11 @@ export default function AppRoutes() {
         <Route path="/vehicles/assignments" element={<AssignedVehiclesPage />} />
         <Route path="/vehicles/:id" element={<VehicleDetails />} />
         <Route path="/vehicles/:id/edit" element={<VehicleForm />} />
-        <Route path="/drivers" element={<DriversPage />} />
+        <Route path="/drivers" element={<Navigate to="/profiles" replace />} />
         <Route path="/drivers/checklist" element={<VehicleChecklistPage />} />
-        <Route path="/drivers/new" element={<DriverForm />} />
-        <Route path="/drivers/:id/edit" element={<DriverForm />} />
-        <Route path="/drivers/:id" element={<DriverDetails />} />
+        <Route path="/drivers/new" element={<Navigate to="/profiles/new" replace />} />
+        <Route path="/drivers/:id/edit" element={<Navigate to="/profiles" replace />} />
+        <Route path="/drivers/:id" element={<Navigate to="/profiles" replace />} />
         <Route path="/bookings" element={<BookingsPage />} />
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/expense-sub-categories" element={<ExpenseSubCategoriesPage />} />
@@ -151,9 +151,11 @@ export default function AppRoutes() {
         <Route path="/master/response-types" element={<ResponseTypesPage />} />
         <Route path="/master/vehicle-categories" element={<VehicleCategoriesPage />} />
         <Route path="/master/vehicle-make" element={<VehicleMakesPage />} />
+        <Route path="/master/vehicle-models" element={<VehicleModelsPage />} />
         <Route path="/master/site-locations" element={<SiteLocationsPage />} />
         <Route path="/master/routes" element={<RoutesPage />} />
         <Route path="/trips" element={<TripsPage />} />
+        <Route path="/leaves" element={<LeavesPage />} />
         <Route path="/master/leave-types" element={<LeaveTypesPage />} />
         <Route path="/master/support-titles" element={<SupportTitlesPage />} />
         <Route path="/quotations" element={<QuotationsPage />} />
@@ -166,6 +168,7 @@ export default function AppRoutes() {
         <Route path="/profiles" element={<ManageProfilesPage />} />
         <Route path="/profiles/new" element={<ProfileFormPage />} />
         <Route path="/profiles/:id/edit" element={<ProfileFormPage />} />
+        <Route path="/profiles/:id" element={<ProfileViewPage />} />
         <Route path="/payslips" element={<PayslipManagePage />} />
         <Route path="/payslips/add" element={<PayslipGeneratorPage />} />
         <Route path="/payslips/:id/edit" element={<PayslipGeneratorPage />} />

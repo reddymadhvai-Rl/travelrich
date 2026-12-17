@@ -3,17 +3,18 @@ import { useNavigate, useParams } from "react-router-dom";
 import { UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package } from "lucide-react";
 import EntryForm from "../../components/EntryForm";
 import { toast } from "../../components/Toast";
-import { useStore, driverStore } from "../../redux/stores/masterStore";
-import { supervisorStore } from "../../redux/stores/teamStore";
 import { GENDERS, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
-import { useBloodGroups, useMaritalStatuses, useLicenseTypes } from "../../redux/stores/masterHooks";
+import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "../../redux/stores/masterHooks";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { fetchEmployees, createEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
+import { ROLES, DUTY_TYPES } from "../../redux/api/employeeApi";
+import { employeeRules, vEmployeeId } from "../../common/validation";
+import { useEmployee } from "../../redux/stores/useEmployee";
 
 /* a saved value stays selectable even if it was later removed from the master */
 const keep = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
 
 const LIST = "/profiles";
-const USER_ROLES = ["Driver", "Supervisor", "Admin"];
-const DUTY_TYPES = ["In Office", "Out Office", "Both"]; // 1 In Office, 2 Out Office, 3 Both
 const DRIVER_ONLY = ["drivingLicenceNumber", "drivingLicenceFile", "drivingLicenceType", "drivingLicenceExpiry", "badgeNumber"];
 const NEW_REQUIRED = {
   currentDesignation: "Designation",
@@ -24,6 +25,9 @@ const NEW_REQUIRED = {
 };
 const isDriverType = (f) => f.userType === "Driver";
 const upper = (key) => (v) => ({ [key]: String(v).toUpperCase() });
+/* typing limits: digits only / capital letters and digits only */
+const onlyDigits = (key, max) => (v) => ({ [key]: String(v).replace(/\D/g, "").slice(0, max) });
+const onlyCaps = (key) => (v) => ({ [key]: String(v).toUpperCase().replace(/[^A-Z0-9]/g, "") });
 
 /* calendar icon inside every date / month picker on this page */
 const CALENDAR_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E";
@@ -39,27 +43,34 @@ const DATE_ICON_CSS = `
 `;
 
 /* Full-page Add / Edit profile  (routes: /profiles/new, /profiles/:id/edit) – the Dinesh Travels Employee Bio-Data form.
-   "User Role" (Driver / Supervisor) is the first field of 1. Personal Details; driving licence fields are optional for supervisors.
-   Drivers are kept in driverStore, supervisors in teamStore.js. */
+   "User Role" is the first field of 1. Personal Details; driving licence fields are optional for supervisors.
+   Data is loaded and saved through the Employees API (redux/api/employeeApi.ts). */
 export default function ProfileForm() {
   const { id } = useParams();
   const editId = id ?? null;
   const nav = useNavigate();
-  const drivers = useStore(driverStore);
 
-  const supervisors = useStore(supervisorStore);
-  /* supervisors and admins are kept in supervisorStore (ids SV-001 / AD-001) */
-  const isSupEdit = editId !== null && supervisors.some((x) => x.id === editId);
-  const current = editId === null ? null : isSupEdit ? supervisors.find((x) => x.id === editId) : drivers.find((d) => String(d.id) === String(editId));
-  const editType = isSupEdit ? (current?.userType || "Supervisor") : "Driver";
+  /* editing: load the record from the server */
+  const { raw, values: current, error: loadError } = useEmployee(editId);
+  const dispatch = useAppDispatch();
+  const employees = useAppSelector((st) => st.employee.list); // Designation dropdown and duplicate Employee ID check
+  useEffect(() => {
+    dispatch(fetchEmployees()).unwrap().catch((m) => toast.error(m));
+  }, [dispatch]);
+  const editType = current?.userType || "Driver";
+
+  /* there is no designation list API yet: offer the designations the server's employees already have */
+  const designations: any[] = useMemo(() => {
+    const all = [...employees, raw || {}].filter((e) => e.designationId && e.designationName);
+    return [...new Map(all.map((e) => [String(e.designationId), { id: e.designationId, name: e.designationName }])).values()];
+  }, [employees, raw]);
 
   /* selected User Role: driving licence fields are mandatory for drivers only;
-     Duty Type and Password are not mandatory for an Admin (password is also optional when editing – blank keeps the current one) */
+     Password is mandatory for every role when adding; on Edit it is shown as ****** and cannot be typed */
   const [roleChoice, setRoleChoice] = useState<any>(null);
   const role = roleChoice ?? editType;
   const licenceRequired = role === "Driver";
-  const dutyRequired = role !== "Admin";
-  const passwordRequired = role !== "Admin" && editId === null;
+  const passwordRequired = editId === null;
 
   /* "Present address same as permanent" check box. Until it is clicked, a saved profile with two equal addresses shows it ticked. */
   const [sameChoice, setSameChoice] = useState<any>(null);
@@ -78,6 +89,11 @@ export default function ProfileForm() {
     setSameChoice(checked); // keep this after the event above
   };
 
+  /* master rows: the form shows names, the API wants ids */
+  const siteRows = useMasterRows("siteLocation");
+  const masters = useAppSelector((st: any) => st.master);
+  const idOf = (master, key, name) => masters[master].items.find((r) => String(r[key]) === String(name))?.id ?? "";
+
   const bloodGroups = useBloodGroups();
   const maritalStatuses = useMaritalStatuses();
   const licenseTypes = useLicenseTypes();
@@ -85,20 +101,21 @@ export default function ProfileForm() {
     {
       icon: UserRound, title: "1. Personal Details", fields: [
         {
-          key: "userType", label: "User Role", required: true, type: "select", options: () => (editId === null ? USER_ROLES : [editType]), placeholder: "Select user role",
+          key: "userType", label: "User Role", required: true, type: "select", options: () => (editId === null ? ROLES : [editType]), placeholder: "Select user role",
           onChange: (v) => { setRoleChoice(v); return {}; }
         },
-        { key: "currentDesignation", label: "Designation", required: true, placeholder: "Enter designation" },
+        { key: "employeeId", label: "Employee ID", required: true, placeholder: "e.g. DNT-002 or EMP-D2", maxLength: 15, hint: "Letters, numbers and hyphens", onChange: (v) => ({ employeeId: String(v).toUpperCase().replace(/[^A-Z0-9-]/g, "") }) },
+        { key: "currentDesignation", label: "Designation", required: true, type: "select", options: (f) => keep(designations.map((d) => d.name), f.currentDesignation), placeholder: "Select designation" },
         { key: "name", label: (f) => `${f.userType || "Driver"} Full Name`, required: true, placeholder: "Enter surname and name" },
         { key: "profilePhotoFile", label: "Profile Photo", required: true, type: "file", accept: ".jpg,.jpeg,.png", hint: "JPG or PNG" },
 
         {
-          key: "dutyType", label: "Duty Type", required: dutyRequired, type: "select", options: DUTY_TYPES, placeholder: "Select duty type",
-          hint: dutyRequired ? "In Office, Out Office or Both" : "Not mandatory for Admin"
+          key: "dutyType", label: "Duty Type", required: true, type: "select", options: DUTY_TYPES, placeholder: "Select duty type",
+          hint: "In Office, Out Office or Both"
         },
         {
-          key: "password", label: "Password", required: passwordRequired, type: "password", placeholder: editId === null ? "Enter password (min 6 characters)" : "Leave blank to keep the current password",
-          hint: role === "Admin" ? "Not mandatory for Admin" : editId === null ? "Used to log in" : "Leave blank to keep the current password"
+          key: "password", label: "Password", required: passwordRequired, disabled: () => editId !== null, type: "password", placeholder: editId === null ? "Enter password (min 6 characters)" : "******",
+          hint: editId === null ? "Used to log in" : "Password cannot be changed here"
         }, { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
         { key: "age", label: "Age", required: true, compute: (f) => ageOf(f.dateOfBirth) },
         { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
@@ -137,11 +154,11 @@ export default function ProfileForm() {
     },
     {
       icon: IdCard, title: "3. Identification Details", fields: [
-        { key: "aadhaarNumber", label: "Aadhaar Number", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12 },
+        { key: "aadhaarNumber", label: "Aadhaar Number", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12, onChange: onlyDigits("aadhaarNumber", 12) },
         { key: "aadhaarFile", label: "Aadhaar Document", required: true, type: "file" },
-        { key: "panNumber", label: "PAN Number", required: true, placeholder: "e.g. ABCDE1234F", maxLength: 10, onChange: upper("panNumber") },
+        { key: "panNumber", label: "PAN Number", required: true, placeholder: "e.g. ABCDE1234F", maxLength: 10, onChange: onlyCaps("panNumber") },
         { key: "panFile", label: "PAN Document", required: true, type: "file" },
-        { key: "drivingLicenceNumber", label: "Driving Licence Number", required: licenceRequired, placeholder: "Enter driving licence number", onChange: upper("drivingLicenceNumber") },
+        { key: "drivingLicenceNumber", label: "Driving Licence Number", required: licenceRequired, placeholder: "e.g. TS0920110012345", maxLength: 15, onChange: (v) => ({ drivingLicenceNumber: String(v).toUpperCase().replace(/[^A-Z0-9]/g, "") }) },
         { key: "drivingLicenceFile", label: "Driving Licence Document", required: licenceRequired, type: "file" },
         { key: "drivingLicenceType", label: "Driving Licence Type", required: licenceRequired, type: "select", options: (f) => keep(licenseTypes, f.drivingLicenceType) },
         { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: licenceRequired, type: "date", hint: "For Transport & Non Transport, as applicable" },
@@ -150,16 +167,16 @@ export default function ProfileForm() {
     },
     {
       icon: Landmark, title: "4. Account Details", fields: [
-        { key: "accountNumber", label: "Account Number", required: true, placeholder: "Enter account number" },
+        { key: "accountNumber", label: "Account Number", required: true, placeholder: "Enter account number", maxLength: 18, onChange: onlyDigits("accountNumber", 18) },
         { key: "accountHolderName", label: "Name of the Account Holder", required: true, placeholder: "Enter name as in bank records" },
-        { key: "ifscCode", label: "IFSC Code", required: true, placeholder: "e.g. SBIN0001234", maxLength: 11, onChange: upper("ifscCode") },
-        { key: "micrCode", label: "MICR Code", required: false, placeholder: "Enter 9 digit MICR code", maxLength: 9 },
+        { key: "ifscCode", label: "IFSC Code", required: true, placeholder: "e.g. SBIN0001234", maxLength: 11, onChange: onlyCaps("ifscCode") },
+        { key: "micrCode", label: "MICR Code", required: false, placeholder: "Enter 9 digit MICR code", maxLength: 9, onChange: onlyDigits("micrCode", 9) },
         { key: "bankName", label: "Bank Name", required: true, placeholder: "Enter bank name" },
         { key: "bankBranch", label: "Branch Name", required: true, placeholder: "Enter branch name" },
         { key: "bankProofFile", label: "Cancelled Cheque / Bank Passbook Front Page", required: true, type: "file" },
-        { key: "uanNumber", label: "UAN Number", required: false, placeholder: "Enter 12 digit UAN number", maxLength: 12 },
+        { key: "uanNumber", label: "UAN Number", required: false, placeholder: "Enter 12 digit UAN number", maxLength: 12, onChange: onlyDigits("uanNumber", 12) },
         { key: "pfNumber", label: "PF Number", required: false, placeholder: "Enter PF number", onChange: upper("pfNumber") },
-        { key: "esiNumber", label: "ESI Number", required: false, placeholder: "Enter ESI number" },
+        { key: "esiNumber", label: "ESI Number", required: false, placeholder: "10 or 17 digits", maxLength: 17, onChange: onlyDigits("esiNumber", 17) },
         { key: "bankAddress", label: "Bank Address", required: true, type: "textarea", rows: 3, span: 4, placeholder: "Enter bank address" },
 
       ]
@@ -167,7 +184,7 @@ export default function ProfileForm() {
     {
       icon: Briefcase, title: "5. Job Details", fields: [
         { key: "dateOfJoining", label: "Date of Joining", required: true, type: "date" },
-        { key: "workLocation", label: "Site / Work Location", required: true, placeholder: "Enter company location" },
+        { key: "workLocation", label: "Site / Work Location", required: true, type: "select", options: (f) => keep(siteRows.map((r: any) => r.siteLocationName), f.workLocation), placeholder: "Select site location" },
         { key: "workingDays", label: "No. of Working Days", required: true, type: "number", placeholder: "Enter number of working days" },
         { key: "salary", label: "Salary (₹)", required: true, type: "number", placeholder: "Enter salary amount" },
 
@@ -177,9 +194,9 @@ export default function ProfileForm() {
       icon: History, title: "6. Previous Work Experience", fields: [
         { key: "previousCompany", label: "Previous Organisation Name", required: true, placeholder: "Enter previous organisation name" },
         { key: "designation", label: "Designation", required: true, placeholder: "Enter designation" },
-        { key: "periodOfService", label: "Period of Service", required: true, placeholder: "e.g. 2 years 3 months" },
+        { key: "periodOfService", label: "Period of Service", required: true, placeholder: "e.g. 2 years, 2.5 yrs, 2/6 years" },
         { key: "reasonForLeaving", label: "Reason for Leaving", required: true, placeholder: "Enter reason for leaving" },
-        { key: "totalExperience", label: "Total Work Experience", required: true, placeholder: "e.g. 5 years" },
+        { key: "totalExperience", label: "Total Work Experience", required: true, placeholder: "e.g. 5 years, 5.5 yrs, 5/6 years" },
       ]
     },
     {
@@ -187,7 +204,7 @@ export default function ProfileForm() {
         { key: "emergencyName", label: "Full Name", required: true, placeholder: "Enter contact person's name" },
         { key: "emergencyRelationship", label: "Relationship", required: true, placeholder: "e.g. Father, Wife" },
         { key: "emergencyContactNumber", label: "Contact Number", required: true, type: "tel", placeholder: "Enter 10 digit contact number" },
-        { key: "emergencyAadhaarNumber", label: "Aadhaar Number (ID Proof)", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12 },
+        { key: "emergencyAadhaarNumber", label: "Aadhaar Number (ID Proof)", required: true, placeholder: "Enter 12 digit Aadhaar number", maxLength: 12, onChange: onlyDigits("emergencyAadhaarNumber", 12) },
         { key: "emergencyAadhaarFile", label: "Aadhaar ID Proof", required: true, type: "file" },
         { key: "emergencyAddress", label: "Address", required: true, type: "textarea", rows: 3, span: 6, placeholder: "Enter address" },
       ]
@@ -195,8 +212,8 @@ export default function ProfileForm() {
     {
       icon: ClipboardCheck, title: "8. Onboarding", fields: [
         { key: "inductionDate", label: "Date of Induction", required: true, type: "date", hint: "Name & designation of authorised person" },
-        { key: "authorisedPerson", label: "Authorised Person Name ", required: true, placeholder: "Enter name and designation" },
-        { key: "authorisedPerson", label: "Designation", required: true, placeholder: "Enter name and designation" },
+        { key: "authorisedPerson", label: "Authorised Person Name", required: true, placeholder: "Enter name" },
+        { key: "authorisedPersonDesignation", label: "Designation", required: true, placeholder: "Enter designation" },
         { key: "approvedDate", label: "Approved Date", required: true, type: "date" },
         { key: "approvedBy", label: "Approved By", required: true, placeholder: "Enter name" },
       ]
@@ -211,44 +228,32 @@ export default function ProfileForm() {
 
       ]
     },
-  ], [editId, editType, sameAddress, licenceRequired, dutyRequired, passwordRequired, role, bloodGroups.join(), maritalStatuses.join(), licenseTypes.join()]); // eslint-disable-line
+  ], [editId, editType, sameAddress, licenceRequired, passwordRequired, role, bloodGroups.join(), maritalStatuses.join(), licenseTypes.join(), designations, siteRows.map((r: any) => r.siteLocationName).join()]); // eslint-disable-line
 
-  /* supervisors keep their uploaded files as lists already, so they skip initialOf's file conversion */
   const initial = useMemo(() => {
-    /* fields that initialOf() may not know about yet */
-    const extra = {
-      currentDesignation: current?.currentDesignation ?? "",
-      dutyType: current?.dutyType ?? "",
-      password: "", // the saved password is never shown – leave blank to keep it
-      /* same empty value as the other file fields */
-      profilePhotoFile: current?.profilePhotoFile ?? initialOf(null).aadhaarFile,
-      uanNumber: current?.uanNumber ?? "",
-      pfNumber: current?.pfNumber ?? "",
-      esiNumber: current?.esiNumber ?? "",
-      bankName: current?.bankName ?? "",
-      bankBranch: current?.bankBranch ?? "",
-      /* old records have one combined value: show it in Bank Address */
-      bankAddress: current?.bankAddress ?? current?.bankNameBranchAddress ?? "",
+    const base = {
+      ...initialOf(null), employeeId: "", userType: "Driver", currentDesignation: "", dutyType: "", password: "", profilePhotoFile: [],
+      uanNumber: "", pfNumber: "", esiNumber: "", bankName: "", bankBranch: "", bankAddress: "", authorisedPersonDesignation: "",
     };
-    if (!current) return { ...initialOf(null), ...extra, userType: "Driver" };
-    if (!isSupEdit) return { ...initialOf(current), ...extra, userType: "Driver" };
-    const base = initialOf(null);
-    return { ...base, ...Object.fromEntries(Object.keys(base).map((k) => [k, current[k] ?? base[k]])), ...extra, userType: current.userType || "Supervisor", age: ageOf(current.dateOfBirth) };
-  }, [current, isSupEdit]);
+    return current ? { ...base, ...current } : base;
+  }, [!!current]); // eslint-disable-line
+
+  /* a saved profile shows the check box as the server has it */
+  useEffect(() => { setSameChoice(raw ? !!raw.presentAddressSameAsPermanent : null); }, [raw]);
 
   /* contact number / Aadhaar must be unique across every profile */
   const validate = (f) => {
-    const others = [...drivers.filter((x) => String(x.id) !== String(editId)), ...supervisors.filter((x) => x.id !== editId)];
-    const errs: any = validateDriver(f, others);
+    const errs: any = validateDriver(f); // duplicate mobile / Aadhaar is checked by the server
     if (f.userType !== "Driver") DRIVER_ONLY.forEach((k) => { errs[k] = ""; });
 
-    /* Duty Type + Password: required for Driver / Supervisor, optional for Admin */
-    const admin = f.userType === "Admin";
-    errs.dutyType = !f.dutyType ? (admin ? "" : "Duty Type is required") : DUTY_TYPES.includes(f.dutyType) ? "" : "Select In Office, Out Office or Both";
+    errs.employeeId = vEmployeeId(f.employeeId, employees.filter((e) => String(e.authId) !== editId).map((e) => e.employeeId));
+
+    /* Duty Type: required for every role (the API needs it). Password: required on Add; read-only on Edit */
+    errs.dutyType = !f.dutyType ? "Duty Type is required" : DUTY_TYPES.includes(f.dutyType) ? "" : "Select In Office, Out Office or Both";
     const pw = String(f.password ?? "");
     errs.password = pw
       ? (/\s/.test(pw) ? "Password cannot contain spaces" : pw.length < 6 ? "Password must be at least 6 characters" : pw.length > 50 ? "Password cannot exceed 50 characters" : "")
-      : (admin || editId !== null ? "" : "Password is required");
+      : (editId !== null ? "" : "Password is required");
 
     if (sameAddress) {
       errs.presentAddress = "";
@@ -263,37 +268,46 @@ export default function ProfileForm() {
 
     const days = Number(f.workingDays);
     errs.workingDays = Number.isInteger(days) && days >= 1 && days <= 31 ? "" : "Enter working days between 1 and 31";
+
+    /* same rules as the server, so the message shows under the field before saving */
+    const pan = String(f.panNumber ?? "").trim().toUpperCase();
+    errs.panNumber = !pan || /^[A-Z]{5}\d{4}[A-Z]$/.test(pan) ? "" : "Enter a valid PAN (e.g. ABCPE1234F)";
+    const licence = String(f.drivingLicenceNumber ?? "").trim();
+    errs.drivingLicenceNumber = !licence || /^[A-Z]{2}\d{13}$/.test(licence) ? "" : "Enter state code + 13 digits (e.g. TS0920110012345)";
+
+    /* a choice with no server id would not be saved (and would be blank on Edit) */
+    [["bloodGroup", "bloodGroups", "bloodGroup"], ["maritalStatus", "maritalStatuses", "maritalStatus"],
+    ["drivingLicenceType", "licenseTypes", "name"], ["workLocation", "siteLocation", "siteLocationName"]].forEach(([field, master, key]) => {
+      if (f[field] && idOf(master, key, f[field]) === "") errs[field] = "This option is not in Master Data, so it cannot be saved. Add it there first.";
+    });
+    /* names, addresses, bank / PF / ESI numbers, dates and uploads */
+    Object.entries(employeeRules(f)).forEach(([k, m]) => {
+      if (sameAddress && (k === "presentAddress" || k === "addressProofFile")) return;
+      if (!errs[k]) errs[k] = m;
+    });
     return errs;
   };
 
   const onSubmit = async (d) => {
-    const { userType, ...rest } = d;
-    if (sameAddress) rest.presentAddress = rest.permanentAddress;
-    if (!rest.password) delete rest.password; // blank = keep the current password (or none for an Admin)
-
-    /* keep the old combined value filled for existing lists / API */
-    rest.bankNameBranchAddress = [rest.bankName, rest.bankBranch, rest.bankAddress]
-      .map((v) => String(v ?? "").trim()).filter(Boolean).join(", ");
-
-    if (userType === "Supervisor" || userType === "Admin") {
-      if (isSupEdit) {
-        supervisorStore.set((l) => l.map((x) => (x.id === editId ? { ...x, ...rest, userType } : x)));
-      } else {
-        const prefix = userType === "Admin" ? "AD" : "SV";
-        const max = supervisors.filter((x) => String(x.id).startsWith(prefix)).reduce((m, x) => Math.max(m, Number(String(x.id).replace(/\D/g, "")) || 0), 0);
-        supervisorStore.set((l) => [...l, { ...rest, userType, id: `${prefix}-${String(max + 1).padStart(3, "0")}` }]);
-      }
-      nav(LIST, { state: { toast: `${userType} ${isSupEdit ? "updated" : "added"} successfully` } });
-      return;
+    const body = toBody({ ...d, sameAddress });
+    const ids = {
+      designationId: designations.find((x) => x.name === d.currentDesignation)?.id,
+      bloodGroupId: idOf("bloodGroups", "bloodGroup", d.bloodGroup),
+      maritalStatusId: idOf("maritalStatuses", "maritalStatus", d.maritalStatus),
+      licenceTypeId: idOf("licenseTypes", "name", d.drivingLicenceType),
+      siteLocationId: idOf("siteLocation", "siteLocationName", d.workLocation),
+    };
+    try {
+      const res = await dispatch(editId === null ? createEmployee({ form: body, ids }) : updateEmployee({ id: editId, form: body, ids })).unwrap();
+      nav(LIST, { state: { toast: res?.message || `Employee ${editId === null ? "created" : "updated"} successfully` } });
+    } catch (e) {
+      toast.error(String(e)); // stay on the form so nothing is lost
     }
-    const body = toBody(rest);
-    if (editId === null) driverStore.add(body); else driverStore.update(editId, body);
-    nav(LIST, { state: { toast: editId === null ? "Driver added successfully" : "Driver updated successfully" } });
   };
 
-  /* editing: wait until the driver is here, so the form opens filled in */
+  /* editing: wait until the record is here, so the form opens filled in */
   if (editId !== null && !current) {
-    return <div className="zpage"><div className="zcard vf-empty">Profile not found. <button className="zbtn" onClick={() => nav(LIST)}>Back to Profiles</button></div></div>;
+    return <div className="zpage"><div className="zcard vf-empty">{loadError || "Loading profile…"} <button className="zbtn" onClick={() => nav(LIST)}>Back to Profiles</button></div></div>;
   }
 
   return (

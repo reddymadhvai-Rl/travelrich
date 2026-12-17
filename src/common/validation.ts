@@ -120,7 +120,7 @@ export const vDL = (v) => {
   if (!s(v)) return "Driving licence number is required";
   return /^[A-Z]{2}\d{13}$/.test(s(v).replace(/[\s-]/g, "").toUpperCase()) ? "" : "Enter a valid licence number (2 letters + 13 digits, e.g. TS0920150012345)";
 };
-export const vAadhaar = (v) => (!s(v) || /^[2-9]\d{11}$/.test(s(v).replace(/\s/g, "")) ? "" : "Aadhaar must be exactly 12 digits");
+export const vAadhaar = (v) => (!s(v) || /^[2-9]\d{11}$/.test(s(v).replace(/\s/g, "")) ? "" : "Enter a valid 12 digit Aadhaar number (it cannot start with 0 or 1)");
 export const vNumber = (v, label, { min = 0, max = 9999999, required = false } = {}) => {
   if (s(v) === "") return required ? `${label} is required` : "";
   const n = Number(v);
@@ -303,3 +303,187 @@ export const toMobile = (v) => {
   const d = String(v ?? "").replace(/\D/g, "");
   return (d.length === 12 && d.startsWith("91") ? d.slice(2) : d).slice(0, 10);
 };
+
+/* =====================================================================
+   Employee form (Add / Edit Profile)
+   ===================================================================== */
+/* Extra checks for Add / Edit Profile (required-field messages come from the form itself).
+   Returns { fieldKey: message } for the fields that are wrong. Empty values are skipped. */
+const t = (v: any) => String(v ?? "").trim();
+const match = (v: any, re: RegExp, msg: string) => (!t(v) || re.test(t(v)) ? "" : msg);
+const words = (v: any, label: string, max = 60) =>
+  vText(v, label, { min: 2, max, required: false, re: /^[A-Za-z]+(?:[ .&/'()-]*[A-Za-z)]+)*\.?$/, reMsg: `${label} can contain only letters and spaces` });
+const address = (v: any, label: string) =>
+  vText(v, label, { min: 10, max: 250, required: false, re: /[A-Za-z]/, reMsg: `Enter a proper ${label.toLowerCase()}` });
+
+/* Employee ID: letters and numbers, optionally joined by hyphens (e.g. DNT-002, EMP-D2, 1045).
+   `others` = Employee IDs already used by other profiles. */
+export const vEmployeeId = (v: any, others: any[] = []) => {
+  const x = t(v).toUpperCase();
+  if (!x) return "Employee ID is required";
+  if (x.length < 2 || x.length > 15) return "Employee ID must be 2 to 15 characters";
+  if (!/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(x)) return "Use only letters, numbers and hyphens (e.g. DNT-002, EMP-D2)";
+  return others.some((o) => t(o).toUpperCase() === x) ? "Employee ID already exists" : "";
+};
+
+export function employeeRules(f: any) {
+  const out: Record<string, string> = {};
+  const set = (k: string, msg: string) => { if (msg && !out[k]) out[k] = msg; };
+  const driver = f.userType === "Driver";
+
+  /* personal */
+  set("name", vPerson(f.name, "Full name", false));
+  set("dateOfBirth", vDob(f.dateOfBirth).replace("Driver", "Employee"));
+  if (t(f.dateOfBirth) && Number(t(f.dateOfBirth).slice(0, 4)) < new Date().getFullYear() - 100) set("dateOfBirth", "Enter a valid date of birth");
+
+  /* contact */
+  set("permanentAddress", address(f.permanentAddress, "Permanent address"));
+  set("presentAddress", address(f.presentAddress, "Present address"));
+  if (t(f.emergencyContactNumber) && t(f.emergencyContactNumber) === t(f.mobileNumber)) set("emergencyContactNumber", "Must be different from the employee's contact number");
+
+  /* identification */
+  if (driver) {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if (t(f.drivingLicenceExpiry) && new Date(`${f.drivingLicenceExpiry}T00:00:00`) < today) set("drivingLicenceExpiry", "Driving licence has expired");
+    set("badgeNumber", match(f.badgeNumber, /^[A-Za-z0-9/-]{2,30}$/, "Badge number can contain only letters, numbers, - and /"));
+  }
+
+  /* account */
+  set("bankName", words(f.bankName, "Bank name"));
+  set("bankBranch", words(f.bankBranch, "Branch name"));
+  set("bankAddress", address(f.bankAddress, "Bank address"));
+  set("uanNumber", match(f.uanNumber, /^\d{12}$/, "UAN number must be exactly 12 digits"));
+  set("pfNumber", match(f.pfNumber, /^[A-Z0-9/ -]{5,30}$/i, "Enter a valid PF number (e.g. TS/HYD/0012345/000/0001234)"));
+  set("esiNumber", match(f.esiNumber, /^(\d{10}|\d{17})$/, "ESI number must be 10 or 17 digits"));
+
+  /* job and experience */
+  set("salary", vAmount(f.salary, "Salary", { positive: true }));
+  set("previousCompany", match(f.previousCompany, /^[A-Za-z0-9][A-Za-z0-9 .,&'()-]{1,99}$/, "Enter a valid organisation name"));
+  set("designation", words(f.designation, "Designation"));
+  set("reasonForLeaving", match(f.reasonForLeaving, /[A-Za-z]{2}/, "Enter the reason in words"));
+
+  /* emergency and onboarding */
+  set("emergencyName", vPerson(f.emergencyName, "Contact person's name", false));
+  set("emergencyRelationship", words(f.emergencyRelationship, "Relationship", 40));
+  if (t(f.emergencyAadhaarNumber) && t(f.emergencyAadhaarNumber) === t(f.aadhaarNumber)) set("emergencyAadhaarNumber", "Must be different from the employee's Aadhaar number");
+  set("emergencyAddress", address(f.emergencyAddress, "Address"));
+  set("authorisedPerson", vPerson(f.authorisedPerson, "Authorised person name", false));
+  set("authorisedPersonDesignation", words(f.authorisedPersonDesignation, "Designation"));
+  set("approvedBy", vPerson(f.approvedBy, "Approved by", false));
+
+  /* uploads: type and size of newly picked files */
+  set("profilePhotoFile", vFile(f.profilePhotoFile, "Profile photo", { exts: ["jpg", "jpeg", "png"] }));
+  [["addressProofFile", "Address proof"], ["aadhaarFile", "Aadhaar document"], ["panFile", "PAN document"],
+  ["drivingLicenceFile", "Driving licence document"], ["bankProofFile", "Cheque / passbook"], ["emergencyAadhaarFile", "Aadhaar ID proof"],
+  ["medicalCertificateFile", "Medical certificate"], ["policeVerificationFile", "Police verification certificate"],
+  ].forEach(([k, label]) => set(k, vFile(f[k], label, { exts: ["pdf", "jpg", "jpeg", "png"] })));
+
+  return out;
+}
+
+/* Experience typed in a short or long form -> the wording the server accepts ("2 years 5 months").
+   "2" / "2 yrs" / "2 years"      -> 2 years 0 months
+   "2.5" / "2.5 years"            -> two and a half years (2 years 6 months)
+   "2/6" / "2/6 years"            -> 2 years 6 months
+   "2 years 3 months" / "2y 3m"   -> 2 years 3 months
+   Returns "" when the text cannot be understood. */
+const YR = "(?:years?|yrs?|y)";
+const MO = "(?:months?|mos?|m)";
+export const toDuration = (v: any) => {
+  const x = s(v).toLowerCase().replace(/\s+/g, " ").trim();
+  let y: number, m: number;
+  let p: RegExpMatchArray | null;
+  if ((p = x.match(new RegExp(`^(\\d{1,2}) ?\\/ ?(\\d{1,2})(?: ?${YR})?$`))) ||
+    (p = x.match(new RegExp(`^(\\d{1,2}) ?${YR}(?: ?(\\d{1,2}) ?${MO})?$`)))) {
+    y = Number(p[1]); m = Number(p[2] || 0);
+  } else if ((p = x.match(new RegExp(`^(\\d{1,2}(?:\\.\\d{1,2})?)(?: ?${YR})?$`)))) {
+    const total = Math.round(Number(p[1]) * 12);
+    y = Math.floor(total / 12); m = total % 12;
+  } else if ((p = x.match(new RegExp(`^(\\d{1,2}) ?${MO}$`)))) {
+    y = Math.floor(Number(p[1]) / 12); m = Number(p[1]) % 12;
+  } else return "";
+  return m > 11 ? "" : `${y} years ${m} months`;
+};
+
+/* =====================================================================
+   Vehicle form – Basic Vehicle Information
+   ===================================================================== */
+
+/* seating capacity: passengers + driver, e.g. 7+1 (a plain number like 8 or 8964 is not accepted) */
+/* seating capacity: a plain number (7) or passengers + driver (7+1) */
+export const vSeating = (v) => {
+  const x = s(v);
+  if (!x) return "Seating capacity is required";
+
+  /* plain number: 1 to 99 */
+  if (/^\d{1,2}$/.test(x)) return Number(x) >= 1 ? "" : "Seating capacity must be at least 1";
+
+  /* passengers + driver */
+  const m = x.match(/^(\d{1,2})\s*\+\s*(\d{1,2})$/);
+  if (!m) return "Enter seating capacity like 7 or 7+1";
+  if (Number(m[1]) < 1) return "Passengers must be at least 1";
+  if (Number(m[2]) < 1) return "Driver count must be at least 1";
+  return "";
+};
+
+/* month & year of manufacture: yyyy-mm, not in the future, not before 1980 */
+export const vMfgMonth = (v) => {
+  const x = s(v);
+  if (!x) return "Month & year of manufacture is required";
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(x)) return "Enter a valid month and year (mm/yyyy)";
+  const [y, m] = x.split("-").map(Number);
+  const now = new Date();
+  if (y < 1980) return "Manufacture year cannot be before 1980";
+  if (y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth() + 1)) return "Manufacture month cannot be in the future";
+  return "";
+};
+
+/* date of registration: yyyy-mm-dd, not in the future, not before the manufacture month */
+export const vRegDate = (v, mfgMonth = "") => {
+  const x = s(v);
+  if (!x) return "Date of registration is required";
+  const d = new Date(`${x}T00:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(d.getTime())) return "Enter a valid date of registration";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (d > today) return "Date of registration cannot be in the future";
+  if (s(mfgMonth) && x.slice(0, 7) < s(mfgMonth)) return "Registration date is before the manufacture date";
+  return "";
+};
+
+/* chassis number: 17 letters / digits, no I, O or Q (standard VIN) */
+export const vChassis = (v) => {
+  const x = s(v).replace(/\s/g, "").toUpperCase();
+  if (!x) return "Chassis number is required";
+  return /^[A-HJ-NPR-Z0-9]{17}$/.test(x) ? "" : "Chassis number must be 17 letters / digits (no I, O or Q)";
+};
+
+/* engine number: 5-25 letters / digits (hyphen allowed) */
+export const vEngine = (v) => {
+  const x = s(v).replace(/\s/g, "").toUpperCase();
+  if (!x) return "Engine number is required";
+  return /^[A-Z0-9-]{5,25}$/.test(x) ? "" : "Engine number must be 5-25 letters / digits";
+};
+
+/* duplicate check that ignores spaces, hyphens and case. `others` = every other vehicle (leave out the one being edited) */
+export const vVehicleUnique = (value, others = [], pick = (r) => r, label = "This value") => {
+  const norm = (z) => s(z).replace(/[\s-]/g, "").toLowerCase();
+  const x = norm(value);
+  return x && others.some((r) => norm(pick(r)) === x) ? `${label} already exists` : "";
+};
+
+/* whole Basic Vehicle Information tab.
+   form:   { regNo, make, model, type, seats, mfgMonth, regDate, chassisNo, engineNo, status }
+   others: every other vehicle (leave out the one being edited)
+   returns { field: message } – "" means the field is valid */
+export const validateVehicle = (form, others = []) => ({
+  regNo: vVehicleNo(form.regNo) || vVehicleUnique(form.regNo, others, (r) => r.regNo, "This vehicle number"),
+  make: vSelectReq(form.make, "Vehicle make"),
+  model: vSelectReq(form.model, "Vehicle model"),
+  type: vSelectReq(form.type, "Vehicle type"),
+  seats: vSeating(form.seats),
+  mfgMonth: vMfgMonth(form.mfgMonth),
+  regDate: vRegDate(form.regDate, form.mfgMonth),
+  chassisNo: vChassis(form.chassisNo) || vVehicleUnique(form.chassisNo, others, (r) => r.chassisNo, "This chassis number"),
+  engineNo: vEngine(form.engineNo) || vVehicleUnique(form.engineNo, others, (r) => r.engineNo, "This engine number"),
+  status: vOneOf(form.status, ["Active", "Inactive"], "Vehicle status"),
+});

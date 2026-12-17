@@ -4,7 +4,7 @@ import {
   ChevronDown, ShieldCheck, List, Plus, Tag, ClipboardCheck, UserCheck, CalendarDays,
   Building2, History, BellRing, CalendarPlus, ArrowDownToLine, UsersRound,
   IdCard, ReceiptText, ShoppingCart, FileWarning, FileText, FileSpreadsheet, MailWarning,
-  Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation, Heart, Droplet, Briefcase, Wallet
+  Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation, Heart, Droplet, Briefcase, Wallet, CalendarMinus
 } from "lucide-react";
 import { useVehicles, buildVehicleAlerts } from "../../redux/stores/vehicleStore";
 import logo from "../../assets/images/travel-rich-logo.png";
@@ -26,11 +26,12 @@ export const menu: any[] = [
       { label: "Vehicle Category", to: "/master/vehicle-categories", icon: Layers },
       { label: "Fuel Types", to: "/master/fuel-types", icon: Fuel },
       { label: "Vehicle Make", to: "/master/vehicle-make", icon: Factory },
+      { label: "Vehicle Model", to: "/master/vehicle-models", icon: Car },
       { label: "Response Types", to: "/master/response-types", icon: ClipboardCheck },
       { label: "Leave Types", to: "/master/leave-types", icon: CalendarOff },
       { label: "Support Titles", to: "/master/support-titles", icon: LifeBuoy },
       { label: "Marital Status", to: "/master/marital-statuses", icon: Heart },
-      // { label: "Blood Group", to: "/master/blood-groups", icon: Droplet },
+      { label: "Blood Group", to: "/master/blood-groups", icon: Droplet },
       // { label: "Company Types", to: "/master/company-types", icon: Briefcase },
       // { label: "License Types", to: "/master/license-types", icon: IdCard },
       // { label: "Salary Types", to: "/master/salary-types", icon: Wallet },
@@ -44,8 +45,8 @@ export const menu: any[] = [
       { label: "Expense Category", to: "/expense-categories", icon: Layers },
       { label: "Expense Sub Category", to: "/expense-sub-categories", icon: Tag },
       { label: "Expense Head", to: "/expense-heads", icon: Tag },
-      // { label: "Add Expense", to: "/expenses", icon: Plus, add: true },
-      // { label: "Manage Expenses", to: "/expenses", icon: List },
+      { label: "Add Expense", to: "/expenses", icon: Plus, add: true },
+      { label: "Manage Expenses", to: "/expenses", icon: List },
     ],
   },
   { label: "Challans", icon: FileWarning, children: manageAdd({ label: "Challans", to: "/challans" }, "Challan") },
@@ -78,6 +79,7 @@ export const menu: any[] = [
       { label: "Month Attendance", to: "/attendance/month", icon: CalendarDays },
     ],
   },
+  { to: "/leaves", label: "Leaves", icon: CalendarMinus },
   // { to: "/payroll", label: "Payroll", icon: Banknote },
   {
     label: "Team", icon: UsersRound, children: [

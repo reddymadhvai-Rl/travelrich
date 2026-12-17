@@ -1,7 +1,8 @@
 import { Navigation, UserRound, Car, MapPin, CalendarDays, Clock, Activity } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { vOneOf, vSelectReq, firstError } from "../../common/validation";
-import { tripStore, driverStore, useRoutes, useStore, tripWhen } from "../../redux/stores/masterStore";
+import { tripStore, useRoutes, useStore, tripWhen } from "../../redux/stores/masterStore";
+import { useDrivers } from "../../redux/stores/useDrivers";
 import { useVehicles } from "../../redux/stores/vehicleStore";
 
 const STATUS = ["Scheduled", "Ongoing", "Completed", "Cancelled"];
@@ -10,7 +11,7 @@ const STATUS = ["Scheduled", "Ongoing", "Completed", "Cancelled"];
    and the pickup and drop date & time. */
 export default function TripsPage() {
   const routes = useRoutes();
-  const drivers = useStore(driverStore).filter((d) => d.status !== "Inactive").map((d) => d.name);
+  const drivers = useDrivers().filter((d) => d.status !== "Inactive").map((d) => d.name);
   const vehicles = useVehicles().map((v) => v.number);
   /* keep the value of the record being edited selectable even if it is no longer in the list */
   const pick = (list, f, key, all, editId) => list.includes(f[key]) || all.some((x) => x.id === editId && x[key] === f[key]);

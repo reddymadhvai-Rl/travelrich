@@ -75,9 +75,9 @@ export default function DriverForm() {
     { icon: History, title: "6. Previous Work Experience", fields: [
       { key: "previousCompany", label: "Previous Organisation Name", required: true, placeholder: "Enter previous organisation name" },
       { key: "designation", label: "Designation", required: true, placeholder: "Enter designation" },
-      { key: "periodOfService", label: "Period of Service", required: true, placeholder: "e.g. 2 years 3 months" },
+      { key: "periodOfService", label: "Period of Service", required: true, placeholder: "e.g. 2 years, 2.5 yrs, 2/6 years" },
       { key: "reasonForLeaving", label: "Reason for Leaving", required: true, placeholder: "Enter reason for leaving" },
-      { key: "totalExperience", label: "Total Work Experience", required: true, placeholder: "e.g. 5 years" },
+      { key: "totalExperience", label: "Total Work Experience", required: true, placeholder: "e.g. 5 years, 5.5 yrs, 5/6 years" },
     ] },
     { icon: PhoneCall, title: "7. Emergency Contact Details", fields: [
       { key: "emergencyName", label: "Full Name", required: true, placeholder: "Enter contact person's name" },

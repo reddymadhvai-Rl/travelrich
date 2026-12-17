@@ -12,6 +12,12 @@ export default BASE_URL;
 
 export const DRIVER_CITY = true;
 
+/* Host that serves uploaded files (receipts etc.: "uploads/expenses/xxx.pdf"). In dev the API is proxied, so set
+   VITE_FILE_URL (or it falls back to the live server). */
+export const FILE_BASE_URL: string =
+  import.meta.env.VITE_FILE_URL ||
+  (/^https?:\/\//i.test(BASE_URL) ? new URL(BASE_URL).origin : "https://travelrich.189.72.147.231.sslip.io");
+
 /* Google Places key (Site Location Name suggestions). It is visible in the browser, so restrict it in Google Cloud:
    Application restriction = your website domains, API restriction = Places API (New). */
 export const GOOGLE_MAPS_API_KEY =
@@ -32,11 +38,30 @@ export const ENDPOINTS = {
     verifyResetOtp: "/auth/verify-reset-otp",
     resetPassword: "/auth/reset-password",
     changePassword: "/auth/change-password",
+    getUsers: "/auth/getUsers", // POST { roleId: "" } -> [{ id, mobile, name }]  (admin, supervisor, driver)
+  },
+  /* Employees: create / update are multipart form data; list is POST */
+  employees: {
+    create: "/admin/employees/create",
+    list: "/admin/employees/list",
+    getById: (id) => `/admin/employees/getById/${id}`,
+    update: (id) => `/admin/employees/update/${id}`,
+    remove: (id) => `/admin/employees/delete/${id}`,
+  },
+  /* Vehicles: create (POST), update/:id (PUT), list (POST), getById/:id (GET) */
+  vehicles: {
+    create: "/admin/vehicles/create",
+    list: "/admin/vehicles/list",
+    getById: (id) => `/admin/vehicles/getById/${id}`,
+    update: (id) => `/admin/vehicles/update/${id}`,
+    remove: (id) => `/admin/vehicles/delete/${id}`,
   },
   /* Master Data – same 4 calls each: create, list, update/:id, delete/:id */
   fuelTypes: crud("/admin/fuelTypes"),
   vehicleCategory: crud("/admin/vehicleCategory"),
   vehicleMake: crud("/admin/vehicleMake"),
+  /* Vehicle Model: create / update take { vehicleMakeId, name, status }; also getById/:id (GET) */
+  vehicleModels: { ...crud("/admin/vehicleModels"), getById: (id) => `/admin/vehicleModels/getById/${id}` },
   expenseHeads: crud("/admin/expenseHeads"),
   expenseSubCategories: crud("/admin/expenseSubCategory"),
   expenseCategories: crud("/admin/expenseCategory"),
@@ -44,6 +69,21 @@ export const ENDPOINTS = {
   supportTitles: crud("/admin/supportTitles"),
   siteLocation: crud("/admin/siteLocation"),
   maritalStatuses: crud("/admin/maritalStatuses"),
+  /* Expenses: create / update are multipart form data (receipts = files); updateStatus { status: 2 Approve | 3 Reject, remarks } */
+  expenses: {
+    create: "/expenses/create",
+    list: "/expenses/expenses_list",
+    getById: (id) => `/expenses/getById/${id}`,
+    update: (id) => `/expenses/update/${id}`,
+    remove: (id) => `/expenses/delete/${id}`,
+    updateStatus: (id) => `/expenses/updateStatus/${id}`,
+  },
+  /* Leaves: list (POST), getById (GET), updateStatus/:id (POST  { status: 1 | 2, rejectedReason }) */
+  leaves: {
+    list: "/admin/leaves/list",
+    getById: (id) => `/leaves/getById/${id}`,
+    updateStatus: (id) => `/admin/leaves/updateStatus/${id}`,
+  },
   bloodGroups: { list: "/admin/bloodGroups/list" }, // view only – no create / update / delete
   companyTypes: crud("/admin/companyTypes"),
   licenseTypes: crud("/admin/licenseTypes"),

@@ -2,11 +2,13 @@
 import { configureStore } from "@reduxjs/toolkit";
 import adminReducer from "./slices/authSlice";
 import { masterReducer } from "./slices/masterSlice";
+import employeeReducer from "./slices/employeeSlice";
 
 export const store = configureStore({
   reducer: {
     admin: adminReducer,
     master: masterReducer,
+    employee: employeeReducer,
   },
 });
 

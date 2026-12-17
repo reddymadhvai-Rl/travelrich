@@ -7,21 +7,11 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { History, Building2, Mail as MailIcon } from "lucide-react";
 import { useVehicles } from "../../redux/stores/vehicleStore";
-import { useBranches, useStore, driverStore } from "../../redux/stores/masterStore";
-import { useExpenseHeads, useExpenseCategories, useExpenseSubCategories } from "../../redux/stores/masterHooks";
+import { useBranches, useStore } from "../../redux/stores/masterStore";
+import { useDrivers } from "../../redux/stores/useDrivers";
 import { roleStore } from "../../redux/stores/teamStore";
 import { addDays, isoDay, fmtDate } from "../../utils/helpers";
-import { vUnique, vVehicleNo, vInt, vParty, vPlace, vAmount, vMaxLen, vDateOrder, vFile, vPerson, vMobileReq, vEmail, vPassword, vText } from "../../common/validation";
-import rcptFuel6 from "../../assets/images/receipts/fuel-6.png";
-import rcptToll7 from "../../assets/images/receipts/toll-7.pdf";
-import rcptPark8 from "../../assets/images/receipts/parking-8.png";
-import rcptMaint9 from "../../assets/images/receipts/maintenance-9.pdf";
-import rcptFuel10 from "../../assets/images/receipts/fuel-10.png";
-import rcptFuel1 from "../../assets/images/receipts/fuel-1.png";
-import rcptToll2 from "../../assets/images/receipts/toll-2.pdf";
-import rcptMaint3 from "../../assets/images/receipts/maintenance-3.png";
-import rcptFuel4 from "../../assets/images/receipts/fuel-4.pdf";
-import rcptAllow5 from "../../assets/images/receipts/allowance-5.png";
+import { vUnique, vVehicleNo, vInt, vParty, vPlace, vAmount, vMaxLen, vPerson, vMobileReq, vEmail, vPassword, vText } from "../../common/validation";
 
 /* ---- sample data ---- */
 const vehicles = [
@@ -61,19 +51,6 @@ const bookings = [
   bk("BK-1026", "Anitha Weddings", "Hyderabad", "Local Wedding Package", "TS 08 UB 4521", "Suresh Reddy", 0, "10 hrs", 21000, 6000, 15000, 0, "Ongoing", "Decorated vehicle, 10 hours"),
 ];
 
-const expenses = [
-  { id: 1, date: fmtDate(addDays(-0)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 4200, note: "Diesel – 45 L", remarks: "", paidBy: isoDay(-1), spentBy: isoDay(-0), receipt: [{ name: "fuel-1.png", url: rcptFuel1 }] },
-  { id: 2, date: fmtDate(addDays(-1)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 1350, note: "Hyd–Vijayawada", remarks: "", paidBy: isoDay(-2), spentBy: isoDay(-1), receipt: [{ name: "toll-2.pdf", url: rcptToll2 }] },
-  { id: 3, date: fmtDate(addDays(-2)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 6800, note: "Brake pads", remarks: "", paidBy: isoDay(-3), spentBy: isoDay(-2), receipt: [{ name: "maintenance-3.png", url: rcptMaint3 }] },
-  { id: 4, date: fmtDate(addDays(-3)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 2900, note: "Petrol – 28 L", remarks: "", paidBy: isoDay(-4), spentBy: isoDay(-3), receipt: [{ name: "fuel-4.pdf", url: rcptFuel4 }] },
-  { id: 5, date: fmtDate(addDays(-4)), vehicle: "TS 06 UH 1100", expenseCategory: "Staff expenses", expenseSubCategory: "Allowance", category: "Driver Allowance", amount: 1500, note: "Night halt", remarks: "", paidBy: isoDay(-5), spentBy: isoDay(-4), receipt: [{ name: "allowance-5.png", url: rcptAllow5 }] },
-  { id: 6, date: fmtDate(addDays(-5)), vehicle: "AP 09 TF 2210", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 5600, note: "Diesel – 60 L", remarks: "", paidBy: isoDay(-6), spentBy: isoDay(-5), receipt: [{ name: "fuel-6.png", url: rcptFuel6 }] },
-  { id: 7, date: fmtDate(addDays(-6)), vehicle: "TS 09 UA 1234", expenseCategory: "Vehicle expenses", expenseSubCategory: "Toll", category: "Toll", amount: 450, note: "ORR toll", remarks: "", paidBy: isoDay(-7), spentBy: isoDay(-6), receipt: [{ name: "toll-7.pdf", url: rcptToll7 }] },
-  { id: 8, date: fmtDate(addDays(-7)), vehicle: "AP 28 TC 7788", expenseCategory: "Vehicle expenses", expenseSubCategory: "Parking", category: "Parking", amount: 600, note: "Airport parking", remarks: "", paidBy: isoDay(-8), spentBy: isoDay(-7), receipt: [{ name: "parking-8.png", url: rcptPark8 }] },
-  { id: 9, date: fmtDate(addDays(-8)), vehicle: "TS 10 UC 3344", expenseCategory: "Vehicle expenses", expenseSubCategory: "Maintenance", category: "Maintenance", amount: 3200, note: "Oil change", remarks: "", paidBy: isoDay(-9), spentBy: isoDay(-8), receipt: [{ name: "maintenance-9.pdf", url: rcptMaint9 }] },
-  { id: 10, date: fmtDate(addDays(-9)), vehicle: "TS 08 UB 4521", expenseCategory: "Vehicle expenses", expenseSubCategory: "Fuel", category: "Fuel", amount: 3550, note: "Diesel – 38 L", remarks: "", paidBy: isoDay(-10), spentBy: isoDay(-9), receipt: [{ name: "fuel-10.png", url: rcptFuel10 }] },
-];
-
 const payments = [
   { id: "PAY-501", booking: "BK-1021", customer: "Sri Lakshmi Travels", amount: 18500, mode: "UPI", status: "Paid" },
   { id: "PAY-502", booking: "BK-1022", customer: "Rao Family", amount: 5000, mode: "Cash", status: "Partial" },
@@ -103,7 +80,7 @@ const SERVICE_TYPES = ["Vehicle Transportation", "Employee Transportation", "Sch
 const VEHICLE_TYPES = ["Swift Dzire", "Ertiga", "Innova", "Innova Crysta", "Tempo Traveller", "Mini Bus", "Volvo Bus"];
 /* driver dropdown: names of the active drivers */
 function useDriverNames() {
-  const list = useStore(driverStore);
+  const list = useDrivers();
   return useMemo(() => list.filter((d) => d.status !== "Inactive").map((d) => d.name).filter(Boolean), [list]);
 }
 const vehicleNos = vehicles.map((v) => v.number);
@@ -127,13 +104,6 @@ const validateBooking = (f) => {
     travelTime: vMaxLen(f.travelTime, 30, "Travel time"),
   };
 };
-const validateExpense = (f) => ({
-  amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
-  spentBy: vDateOrder(f.paidBy, f.spentBy, "To date", "from date"),
-  receipt: vFile(f.receipt, "Receipt", { max: 5, exts: ["pdf", "jpg", "jpeg", "png"] }),
-  note: vMaxLen(f.note, 200, "Narration"),
-  remarks: vMaxLen(f.remarks, 200, "Remarks"),
-});
 const validatePayment = (f) => ({
   customer: vParty(f.customer, "Customer name"),
   amount: vAmount(f.amount, "Amount", { required: true, positive: true }),
@@ -225,46 +195,6 @@ export const BookingsPage = () => {
       { key: "balance", label: "Balance (₹)", type: "number", compute: bookingBalance, half: true },
       { key: "status", label: "Status", type: "select", options: ["Confirmed", "Ongoing", "Completed", "Driver Not Came", "Cancelled"], default: "Confirmed", half: true },
       { key: "notes", label: "Description", type: "rich", maxLength: 50 },
-    ]}
-  />
-  );
-};
-
-export const ExpensesPage = () => {
-  const headNames = useExpenseHeads(); /* Expenses > Expense Head (API) */
-  const categoryNames = useExpenseCategories(); /* Expenses > Expense Category (API) */
-  const subCategoryNames = useExpenseSubCategories(); /* Expenses > Expense Sub Category (API) */
-  return (
-  <DataPage
-    title="Expenses" singular="Expense" idPrefix="EX" initial={expenses} validate={validateExpense}
-    subtitle="Click an expense to edit it"
-    listKeys={["id", "date", "expenseCategory", "expenseSubCategory", "category", "vehicle", "amount", "paidBy", "spentBy", "receipt"]}
-    tabs={[{ label: "All Expenses", icon: Receipt }]}
-    columns={[
-      { key: "id", label: "ID", id: true },
-      { key: "date", label: "Date", icon: CalendarDays },
-      { key: "expenseCategory", label: "Expense Category", icon: Tag },
-      { key: "expenseSubCategory", label: "Expense Sub Category", icon: Tag },
-      { key: "category", label: "Expense Head", icon: Tag, primary: true },
-      { key: "vehicle", label: "Vehicle", icon: Car },
-      { key: "amount", label: "Amount", icon: IndianRupee, money: true },
-      { key: "paidBy", label: "From Date", icon: CalendarDays, date: true },
-      { key: "spentBy", label: "To Date", icon: CalendarDays, date: true },
-      { key: "note", label: "Narration", icon: FileText },
-      { key: "remarks", label: "Remarks", icon: FileText },
-      { key: "receipt", label: "Receipt", icon: Receipt, files: true },
-    ]}
-    fields={[
-      { key: "expenseCategory", label: "Expense Category", type: "select", options: categoryNames, required: true, half: true },
-      { key: "expenseSubCategory", label: "Expense Sub Category", type: "select", options: subCategoryNames, required: true, half: true },
-      { key: "category", label: "Expense Head", type: "select", options: headNames, required: true, half: true },
-      { key: "vehicle", label: "Vehicle (optional)", type: "select", options: vehicleNos, placeholder: "No vehicle", half: true },
-      { key: "amount", label: "Amount (₹)", type: "number", required: true, half: true },
-         { key: "receipt", label: "Receipt", type: "file" ,half: true },
-      { key: "paidBy", label: "From date", type: "date", half: true },
-      { key: "spentBy", label: "To date ", type: "date", half: true },
-      { key: "note", label: "Narration", type: "textarea", placeholder: "Enter narration" },
-      { key: "remarks", label: "Remarks", type: "textarea", placeholder: "Enter remarks (optional)" },
     ]}
   />
   );

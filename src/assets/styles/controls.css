@@ -520,3 +520,61 @@
 .ss-list li.ss-credit{font-size:11px;opacity:.6;padding-top:4px;border-top:1px solid rgba(0,0,0,.06)}
 .ss-list li .spin{animation:ssspin 1s linear infinite}
 @keyframes ssspin{to{transform:rotate(360deg)}}
+
+/* ---------- Date range pill (Expenses: paid date from -> to) ---------- */
+.zrange{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d5dae6;
+  border-radius: 8px;
+  background: #fff;
+  color: #6b7a99;
+  transition: border-color .15s, box-shadow .15s;
+}
+.zrange:focus-within{
+  border-color: #1b5cff;
+  box-shadow: 0 0 0 3px rgba(27, 92, 255, .12);
+}
+.zrange .df-wrap{ width: 104px; }
+.zrange .react-datepicker__input-container input{
+  width: 100%;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #001848;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.zrange svg{ flex: none; }
+@media (max-width: 560px){
+  .zrange{ width: 100%; justify-content: space-between; }
+  .zrange .df-wrap{ flex: 1; width: auto; }
+}
+
+/* ---------- Approve / Reject (review) ---------- */
+.zacts button.rev{ background: #e8f7ee; color: #16a34a; }
+.zacts button.rev:hover{ background: #d3f0df; color: #15803d; }
+.zconfirm-ok.ok{ background: #16a34a; border-color: #16a34a; color: #fff; }
+.zreview .zconfirm-btns{ gap: 10px; margin-top: 18px; }
+.zreview .zconfirm-btns .zbtn{ display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.zreview-rows{
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  background: #f6f8fd;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+}
+.zreview-rows > div{ display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.zreview-rows dt{ color: #6b7a99; }
+.zreview-rows dd{ margin: 0; font-weight: 600; color: #001848; text-align: right; }

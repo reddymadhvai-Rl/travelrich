@@ -7,11 +7,13 @@ import {
   HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock, MoreHorizontal,
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
-import { toMobile } from "../../common/validation";
+import { toMobile, validateVehicle } from "../../common/validation";
 import { statusText } from "../../utils/helpers";
-import { useVehicleMakes } from "../../redux/stores/masterHooks";
+import { useMasterRows } from "../../redux/stores/masterHooks";
+import { toast } from "../../components/Toast";
+import { apiError } from "../../redux/api/masterApi";
 import {
-  useVehicles, addVehicle, updateVehicle, nextVehicleId, daysLeft, VEHICLE_STATUS,
+  useVehicles, useVehiclesLoaded, saveVehicle, daysLeft,
 } from "../../redux/stores/vehicleStore";
 
 /* Wire this to your auth/role check. Sections marked "Top Management only" are hidden when false. */
@@ -33,27 +35,14 @@ const SECTIONS: any[] = [
   ["fuel", "Fuel", Fuel],
 ];
 const TAB_IDS = ["basic", "ownership", "finance", "docs", "maint"];
+/* Only these tabs can be opened and are validated / saved. The others stay visible but disabled
+   until their API is ready – add an id here to switch a tab on. */
+const ENABLED_TABS = ["basic"];
 
-const VEHICLE_TYPES = ["Hitech Bus", "Bus", "Car", "SUV", "Winger", "EV", "Auto"];
 const OWNERSHIP = ["Company-owned", "Individual-owned", "Hired"];
 const YN = ["Yes", "No"];
 const AC_TYPES = ["AC", "Non-AC"];
 const HYPO_STATUS = ["Loan active", "Loan closed"];
-
-/* Make -> Model list (edit to match your fleet) */
-const MAKE_MODELS = {
-  "Toyota": ["Innova Crysta", "Innova Hycross", "Etios", "Fortuner"],
-  "Maruti Suzuki": ["Dzire", "Ertiga", "XL6", "Ciaz", "Eeco", "Swift"],
-  "Tata": ["Winger", "Starbus", "Nexon EV", "Tigor EV", "Xpres-T EV", "Safari"],
-  "Mahindra": ["Bolero", "Scorpio", "XUV700", "Marazzo", "Treo", "Cruzio"],
-  "Force": ["Traveller", "Urbania", "Trax Cruiser"],
-  "Ashok Leyland": ["Viking", "Lynx", "Oyster", "Sunshine"],
-  "Eicher": ["Skyline", "Starline"],
-  "Hyundai": ["Aura", "Verna", "Creta"],
-  "Kia": ["Carens"],
-  "Bajaj": ["RE", "Maxima"],
-  "Piaggio": ["Ape City"],
-};
 
 /* keeps an already-saved value visible even if it is not in the list */
 const withCurrent = (list, v) => (v && !list.includes(v) ? [v, ...list] : list);
@@ -181,7 +170,16 @@ function Section({ active, children }: any) {
   );
 }
 
+/* waits for the vehicle list, so Edit opens already filled in */
 export default function VehicleForm() {
+  const { id } = useParams();
+  useVehicles();
+  const loaded = useVehiclesLoaded();
+  if (id && !loaded) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
+  return <VehicleFormInner key={id || "new"} />;
+}
+
+function VehicleFormInner() {
   const { id } = useParams();
   const nav = useNavigate();
   const vehicles = useVehicles();
@@ -192,15 +190,17 @@ export default function VehicleForm() {
     /* older records saved all three in one field – show that value under Cities */
     if (f.tempPermitPlaces && !f.tempPermitCities) f.tempPermitCities = f.tempPermitPlaces;
     delete f.tempPermitPlaces;
-    if (!VEHICLE_STATUS.includes(f.status)) f.status = f.status === "Retired" || f.status === "Blocked" ? "Inactive" : "Active";
+    f.status = f.status === "Inactive" ? "Inactive" : "Active"; // the API only has active / inactive
     return f;
   });
   const [errors, setErrors] = useState<any>({});
-  const apiMakes = useVehicleMakes(); /* Master Data > Vehicle Make (API) */
+  /* Master Data: Vehicle Make, Vehicle Model (under the make) and Vehicle Type = Vehicle Category */
+  const makeRows = useMasterRows("vehicleMake");
+  const modelRows = useMasterRows("vehicleModels");
+  const typeRows = useMasterRows("vehicleCategory");
+  const [saving, setSaving] = useState<any>(false);
   const [tab, setTab] = useState<any>("basic");
   const [filtersOpen, setFiltersOpen] = useState<any>(false);
-  const newId = useMemo(() => nextVehicleId(), []); // eslint-disable-line
-  const vehicleId = existing?.id || newId;
 
   /* expired / expiring-soon documents, computed from this form's own expiry fields.
      Must stay above the early return (Rules of Hooks). */
@@ -235,9 +235,10 @@ export default function VehicleForm() {
   const isCompany = form.ownership === "Company-owned";
   const loanClosed = form.hypothecationStatus === "Loan closed";
   /* makes come from the Vehicle Make master; the built-in list is only a fallback while it is empty */
-  const makeOptions = withCurrent(apiMakes.length ? apiMakes : Object.keys(MAKE_MODELS), form.make);
-  const modelKey = Object.keys(MAKE_MODELS).find((k) => k.toLowerCase() === String(form.make || "").trim().toLowerCase());
-  const modelOptions = withCurrent(MAKE_MODELS[modelKey] || [], form.model);
+  const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  const makeOptions = withCurrent(makeRows.map((r) => r.title), form.make);
+  const modelOptions = withCurrent(modelRows.filter((r) => same(r.vehicleMake, form.make)).map((r) => r.name), form.model);
+  const typeOptions = withCurrent(typeRows.map((r) => r.name), form.type);
 
   const onFile = (k) => (e) => {
     const f = e.target.files?.[0];
@@ -266,20 +267,21 @@ export default function VehicleForm() {
 
   const validate = () => {
     const e: any = {};
-    shown.forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
+    shown.filter(([k]) => ENABLED_TABS.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
     if (form.ownerContact && !/^\d{10}$/.test(form.ownerContact.replace(/\D/g, "").slice(-10)))
       e.ownerContact = "Enter a valid 10-digit contact number";
     if (form.insuranceStart && form.insuranceExpiry && form.insuranceExpiry < form.insuranceStart) e.insuranceExpiry = "Expiry is before start date";
-    if (form.regDate && form.mfgMonth && form.regDate.slice(0, 7) < form.mfgMonth) e.regDate = "Registration is before manufacture date";
     if (form.emiTenure !== "" && form.balanceMonths !== "" && Number(form.balanceMonths) > Number(form.emiTenure)) e.balanceMonths = "Cannot exceed EMI tenure";
     if (form.emiDeductionDate !== "" && (Number(form.emiDeductionDate) < 1 || Number(form.emiDeductionDate) > 31)) e.emiDeductionDate = "Enter a day between 1 and 31";
-    if (vehicles.some((v) => v.id !== existing?.id && v.regNo?.replace(/\s/g, "").toLowerCase() === form.regNo.replace(/\s/g, "").toLowerCase()))
-      e.regNo = "This vehicle number already exists";
     NUM.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "Must be 0 or more"; });
+    /* Basic Vehicle Information: one set of rules (common/validation.ts) */
+    Object.entries(validateVehicle(form, vehicles.filter((v) => v.id !== existing?.id))).forEach(([k, m]) => {
+      if (m) e[k] = m; else delete e[k];
+    });
     return e;
   };
 
-  const submit = (ev) => {
+  const submit = async (ev) => {
     ev.preventDefault();
     const e = validate();
     setErrors(e);
@@ -290,14 +292,35 @@ export default function VehicleForm() {
       setTimeout(() => document.querySelector(".vf-err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
       return;
     }
-    const data = { ...form, regNo: form.regNo.trim().toUpperCase() };
-    /* IDs only apply when the device is installed */
-    if (form.gps !== "Yes") data.gpsDeviceNo = "";
-    if (form.cctv !== "Yes") data.cctvDeviceNo = "";
-    if (form.rfid !== "Yes") data.rfidNo = "";
-    NUM.forEach((k) => { data[k] = data[k] === "" ? 0 : Number(data[k]); });
-    existing ? updateVehicle(existing.id, data) : addVehicle({ id: vehicleId, ...data });
-    nav("/vehicles", { state: { toast: existing ? "Vehicle updated successfully" : "Vehicle added successfully" } });
+    /* the form holds NAMES, the API wants the master ids */
+    const make = makeRows.find((r) => same(r.title, form.make));
+    const model = modelRows.find((r) => same(r.name, form.model) && same(r.vehicleMake, form.make));
+    const type = typeRows.find((r) => same(r.name, form.type));
+    const idErr: any = {};
+    if (make?.id === undefined) idErr.make = "Selected vehicle make was not found in Master Data";
+    if (model?.id === undefined) idErr.model = "Selected vehicle model was not found under this make";
+    if (type?.id === undefined) idErr.type = "Selected vehicle type was not found in Vehicle Category";
+    if (Object.keys(idErr).length) { setErrors(idErr); return; }
+    const body = {
+      vehicleNumber: form.regNo.trim().toUpperCase(),
+      vehicleMakeId: Number(make.id),
+      vehicleModelId: Number(model.id),
+      vehicleTypeId: Number(type.id),
+      seatingCapacity: form.seats.replace(/\s+/g, ""), // "5 + 1" -> "5+1"
+      manufactureMonthYear: form.mfgMonth,
+      registrationDate: form.regDate,
+      chassisNumber: form.chassisNo.replace(/\s/g, "").toUpperCase(),
+      engineNumber: form.engineNo.replace(/\s/g, "").toUpperCase(),
+      status: form.status !== "Inactive",
+    };
+    setSaving(true);
+    try {
+      const res: any = await saveVehicle(body, existing?.id);
+      nav("/vehicles", { state: { toast: res?.message || (existing ? "Vehicle updated successfully" : "Vehicle added successfully") } });
+    } catch (err) {
+      toast.error(apiError(err, "Could not save the vehicle")); // stay on the form so nothing is lost
+      setSaving(false);
+    }
   };
 
   /* field helper
@@ -474,12 +497,16 @@ export default function VehicleForm() {
           background: transparent; color: #334155; font: inherit; font-size: 14px; text-align: left; cursor: pointer;
         }
         .vf .vf-filt-menu button:hover { background: #f1f5f9; }
+        .vf .vf-tabbar .ztabs button:disabled, .vf .vf-filt-btn:disabled, .vf .vf-filt-menu button:disabled {
+          opacity: .4; cursor: not-allowed; color: #64748b; background: none; border-bottom-color: transparent;
+        }
+        .vf .vf-tabbar .ztabs button:disabled:hover, .vf .vf-filt-btn:disabled:hover { color: #64748b; background: none; }
         .vf .vf-filt-menu button.on { background: #eff6ff; color: #2563eb; font-weight: 600; }
       `}</style>
       <div className="vf-top">
         <div>
           <h2>{existing ? "Edit Vehicle" : "Add New Vehicle"}</h2>
-          <p>Vehicle ID: <b>{vehicleId}</b> (auto-generated)</p>
+          {existing && <p>Vehicle ID: <b>{existing.id}</b></p>}
           <p><span className="zreq">*</span> Fields marked with * are mandatory.</p>
         </div>
         <button type="button" className="zbtn vf-manage" onClick={() => nav("/vehicles")}><List size={15} /> Manage Vehicles</button>
@@ -488,7 +515,9 @@ export default function VehicleForm() {
       <div className="vf-tabbar">
         <div className="ztabs">
           {tabSections.map(([id, title, Icon]) => (
-            <button type="button" key={id} className={tab === id ? "on" : ""} onClick={() => { setTab(id); setFiltersOpen(false); }}>
+            <button type="button" key={id} className={tab === id ? "on" : ""} disabled={!ENABLED_TABS.includes(id)}
+              title={ENABLED_TABS.includes(id) ? undefined : "Not available yet"}
+              onClick={() => { setTab(id); setFiltersOpen(false); }}>
               <Icon size={16} />{title}
             </button>
           ))}
@@ -496,7 +525,7 @@ export default function VehicleForm() {
         {filterSections.length > 0 && (
           <div className="vf-filt">
             <button type="button" className={`vf-filt-btn ${filterSections.some(([id]) => id === tab) ? "on" : ""}`}
-              onClick={() => setFiltersOpen((o) => !o)} aria-haspopup="menu" aria-expanded={filtersOpen}>
+              onClick={() => setFiltersOpen((o) => !o)} disabled={!filterSections.some(([id]) => ENABLED_TABS.includes(id))} title={filterSections.some(([id]) => ENABLED_TABS.includes(id)) ? undefined : "Not available yet"} aria-haspopup="menu" aria-expanded={filtersOpen}>
               <MoreHorizontal size={18} />
               {filterSections.find(([id]) => id === tab)?.[1] || "More"}
             </button>
@@ -505,7 +534,7 @@ export default function VehicleForm() {
                 <div className="vf-filt-back" onClick={() => setFiltersOpen(false)} />
                 <div className="vf-filt-menu" role="menu">
                   {filterSections.map(([id, title, Icon]) => (
-                    <button type="button" role="menuitem" key={id} className={tab === id ? "on" : ""}
+                    <button type="button" role="menuitem" key={id} className={tab === id ? "on" : ""} disabled={!ENABLED_TABS.includes(id)}
                       onClick={() => { setTab(id); setFiltersOpen(false); }}>
                       <Icon size={15} />{title}
                     </button>
@@ -527,13 +556,13 @@ export default function VehicleForm() {
             options: modelOptions,
             hint: form.make ? undefined : "Select Make first",
           })}
-          {F("type", "Vehicle Type", { required: true, options: VEHICLE_TYPES })}
-          {F("seats", "Seating Capacity (P+D)", { required: true, placeholder: "e.g. 7+1 (passengers + driver)" })}
+          {F("type", "Vehicle Type", { required: true, options: typeOptions })}
+          {F("seats", "Seating Capacity (P+D)", { required: true, placeholder: "e.g. 7+1, 7+2 or 4" })}
           {F("mfgMonth", "Month & Year of Manufacture", { type: "month", hint: ageText(form.mfgMonth) })}
           {F("regDate", "Date of Registration", { type: "date" })}
           {F("chassisNo", "Chassis Number")}
           {F("engineNo", "Engine Number")}
-          {/* {F("status", "Vehicle Status", { options: VEHICLE_STATUS })} */}
+          {F("status", "Vehicle Status", { options: ["Active", "Inactive"] })}
         </Section>
 
         {/* 10–13 */}
@@ -548,7 +577,7 @@ export default function VehicleForm() {
         {/* 14–22 */}
         {IS_TOP_MANAGEMENT && (
           <Section active={tab === "finance"}>
-          {mark("finance")}
+            {mark("finance")}
             {F("financier", "Financier / Bank Name")}
             {F("loanAccountNo", "Loan Account Number")}
             {F("loanAmount", "Total Loan Amount (₹)", { type: "number", step: "0.01" })}
@@ -725,7 +754,7 @@ export default function VehicleForm() {
         </Section>
 
         <div className="vf-actions">
-          <button className="zbtn" type="submit">{existing ? "Update Vehicle" : "Save Vehicle"}</button>
+          <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : existing ? "Update Vehicle" : "Save Vehicle"}</button>
           <button className="zbtn ghost" type="button" onClick={() => nav("/vehicles")}>Cancel</button>
         </div>
       </form>

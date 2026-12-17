@@ -1,11 +1,14 @@
 import { combineReducers, createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import {
   apiError, fuelTypesApi, vehicleCategoryApi, vehicleMakeApi, expenseHeadsApi, expenseSubCategoriesApi,
-  expenseCategoriesApi, leaveTypesApi, supportTitlesApi,
+  expenseCategoriesApi, vehicleModelsApi, leaveTypesApi, supportTitlesApi,
   maritalStatusesApi, bloodGroupsApi, companyTypesApi,
   licenseTypesApi, salaryTypesApi,
 } from "../api/masterApi";
 import { siteLocationApi } from "../api/siteLocationApi";
+import { leavesApi } from "../api/leavesApi";
+import { expensesApi } from "../api/expensesApi";
+import { usersApi } from "../api/usersApi";
 
 /* Master Data – ONE slice factory for every master (state.master.<name>).
    Rows are loaded from the API; create / update / delete reload the list once the server has answered.
@@ -78,6 +81,7 @@ const leaveTypes = createMaster("leaveTypes", leaveTypesApi, "leave types");
 const supportTitles = createMaster("supportTitles", supportTitlesApi, "support titles");
 const maritalStatuses = createMaster("maritalStatuses", maritalStatusesApi, "marital statuses");
 const bloodGroups = createMaster("bloodGroups", bloodGroupsApi, "blood groups");
+const leaves = createMaster("leaves", leavesApi, "leaves");
 const companyTypes = createMaster("companyTypes", companyTypesApi, "company types");
 const licenseTypes = createMaster("licenseTypes", licenseTypesApi, "license types");
 const salaryTypes = createMaster("salaryTypes", salaryTypesApi, "salary types");
@@ -89,6 +93,22 @@ const ensureLoaded = async (t: any, lookups: Record<string, any>) => {
   await Promise.all(Object.entries(lookups).map(([name, m]) => !t.getState().master[name].loaded && t.dispatch(m.actions.fetchAll(undefined))));
   return t.getState().master;
 };
+
+/* Vehicle Model: the form holds the Make NAME, the API wants vehicleMakeId */
+const needMakes = { vehicleMake };
+const vehicleModels = createMaster("vehicleModels", vehicleModelsApi, "vehicle models", {
+  complete: async (rows: any[], t: any) => {
+    if (rows.every((r) => r.vehicleMake)) return rows;
+    const m = await ensureLoaded(t, needMakes);
+    return rows.map((r) => ({ ...r, vehicleMake: r.vehicleMake || nameById(m.vehicleMake.items, r.vehicleMakeId, "title") }));
+  },
+  prepare: async (form: any, t: any) => {
+    const m = await ensureLoaded(t, needMakes);
+    const make = m.vehicleMake.items.find((x: any) => sameName(x.title, form.vehicleMake));
+    if (make?.id === undefined) throw new Error("Selected vehicle make was not found");
+    return { ...form, vehicleMakeId: make.id };
+  },
+});
 
 const needCategories = { expenseCategories };
 const expenseSubCategories = createMaster("expenseSubCategories", expenseSubCategoriesApi, "expense sub categories", {
@@ -128,9 +148,35 @@ const expenseHeads = createMaster("expenseHeads", expenseHeadsApi, "expense head
   },
 });
 
+/* Expenses: the form holds NAMES (category / sub category / head), the API wants ids */
+const users = createMaster("users", usersApi, "users");
+const needExpense = { expenseCategories, expenseSubCategories, expenseHeads, users };
+const expenses = createMaster("expenses", expensesApi, "expenses", {
+  prepare: async (form: any, t: any) => {
+    const m = await ensureLoaded(t, needExpense);
+    const cat = m.expenseCategories.items.find((c: any) => sameName(c.expenseCategory, form.expenseCategory));
+    if (cat?.id === undefined) throw new Error("Selected expense category was not found");
+    const sub = m.expenseSubCategories.items.find(
+      (s: any) => sameName(s.expenseSubCategory, form.expenseSubCategory) && (String(s.expenseCategoryId) === String(cat.id) || sameName(s.expenseCategory, form.expenseCategory))
+    );
+    if (sub?.id === undefined) throw new Error("Selected expense sub category was not found under this category");
+    const head = m.expenseHeads.items.find(
+      (h: any) => sameName(h.title, form.expenseHead) && (String(h.expenseSubCategoryId) === String(sub.id) || sameName(h.expenseSubCategory, form.expenseSubCategory))
+    );
+    if (head?.id === undefined) throw new Error("Selected expense head was not found under this sub category");
+    let spendBy = "";
+    if (form.spendBy) {
+      const u = m.users.items.find((x: any) => sameName(x.name, form.spendBy));
+      if (u?.id === undefined) throw new Error("Selected employee was not found");
+      spendBy = u.id;
+    }
+    return { ...form, expenseCategoryId: cat.id, expenseSubCategoryId: sub.id, expenseHeadId: head.id, spendBy };
+  },
+});
+
 const masters = {
-  fuelTypes, vehicleCategory, vehicleMake, expenseHeads, expenseSubCategories,
-  expenseCategories, leaveTypes, supportTitles, siteLocation, maritalStatuses, bloodGroups, companyTypes, licenseTypes, salaryTypes,
+  fuelTypes, vehicleCategory, vehicleMake, vehicleModels, expenseHeads, expenseSubCategories,
+  expenseCategories, leaveTypes, supportTitles, siteLocation, maritalStatuses, bloodGroups, companyTypes, licenseTypes, salaryTypes, leaves, expenses, users,
 };
 export type MasterName = keyof typeof masters;
 

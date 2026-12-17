@@ -1,0 +1,43 @@
+import { useEffect } from "react";
+import { useAppDispatch, useAppSelector } from "../hooks";
+import { fetchEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice";
+import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "./masterHooks";
+import { ageOf } from "../../utils/driverShared";
+
+const MASTERS = ["siteLocation", "licenseTypes", "bloodGroups", "maritalStatuses"];
+
+/* One employee for the Edit and View pages: { raw, values, error }.
+   `values` stays null until the record and the master lists (ids -> names) have arrived. */
+export function useEmployee(id: string | null) {
+  const dispatch = useAppDispatch();
+  const { selected, selectedId, selectedError } = useAppSelector((st) => st.employee);
+  useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); // loads the lists
+  const masters = useAppSelector((st: any) => st.master);
+
+  useEffect(() => {
+    if (id === null) return;
+    dispatch(fetchEmployeeById(id));
+    return () => { dispatch(clearSelectedEmployee()); };
+  }, [id, dispatch]);
+
+  const current = id !== null && selectedId === id;
+  const record = current ? selected : null;
+  const error = current ? selectedError : "";
+
+  const ready = MASTERS.every((m) => masters[m].loaded || masters[m].error);
+  if (!record || !ready) return { raw: record?.raw, values: null, error };
+
+  const r = record.raw;
+  const nameOf = (master: string, key: string, rowId: any) => masters[master].items.find((x: any) => String(x.id) === String(rowId))?.[key] || "";
+  const textOf = (v: any, key: string) => (typeof v === "string" ? v : v?.[key] || "");
+  const values = {
+    ...record.form,
+    age: ageOf(record.form.dateOfBirth),
+    currentDesignation: r.designationName || textOf(r.designation, "name"),
+    bloodGroup: textOf(r.bloodGroup, "bloodGroup") || nameOf("bloodGroups", "bloodGroup", r.bloodGroupId),
+    maritalStatus: textOf(r.maritalStatus, "maritalStatus") || nameOf("maritalStatuses", "maritalStatus", r.maritalStatusId),
+    drivingLicenceType: textOf(r.licenceType, "name") || nameOf("licenseTypes", "name", r.licenceTypeId),
+    workLocation: r.siteLocationName || nameOf("siteLocation", "siteLocationName", r.siteLocationId),
+  };
+  return { raw: r, values, error };
+}

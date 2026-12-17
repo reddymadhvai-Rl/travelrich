@@ -31,6 +31,7 @@ export const useLicenseTypes = () => orDefault(useMasterNames("licenseTypes"), D
 export const useFuelTypes = () => useMasterNames("fuelTypes");
 export const useCategories = () => useMasterNames("vehicleCategory");
 export const useVehicleMakes = () => useMasterNames("vehicleMake", "title");
+export const useVehicleModels = () => useMasterNames("vehicleModels");
 export const useExpenseSubCategories = () => useMasterNames("expenseSubCategories", "expenseSubCategory");
 export const useExpenseCategories = () => useMasterNames("expenseCategories", "expenseCategory");
 export const useExpenseHeads = () => useMasterNames("expenseHeads", "title");

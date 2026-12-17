@@ -84,4 +84,12 @@ export const expenseSubCategoriesApi = createMasterApi("expenseSubCategories", [
     expenseSubCategory: String(f.expenseSubCategory ?? "").trim(),
   }),
 });
+/* Vehicle Model: the form shows the Make NAME, the API wants vehicleMakeId (resolved in the slice) and sends { vehicleMakeId, name, status }. */
+export const vehicleModelsApi = createMasterApi("vehicleModels", [], {
+  toUi: (r) => ({ ...r, vehicleMake: r.vehicleMakeTitle || nameOf(r.vehicleMake, "title") || "" }),
+  toApi: (f) => ({
+    vehicleMakeId: Number(f.vehicleMakeId),
+    name: String(f.name ?? "").trim(),
+  }),
+});
 export const expenseCategoriesApi = createMasterApi("expenseCategories", ["expenseCategory"]);

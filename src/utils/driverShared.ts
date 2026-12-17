@@ -1,4 +1,4 @@
-import { vPerson, vMobileReq, vAadhaar, vPan, vText, vNumber, vOptEmail, vOneOf, vDob, vNotFuture, vIfsc, vMicr, vAccountNo } from "../common/validation";
+import { toDuration, vPerson, vMobileReq, vAadhaar, vPan, vText, vNumber, vOptEmail, vOneOf, vDob, vNotFuture, vIfsc, vMicr, vAccountNo } from "../common/validation";
 
 /* Dinesh Travels – Driver Profile Details & Documents form. One place for the field list, validation and row shape,
    used by the Drivers list (pages/Drivers.jsx), the Add / Edit page (DriverForm.jsx) and the Details page. */
@@ -51,10 +51,14 @@ export const toBody = (d) => {
   o.mobileNumber = digits(d.mobileNumber); o.alternateNumber = digits(d.alternateNumber); o.emergencyContactNumber = digits(d.emergencyContactNumber);
   o.aadhaarNumber = String(d.aadhaarNumber ?? "").replace(/\s/g, ""); o.emergencyAadhaarNumber = String(d.emergencyAadhaarNumber ?? "").replace(/\s/g, "");
   o.panNumber = String(d.panNumber ?? "").toUpperCase(); o.ifscCode = String(d.ifscCode ?? "").toUpperCase();
+  if (toDuration(d.periodOfService)) o.periodOfService = toDuration(d.periodOfService); // "2.5 yrs" -> "2 years 6 months"
+  if (toDuration(d.totalExperience)) o.totalExperience = toDuration(d.totalExperience);
   o.accountNumber = String(d.accountNumber ?? "").replace(/\s/g, ""); o.micrCode = String(d.micrCode ?? "").replace(/\s/g, "");
   return o;
 };
 
+/* experience may be typed as 2, 2 yrs, 2 years, 2.5 years, 2/6 years or 2 years 3 months */
+const vDuration = (v, label) => (!String(v ?? "").trim() || toDuration(v) ? "" : `${label}: enter like 2 years, 2.5 years, 2/6 years or 2 years 3 months`);
 const opt = (v, label, max = 100, min = 2) => vText(v, label, { min, max, required: false });
 const letters = (v, label) => vText(v, label, { min: 2, max: 40, required: false, re: /^[A-Za-z ]+$/, reMsg: `${label} can contain only letters and spaces` });
 
@@ -91,9 +95,9 @@ export const validateDriver = (f, others = []) => {
     status: vOneOf(f.status, ["Active", "Inactive"]),
     previousCompany: opt(f.previousCompany, "Previous organisation name"),
     designation: opt(f.designation, "Designation", 60),
-    periodOfService: opt(f.periodOfService, "Period of service", 60, 1),
+    periodOfService: vDuration(f.periodOfService, "Period of service"),
     reasonForLeaving: opt(f.reasonForLeaving, "Reason for leaving", 250),
-    totalExperience: opt(f.totalExperience, "Total work experience", 60, 1),
+    totalExperience: vDuration(f.totalExperience, "Total work experience"),
     emergencyName: vPerson(f.emergencyName, "Emergency contact name", false),
     emergencyRelationship: letters(f.emergencyRelationship, "Relationship"),
     emergencyContactNumber: vMobileReq(f.emergencyContactNumber, "Emergency contact number", false),

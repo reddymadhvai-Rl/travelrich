@@ -7,7 +7,8 @@ import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
 import AssignVehicleModal from "../components/Modal/AssignVehicleModal";
-import { useVehicles, deleteVehicle, updateVehicle, docState, showDate } from "../../redux/stores/vehicleStore";
+import { useVehicles, removeVehicle, docState } from "../../redux/stores/vehicleStore";
+import { apiError } from "../../redux/api/masterApi";
 
 /* ---- sample data ---- */
 const tracking = [
@@ -67,7 +68,10 @@ export default function VehiclesList() {
   const remove = (v) => setConfirm({
     tone: "danger", title: "Delete vehicle?", message: `${v.regNo} will be permanently removed. This action cannot be undone.`,
     confirmLabel: "Yes, delete",
-    run: () => { deleteVehicle(v.id); flash("Vehicle deleted"); },
+    run: async () => {
+      try { const r: any = await removeVehicle(v.id); flash(r?.message || "Vehicle deleted"); }
+      catch (e) { toast.error(apiError(e, "Could not delete the vehicle")); }
+    },
   });
 
   return (
@@ -101,7 +105,7 @@ export default function VehiclesList() {
               <tr>
                 <th>ID</th>
                 <th>Vehicle Number</th><th>Vehicle Make </th><th>Vehicle Model</th>
-                <th>Vehicle Type</th><th>Seating Capacity (P+D)</th>
+                <th>Vehicle Type</th><th>Seating Capacity (P+D)</th><th>Status</th>
                 <th className="actcol">Actions</th>
               </tr>
             </thead>
@@ -115,6 +119,9 @@ export default function VehiclesList() {
                     <td>{v.model || <span className="zmuted">N/A</span>}</td>
                     <td>{v.type || <span className="zmuted">N/A</span>}</td>
                     <td>{v.seats || <span className="zmuted">N/A</span>}</td>
+                    <td className="zst">{v.status === "Inactive"
+                      ? <span className="zpill st-gray">In-active</span>
+                      : <span className="zpill st-teal">Active</span>}</td>
                     <td className="actcol">
                       <span className="zacts">
                         <button onClick={() => { const t = tracking.find((x) => x.vehicle.replace(/\s+/g, "") === String(v.regNo).replace(/\s+/g, "")); nav(t ? `/tracking/${t.id}` : "/tracking"); }} title="Location" aria-label="Location"><MapPin size={16} /></button>
@@ -126,7 +133,7 @@ export default function VehiclesList() {
                   </tr>
                 );
               })}
-              {!list.length && <tr><td className="zempty" colSpan={6}>No vehicles found</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={7}>No vehicles found</td></tr>}
             </tbody>
           </table>
         </div>

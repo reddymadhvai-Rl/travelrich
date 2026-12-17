@@ -1,17 +1,13 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, vehicleMakeApi } from "../../api/masterApi";
 
-/* Vehicle Make – Master Data slice (state.master.vehicleMake).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="vehicleMake" />. */
+/* Vehicle makes slice (state.vehicleMake). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface VehicleMake {
     id: number | string;
     title: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface VehicleMakeState {
@@ -20,7 +16,7 @@ interface VehicleMakeState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -38,7 +34,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllVehicleMakes = createAsyncThunk<VehicleMake[], void, ThunkConfig>(
-    "master/vehicleMake/fetchAll",
+    "vehicleMake/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await vehicleMakeApi.list();
@@ -48,22 +44,11 @@ export const getAllVehicleMakes = createAsyncThunk<VehicleMake[], void, ThunkCon
     }
 );
 
-export const getVehicleMakeById = createAsyncThunk<VehicleMake, number | string, ThunkConfig>(
-    "master/vehicleMake/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await vehicleMakeApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createVehicleMake = createAsyncThunk<any, Partial<VehicleMake>, ThunkConfig>(
-    "master/vehicleMake/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "vehicleMake/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await vehicleMakeApi.create(formData);
+            const res = await vehicleMakeApi.create(form);
             await dispatch(getAllVehicleMakes());
             return res;
         } catch (error: any) {
@@ -72,9 +57,8 @@ export const createVehicleMake = createAsyncThunk<any, Partial<VehicleMake>, Thu
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateVehicleMake = createAsyncThunk<any, { id: number | string; form: Partial<VehicleMake>; row?: boolean }, ThunkConfig>(
-    "master/vehicleMake/update",
+export const updateVehicleMake = createAsyncThunk<any, { id: number | string; form: Partial<VehicleMake> }, ThunkConfig>(
+    "vehicleMake/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await vehicleMakeApi.update(id, form);
@@ -87,7 +71,7 @@ export const updateVehicleMake = createAsyncThunk<any, { id: number | string; fo
 );
 
 export const deleteVehicleMake = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/vehicleMake/delete",
+    "vehicleMake/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await vehicleMakeApi.remove(id);
@@ -101,7 +85,7 @@ export const deleteVehicleMake = createAsyncThunk<any, number | string, ThunkCon
 
 // SLICE
 const VehicleMakeSlice = createSlice({
-    name: "master_vehicleMake",
+    name: "vehicleMake",
     initialState,
     reducers: {
         clearSelectedVehicleMake(state) {
@@ -129,14 +113,6 @@ const VehicleMakeSlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load vehicle makes";
             })
 
-            // GET BY ID
-            .addCase(getVehicleMakeById.fulfilled, (state, action: PayloadAction<VehicleMake>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getVehicleMakeById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createVehicleMake.pending, (state) => {
                 state.saving = true;
@@ -149,17 +125,14 @@ const VehicleMakeSlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateVehicleMake.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateVehicleMake.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateVehicleMake.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateVehicleMake.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

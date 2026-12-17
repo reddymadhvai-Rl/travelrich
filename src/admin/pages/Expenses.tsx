@@ -5,10 +5,9 @@ import DateField from "../../components/DateField";
 import ReviewDialog from "../../components/ReviewDialog";
 import { toast } from "../../components/Toast";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
-import { masterActions } from "../../redux/slices/masterSlice";
 import { useMasterRows } from "../../redux/stores/masterHooks";
-import { expensesApi, expenseRange, EXPENSE_STATUS } from "../../redux/api/expensesApi";
-import { apiError } from "../../redux/api/masterApi";
+import { expenseRange, EXPENSE_STATUS } from "../../redux/api/expensesApi";
+import { getAllExpenses, getExpenseById, approveExpense, rejectExpense } from "../../redux/slices/expenseSlice";
 import { vAmount, vMaxLen, vFile } from "../../common/validation";
 
 /* Expenses (API: /expenses/expenses_list, create, update/:id, delete/:id, getById/:id, updateStatus/:id)
@@ -23,12 +22,12 @@ export default function ExpensesPage() {
   const subCategories = useMasterRows("expenseSubCategories"); /* Expenses > Expense Sub Category */
   const heads = useMasterRows("expenseHeads");                 /* Expenses > Expense Head */
   const users = useMasterRows("users");                        /* API: /auth/getUsers (admin, supervisor, driver) */
-  const usersError = useAppSelector((st: any) => st.master.users.error);
+  const usersError = useAppSelector((st: any) => st.users.error);
   useEffect(() => { if (usersError) toast.error(`Could not load users for "Spent By": ${usersError}`); }, [usersError]);
   const [reviewCfg, setReviewCfg] = useState<any>(null);
   const [from, setFrom] = useState<any>(expenseRange.from);
   const [to, setTo] = useState<any>(expenseRange.to);
-  const reload = () => dispatch((masterActions as any).expenses.fetchAll());
+  const reload = () => dispatch(getAllExpenses(undefined));
 
   /* date range of the list */
   const changeRange = (nf, nt) => {
@@ -66,12 +65,12 @@ export default function ExpensesPage() {
       { label: "Amount", value: `₹${Number(r.paidAmount).toLocaleString("en-IN")}` },
     ],
     onApprove: async () => {
-      try { const res = await expensesApi.approve(r.id); toast.success(res?.message || "Expense approved successfully"); reload(); }
-      catch (e) { toast.error(apiError(e, "Could not approve the expense")); throw e; }
+      try { const res = await dispatch(approveExpense(r.id)).unwrap(); toast.success(res?.message || "Expense approved successfully"); }
+      catch (m) { toast.error(m as string); throw m; }
     },
     onReject: async (text) => {
-      try { const res = await expensesApi.reject(r.id, text); toast.success(res?.message || "Expense rejected successfully"); reload(); }
-      catch (e) { toast.error(apiError(e, "Could not reject the expense")); throw e; }
+      try { const res = await dispatch(rejectExpense({ id: r.id, remarks: text })).unwrap(); toast.success(res?.message || "Expense rejected successfully"); }
+      catch (m) { toast.error(m as string); throw m; }
     },
   });
 
@@ -89,7 +88,7 @@ export default function ExpensesPage() {
     <>
       <DataPage
         title="Expenses" singular="Expense" idPrefix="EX" master="expenses" noDuplicate validate={validate} barFilters={range} onRefresh={resetRange}
-        loadRow={(r) => expensesApi.getById(r.id)} onlyFilters={[]} /* no dropdown filters: the date range is used instead */
+        loadRow={(r) => dispatch(getExpenseById(r.id)).unwrap().catch((message) => { throw { response: { data: { message } } }; })} onlyFilters={[]} /* no dropdown filters: the date range is used instead */
         statusFilter={EXPENSE_STATUS}
         subtitle="Expenses submitted by employees – approve or reject pending expenses"
         listKeys={["id", "paidDate", "employee", "expenseCategory", "expenseSubCategory", "expenseHead", "paidAmount", "status"]}

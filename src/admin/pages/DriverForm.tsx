@@ -1,3 +1,4 @@
+import { nameTypingError } from "../../common/validation";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package } from "lucide-react";
@@ -26,7 +27,7 @@ export default function DriverForm() {
   const licenseTypes = useLicenseTypes();
   const sections = useMemo(() => [
     { icon: UserRound, title: "1. Personal Details", fields: [
-      { key: "name", label: "Driver Full Name ", required: true, placeholder: "Enter surname and name" },
+      { key: "name", label: "Driver Full Name ", required: true, placeholder: "Enter surname and name", liveError: (v) => nameTypingError(v, "Driver Full Name") },
       { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
       { key: "age", label: "Age", compute: (f) => ageOf(f.dateOfBirth) },
       { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },

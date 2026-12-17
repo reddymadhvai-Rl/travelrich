@@ -1,17 +1,13 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, expenseCategoriesApi } from "../../api/masterApi";
 
-/* Expense Category – Master Data slice (state.master.expenseCategories).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="expenseCategories" />. */
+/* Expense categories slice (state.expenseCategories). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface ExpenseCategory {
     id: number | string;
     expenseCategory: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface ExpenseCategoryState {
@@ -20,7 +16,7 @@ interface ExpenseCategoryState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -38,7 +34,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllExpenseCategories = createAsyncThunk<ExpenseCategory[], void, ThunkConfig>(
-    "master/expenseCategories/fetchAll",
+    "expenseCategories/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await expenseCategoriesApi.list();
@@ -48,22 +44,11 @@ export const getAllExpenseCategories = createAsyncThunk<ExpenseCategory[], void,
     }
 );
 
-export const getExpenseCategoryById = createAsyncThunk<ExpenseCategory, number | string, ThunkConfig>(
-    "master/expenseCategories/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await expenseCategoriesApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createExpenseCategory = createAsyncThunk<any, Partial<ExpenseCategory>, ThunkConfig>(
-    "master/expenseCategories/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "expenseCategories/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await expenseCategoriesApi.create(formData);
+            const res = await expenseCategoriesApi.create(form);
             await dispatch(getAllExpenseCategories());
             return res;
         } catch (error: any) {
@@ -72,9 +57,8 @@ export const createExpenseCategory = createAsyncThunk<any, Partial<ExpenseCatego
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateExpenseCategory = createAsyncThunk<any, { id: number | string; form: Partial<ExpenseCategory>; row?: boolean }, ThunkConfig>(
-    "master/expenseCategories/update",
+export const updateExpenseCategory = createAsyncThunk<any, { id: number | string; form: Partial<ExpenseCategory> }, ThunkConfig>(
+    "expenseCategories/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await expenseCategoriesApi.update(id, form);
@@ -87,7 +71,7 @@ export const updateExpenseCategory = createAsyncThunk<any, { id: number | string
 );
 
 export const deleteExpenseCategory = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/expenseCategories/delete",
+    "expenseCategories/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await expenseCategoriesApi.remove(id);
@@ -101,7 +85,7 @@ export const deleteExpenseCategory = createAsyncThunk<any, number | string, Thun
 
 // SLICE
 const ExpenseCategorySlice = createSlice({
-    name: "master_expenseCategories",
+    name: "expenseCategories",
     initialState,
     reducers: {
         clearSelectedExpenseCategory(state) {
@@ -129,14 +113,6 @@ const ExpenseCategorySlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load expense categories";
             })
 
-            // GET BY ID
-            .addCase(getExpenseCategoryById.fulfilled, (state, action: PayloadAction<ExpenseCategory>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getExpenseCategoryById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createExpenseCategory.pending, (state) => {
                 state.saving = true;
@@ -149,17 +125,14 @@ const ExpenseCategorySlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateExpenseCategory.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateExpenseCategory.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateExpenseCategory.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateExpenseCategory.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

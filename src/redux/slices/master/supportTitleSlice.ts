@@ -1,17 +1,13 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, supportTitlesApi } from "../../api/masterApi";
 
-/* Support Title – Master Data slice (state.master.supportTitles).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="supportTitles" />. */
+/* Support titles slice (state.supportTitles). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface SupportTitle {
     id: number | string;
     title: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface SupportTitleState {
@@ -20,7 +16,7 @@ interface SupportTitleState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -38,7 +34,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllSupportTitles = createAsyncThunk<SupportTitle[], void, ThunkConfig>(
-    "master/supportTitles/fetchAll",
+    "supportTitles/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await supportTitlesApi.list();
@@ -48,22 +44,11 @@ export const getAllSupportTitles = createAsyncThunk<SupportTitle[], void, ThunkC
     }
 );
 
-export const getSupportTitleById = createAsyncThunk<SupportTitle, number | string, ThunkConfig>(
-    "master/supportTitles/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await supportTitlesApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createSupportTitle = createAsyncThunk<any, Partial<SupportTitle>, ThunkConfig>(
-    "master/supportTitles/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "supportTitles/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await supportTitlesApi.create(formData);
+            const res = await supportTitlesApi.create(form);
             await dispatch(getAllSupportTitles());
             return res;
         } catch (error: any) {
@@ -72,9 +57,8 @@ export const createSupportTitle = createAsyncThunk<any, Partial<SupportTitle>, T
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateSupportTitle = createAsyncThunk<any, { id: number | string; form: Partial<SupportTitle>; row?: boolean }, ThunkConfig>(
-    "master/supportTitles/update",
+export const updateSupportTitle = createAsyncThunk<any, { id: number | string; form: Partial<SupportTitle> }, ThunkConfig>(
+    "supportTitles/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await supportTitlesApi.update(id, form);
@@ -87,7 +71,7 @@ export const updateSupportTitle = createAsyncThunk<any, { id: number | string; f
 );
 
 export const deleteSupportTitle = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/supportTitles/delete",
+    "supportTitles/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await supportTitlesApi.remove(id);
@@ -101,7 +85,7 @@ export const deleteSupportTitle = createAsyncThunk<any, number | string, ThunkCo
 
 // SLICE
 const SupportTitleSlice = createSlice({
-    name: "master_supportTitles",
+    name: "supportTitles",
     initialState,
     reducers: {
         clearSelectedSupportTitle(state) {
@@ -129,14 +113,6 @@ const SupportTitleSlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load support titles";
             })
 
-            // GET BY ID
-            .addCase(getSupportTitleById.fulfilled, (state, action: PayloadAction<SupportTitle>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getSupportTitleById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createSupportTitle.pending, (state) => {
                 state.saving = true;
@@ -149,17 +125,14 @@ const SupportTitleSlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateSupportTitle.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateSupportTitle.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateSupportTitle.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateSupportTitle.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

@@ -29,7 +29,7 @@ export const branchStore = createStore([
 const activeNames = (rows, key = "name") => rows.filter((r) => r.status !== "Inactive").map((r) => r[key]);
 export const useBranches = () => activeNames(useStore(branchStore));
 /* NOTE: the API-backed masters (fuel types, vehicle category / make, expense heads, leave types,
-   support titles, site locations) live in Redux – see redux/masterSlice.js and redux/masterHooks.js */
+   support titles, site locations) live in Redux – see redux/masterActions.ts and redux/stores/masterHooks.ts */
 
 /* store with add / update / remove helpers (used by Drivers, which have their own add/edit pages) */
 export function createCrudStore(seed = []) {

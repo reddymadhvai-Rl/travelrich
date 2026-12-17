@@ -35,7 +35,7 @@ export const menu: any[] = [
       // { label: "Company Types", to: "/master/company-types", icon: Briefcase },
       // { label: "License Types", to: "/master/license-types", icon: IdCard },
       // { label: "Salary Types", to: "/master/salary-types", icon: Wallet },
-      // { label: "Challan Type", to: "/master/challan-type", icon: FileWarning },
+
     ],
   },
   { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] }, { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
@@ -49,8 +49,14 @@ export const menu: any[] = [
       { label: "Manage Expenses", to: "/expenses", icon: List },
     ],
   },
-  { label: "Challans", icon: FileWarning, children: manageAdd({ label: "Challans", to: "/challans" }, "Challan") },
-  { label: "Quotations", icon: FileText, children: manageAdd({ label: "Quotations", to: "/quotations" }, "Quotation", "/quotations/add") },
+  {
+    label: "Challans",
+    icon: FileWarning,
+    children: [
+      { label: "Challan Type", to: "/master/challan-type", icon: FileWarning },
+      ...manageAdd({ label: "Challans", to: "/challans" }, "Challan")
+    ]
+  }, { label: "Quotations", icon: FileText, children: manageAdd({ label: "Quotations", to: "/quotations" }, "Quotation", "/quotations/add") },
   { label: "Invoices", icon: FileSpreadsheet, children: manageAdd({ label: "Invoices", to: "/invoices" }, "Invoice", "/invoices/add") },
   { label: "Payslips", icon: ReceiptText, children: manageAdd({ label: "Payslips", to: "/payslips" }, "Payslip", "/payslips/add") },
   { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company")] },

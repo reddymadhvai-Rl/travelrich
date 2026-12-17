@@ -1,7 +1,6 @@
 import { ClipboardCheck, ListChecks, FileText, Activity, Hash, MessageSquare, Layers } from "lucide-react";
 import DataPage from "../../components/DataPage";
-import { useStore } from "../../redux/stores/masterStore";
-import { checklistItemStore, responseTypeStore } from "../../redux/stores/checklistStore";
+import { useMasterRows } from "../../redux/stores/masterHooks";
 import { vUnique, vText, vMaxLen, vInt } from "../../common/validation";
 
 const validateItem = (f, editId, all) => ({
@@ -12,12 +11,12 @@ const validateItem = (f, editId, all) => ({
   displayOrder: vInt(f.displayOrder, "Display order", { required: true, min: 1, max: 999 }),
 });
 
-/* Vehicle Checklist – list + add/edit of checklist items (Drivers menu). Response types come from Master Data > Response Types. */
+/* Vehicle Checklist – list + add/edit of checklist items (Drivers menu). API: /admin/vehicleChecklists. Response types come from Master Data > Response Types. */
 export default function VehicleChecklistPage() {
-  const types = useStore(responseTypeStore).filter((t) => t.status !== "Inactive").map((t) => t.name);
+  const types = useMasterRows("responseTypes").map((t) => t.title); // active response types from the API
   return (
     <DataPage
-      title="Vehicle Checklist" singular="Checklist Item" idPrefix="VC" store={checklistItemStore} noDuplicate validate={validateItem} statusFilter={["Active", "Inactive"]}
+      title="Vehicle Checklist" singular="Checklist Item" idPrefix="VC" master="vehicleChecklists" noDuplicate noFilter validate={validateItem} statusFilter={["Active", "Inactive"]}
       subtitle="Add and manage vehicle inspection checklist items"
       tabs={[
         { label: "All Items", icon: ListChecks },

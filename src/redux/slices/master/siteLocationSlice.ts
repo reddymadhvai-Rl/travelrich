@@ -1,23 +1,19 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { apiError } from "../../api/masterApi";
 import { siteLocationApi } from "../../api/siteLocationApi";
+import { apiError } from "../../api/masterApi";
 
-/* Site Location – Master Data slice (state.master.siteLocation).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="siteLocation" />. */
+/* Site locations slice (state.siteLocation). API: redux/api/siteLocationApi.ts */
 
 // MODEL
 export interface SiteLocation {
     id: number | string;
     siteLocationName: string;
-    branch?: string;            // branch NAME shown in the form
-    branchId?: number | string; // branch id sent to the API
-    latitude: string;           // typed as text in the form, sent as a number
+    branch?: string;
+    branchId?: number | string;
+    latitude: string;
     longitude: string;
     radiusInMeters: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface SiteLocationState {
@@ -26,7 +22,7 @@ interface SiteLocationState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -44,7 +40,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllSiteLocations = createAsyncThunk<SiteLocation[], void, ThunkConfig>(
-    "master/siteLocation/fetchAll",
+    "siteLocation/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await siteLocationApi.list();
@@ -54,22 +50,11 @@ export const getAllSiteLocations = createAsyncThunk<SiteLocation[], void, ThunkC
     }
 );
 
-export const getSiteLocationById = createAsyncThunk<SiteLocation, number | string, ThunkConfig>(
-    "master/siteLocation/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await siteLocationApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createSiteLocation = createAsyncThunk<any, Partial<SiteLocation>, ThunkConfig>(
-    "master/siteLocation/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "siteLocation/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await siteLocationApi.create(formData);
+            const res = await siteLocationApi.create(form);
             await dispatch(getAllSiteLocations());
             return res;
         } catch (error: any) {
@@ -78,9 +63,8 @@ export const createSiteLocation = createAsyncThunk<any, Partial<SiteLocation>, T
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateSiteLocation = createAsyncThunk<any, { id: number | string; form: Partial<SiteLocation>; row?: boolean }, ThunkConfig>(
-    "master/siteLocation/update",
+export const updateSiteLocation = createAsyncThunk<any, { id: number | string; form: Partial<SiteLocation> }, ThunkConfig>(
+    "siteLocation/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await siteLocationApi.update(id, form);
@@ -93,7 +77,7 @@ export const updateSiteLocation = createAsyncThunk<any, { id: number | string; f
 );
 
 export const deleteSiteLocation = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/siteLocation/delete",
+    "siteLocation/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await siteLocationApi.remove(id);
@@ -107,7 +91,7 @@ export const deleteSiteLocation = createAsyncThunk<any, number | string, ThunkCo
 
 // SLICE
 const SiteLocationSlice = createSlice({
-    name: "master_siteLocation",
+    name: "siteLocation",
     initialState,
     reducers: {
         clearSelectedSiteLocation(state) {
@@ -135,14 +119,6 @@ const SiteLocationSlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load site locations";
             })
 
-            // GET BY ID
-            .addCase(getSiteLocationById.fulfilled, (state, action: PayloadAction<SiteLocation>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getSiteLocationById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createSiteLocation.pending, (state) => {
                 state.saving = true;
@@ -155,17 +131,14 @@ const SiteLocationSlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateSiteLocation.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateSiteLocation.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateSiteLocation.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateSiteLocation.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

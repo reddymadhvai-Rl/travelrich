@@ -6,9 +6,9 @@ import { toast } from "../../components/Toast";
 import { GENDERS, initialOf, ageOf, toBody, validateDriver } from "../../utils/driverShared";
 import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "../../redux/stores/masterHooks";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
-import { fetchEmployees, createEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
+import { getAllEmployees, createEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
 import { ROLES, DUTY_TYPES } from "../../redux/api/employeeApi";
-import { employeeRules, vEmployeeId } from "../../common/validation";
+import { employeeRules, vEmployeeId, nameTypingError } from "../../common/validation";
 import { useEmployee } from "../../redux/stores/useEmployee";
 
 /* a saved value stays selectable even if it was later removed from the master */
@@ -53,9 +53,9 @@ export default function ProfileForm() {
   /* editing: load the record from the server */
   const { raw, values: current, error: loadError } = useEmployee(editId);
   const dispatch = useAppDispatch();
-  const employees = useAppSelector((st) => st.employee.list); // Designation dropdown and duplicate Employee ID check
+  const employees = useAppSelector((st) => st.employee.items); // Designation dropdown and duplicate Employee ID check
   useEffect(() => {
-    dispatch(fetchEmployees()).unwrap().catch((m) => toast.error(m));
+    dispatch(getAllEmployees()).unwrap().catch((m) => toast.error(m));
   }, [dispatch]);
   const editType = current?.userType || "Driver";
 
@@ -91,7 +91,7 @@ export default function ProfileForm() {
 
   /* master rows: the form shows names, the API wants ids */
   const siteRows = useMasterRows("siteLocation");
-  const masters = useAppSelector((st: any) => st.master);
+  const masters = useAppSelector((st: any) => st);
   const idOf = (master, key, name) => masters[master].items.find((r) => String(r[key]) === String(name))?.id ?? "";
 
   const bloodGroups = useBloodGroups();
@@ -106,7 +106,7 @@ export default function ProfileForm() {
         },
         { key: "employeeId", label: "Employee ID", required: true, placeholder: "e.g. DNT-002 or EMP-D2", maxLength: 15, hint: "Letters, numbers and hyphens", onChange: (v) => ({ employeeId: String(v).toUpperCase().replace(/[^A-Z0-9-]/g, "") }) },
         { key: "currentDesignation", label: "Designation", required: true, type: "select", options: (f) => keep(designations.map((d) => d.name), f.currentDesignation), placeholder: "Select designation" },
-        { key: "name", label: (f) => `${f.userType || "Driver"} Full Name`, required: true, placeholder: "Enter surname and name" },
+        { key: "name", label: (f) => `${f.userType || "Driver"} Full Name`, required: true, placeholder: "Enter surname and name", liveError: (v, f) => nameTypingError(v, `${f.userType || "Driver"} Full Name`) },
         { key: "profilePhotoFile", label: "Profile Photo", required: true, type: "file", accept: ".jpg,.jpeg,.png", hint: "JPG or PNG" },
 
         {

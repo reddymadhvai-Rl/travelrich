@@ -5,9 +5,8 @@ import ConfirmDialog from "../components/Modal/ConfirmDialog";
 import ReasonDialog from "../../components/ReasonDialog";
 import { toast } from "../../components/Toast";
 import { useAppDispatch } from "../../redux/hooks";
-import { masterActions } from "../../redux/slices/masterSlice";
-import { leavesApi, LEAVE_STATUS } from "../../redux/api/leavesApi";
-import { apiError } from "../../redux/api/masterApi";
+import { acceptLeave, rejectLeave } from "../../redux/slices/leaveSlice";
+import { LEAVE_STATUS } from "../../redux/api/leavesApi";
 
 /* Leaves – employee leave requests (API: /admin/leaves/list, /leaves/getById/:id, /admin/leaves/updateStatus/:id)
    View only: the list can be viewed, a Pending leave can be Accepted or Rejected (reason required). */
@@ -15,23 +14,22 @@ export default function LeavesPage() {
   const dispatch = useAppDispatch();
   const [confirm, setConfirm] = useState<any>(null);
   const [reasonCfg, setReasonCfg] = useState<any>(null);
-  const reload = () => dispatch((masterActions as any).leaves.fetchAll());
 
   const accept = (r) => setConfirm({
     tone: "info", title: "Accept leave?",
     message: `${r.name}'s leave (${r.leaveFromDate} to ${r.leaveToDate}) will be accepted.`,
     confirmLabel: "Yes, accept", cancelLabel: "No",
     run: async () => {
-      try { const res = await leavesApi.accept(r.id); toast.success(res?.message || "Leave accepted successfully"); reload(); }
-      catch (e) { toast.error(apiError(e, "Could not accept the leave")); }
+      try { const res = await dispatch(acceptLeave(r.id)).unwrap(); toast.success(res?.message || "Leave accepted successfully"); }
+      catch (m) { toast.error(m as string); }
     },
   });
   const openReject = (r) => setReasonCfg({
     title: "Reject leave?", message: `${r.name} · ${r.leaveFromDate} to ${r.leaveToDate}`,
     label: "Rejected Reason", confirmLabel: "Reject",
     run: async (text) => {
-      try { const res = await leavesApi.reject(r.id, text); toast.success(res?.message || "Leave rejected successfully"); reload(); }
-      catch (e) { toast.error(apiError(e, "Could not reject the leave")); throw e; }
+      try { const res = await dispatch(rejectLeave({ id: r.id, reason: text })).unwrap(); toast.success(res?.message || "Leave rejected successfully"); }
+      catch (m) { toast.error(m as string); throw m; }
     },
   });
 

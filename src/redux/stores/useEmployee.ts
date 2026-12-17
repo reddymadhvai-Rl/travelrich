@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../hooks";
-import { fetchEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice";
+import { getEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice";
 import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "./masterHooks";
 import { ageOf } from "../../utils/driverShared";
 
@@ -12,11 +12,11 @@ export function useEmployee(id: string | null) {
   const dispatch = useAppDispatch();
   const { selected, selectedId, selectedError } = useAppSelector((st) => st.employee);
   useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); // loads the lists
-  const masters = useAppSelector((st: any) => st.master);
+  const masters = useAppSelector((st: any) => st);
 
   useEffect(() => {
     if (id === null) return;
-    dispatch(fetchEmployeeById(id));
+    dispatch(getEmployeeById(id));
     return () => { dispatch(clearSelectedEmployee()); };
   }, [id, dispatch]);
 

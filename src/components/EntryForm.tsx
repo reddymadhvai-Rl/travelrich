@@ -133,7 +133,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
   const set = (field, v) => {
     const patch = { [field.key]: v, ...(field.onChange?.(v, form) || {}) };
     setForm((p) => withComputed({ ...p, ...patch }));
-    setErrors((p) => ({ ...p, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])) }));
+    setErrors((p) => ({ ...p, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])), [field.key]: field.liveError?.(v, form) || undefined }));
   };
   const labelOf = (f) => (typeof f.label === "function" ? f.label(form) : f.label);
   const isOff = (f) => (f.disabled ? f.disabled(form) : false);

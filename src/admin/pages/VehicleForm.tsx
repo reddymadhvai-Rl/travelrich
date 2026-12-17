@@ -35,9 +35,10 @@ const SECTIONS: any[] = [
   ["fuel", "Fuel", Fuel],
 ];
 const TAB_IDS = ["basic", "ownership", "finance", "docs", "maint"];
-/* Only these tabs can be opened and are validated / saved. The others stay visible but disabled
-   until their API is ready – add an id here to switch a tab on. */
-const ENABLED_TABS = ["basic"];
+/* Every tab can be opened. Only the tabs in VALIDATED_TABS are validated and saved –
+   add an id there when that tab's API is ready. */
+const ENABLED_TABS = SECTIONS.map(([id]) => id);
+const VALIDATED_TABS = ["basic"];
 
 const OWNERSHIP = ["Company-owned", "Individual-owned", "Hired"];
 const YN = ["Yes", "No"];
@@ -267,7 +268,7 @@ function VehicleFormInner() {
 
   const validate = () => {
     const e: any = {};
-    shown.filter(([k]) => ENABLED_TABS.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
+    shown.filter(([k]) => VALIDATED_TABS.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
     if (form.ownerContact && !/^\d{10}$/.test(form.ownerContact.replace(/\D/g, "").slice(-10)))
       e.ownerContact = "Enter a valid 10-digit contact number";
     if (form.insuranceStart && form.insuranceExpiry && form.insuranceExpiry < form.insuranceStart) e.insuranceExpiry = "Expiry is before start date";

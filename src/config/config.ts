@@ -58,6 +58,12 @@ export const ENDPOINTS = {
   },
   /* Master Data – same 4 calls each: create, list, update/:id, delete/:id */
   fuelTypes: crud("/admin/fuelTypes"),
+  responseTypes: { ...crud("/admin/responseTypes"), getById: (id) => `/admin/responseTypes/getById/${id}` },
+  /* Vehicle Checklist: create (POST), update/:id (PUT), list (POST, extra filter responseTypeId), delete/:id, getById/:id (GET) */
+  vehicleChecklists: { ...crud("/admin/vehicleChecklists"), getById: (id) => `/admin/vehicleChecklists/getById/${id}` },
+  challanTypes: { ...crud("/admin/challanTypes"), getById: (id) => `/admin/challanTypes/getById/${id}` },
+  /* Challans: create / update are multipart form data; list is POST */
+  challans: { ...crud("/admin/challans"), getById: (id) => `/admin/challans/getById/${id}` },
   vehicleCategory: crud("/admin/vehicleCategory"),
   vehicleMake: crud("/admin/vehicleMake"),
   /* Vehicle Model: create / update take { vehicleMakeId, name, status }; also getById/:id (GET) */

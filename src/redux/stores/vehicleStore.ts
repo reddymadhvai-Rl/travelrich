@@ -1,5 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { vehicleApi } from "../api/vehicleApi";
+import { useEffect } from "react";
+import { useAppDispatch, useAppSelector } from "../hooks";
+import { store } from "../store";
+import { getAllVehicles, createVehicle, updateVehicle, deleteVehicle } from "../slices/vehicleSlice";
 import { fmtDate } from "../../utils/helpers";
 
 /* ---------- options ---------- */
@@ -48,64 +50,27 @@ export function maintenanceState(v) {
   return d < 0 ? "Overdue" : d <= 7 ? "Due" : "Normal";
 }
 
-/* ---------- vehicles come from the API (POST /admin/vehicles/list) ---------- */
-/* API row -> the shape the screens use */
-const toUi = (r: any) => ({
-  id: String(r.id),
-  regNo: r.vehicleNumber ?? "", number: r.vehicleNumber ?? "",
-  make: r.vehicleMakeTitle ?? "", makeId: r.vehicleMakeId,
-  model: r.vehicleModelName ?? "", modelId: r.vehicleModelId,
-  type: r.vehicleTypeTitle ?? "", typeId: r.vehicleTypeId,
-  seats: r.seatingCapacity ?? "",
-  mfgMonth: r.manufactureMonthYear ?? "",
-  regDate: r.registrationDate ?? "",
-  chassisNo: r.chassisNumber ?? "",
-  engineNo: r.engineNumber ?? "",
-  status: r.status === false ? "Inactive" : "Available",
-  trip: "No Booking",
-});
-
-/* ---------- tiny external store ---------- */
-let state: any[] = [];
-let loaded = false;
-let loading: Promise<void> | null = null;
-const subs = new Set<any>();
-const emit = () => subs.forEach((f) => f());
-const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
-
-export async function loadVehicles(force = false) {
-  if (loading) return loading;
-  if (loaded && !force) return;
-  loading = (async () => {
-    try {
-      state = (await vehicleApi.listAll()).map(toUi);
-      loaded = true;
-    } catch { /* stays not-loaded, so the next screen tries again */ }
-    loading = null;
-    emit();
-  })();
-  return loading;
-}
-
+/* ---------- vehicles come from the API – data lives in state.vehicles (slices/vehicleSlice.ts) ---------- */
 export const useVehicles = () => {
-  const rows = useSyncExternalStore(subscribe, () => state);
-  useEffect(() => { loadVehicles(); }, []);
+  const dispatch = useAppDispatch();
+  const rows = useAppSelector((st) => st.vehicles.items) as any[];
+  useEffect(() => {
+    const { loaded, fetching } = store.getState().vehicles;
+    if (!loaded && !fetching) dispatch(getAllVehicles());
+  }, [dispatch]);
   return rows;
 };
 /* false until the first load has finished */
-export const useVehiclesLoaded = () => useSyncExternalStore(subscribe, () => loaded);
+export const useVehiclesLoaded = () => useAppSelector((st) => st.vehicles.loaded);
 
-/* create (no id) or update; the list is reloaded once the server has answered. Throws the API error. */
-export async function saveVehicle(body: Record<string, unknown>, id?: number | string) {
-  const { data } = id === undefined ? await vehicleApi.create(body) : await vehicleApi.update(id, body);
-  await loadVehicles(true);
-  return data;
-}
-export async function removeVehicle(id: number | string) {
-  const { data } = await vehicleApi.remove(id);
-  await loadVehicles(true);
-  return data;
-}
+/* the pages read the message with apiError(), so keep the same error shape */
+const run = async (action: any) => {
+  try { return await store.dispatch(action).unwrap(); }
+  catch (message) { throw { response: { data: { message } } }; }
+};
+/* create (no id) or update; the list is reloaded once the server has answered */
+export const saveVehicle = (body: Record<string, unknown>, id?: number | string) => run(id === undefined ? createVehicle(body) : updateVehicle({ id, form: body }));
+export const removeVehicle = (id: number | string) => run(deleteVehicle(id));
 
 /* ---- vehicle alerts (document / service expiry) ---- */
 const FIELDS = [...DOC_FIELDS, ...OPTIONAL_DOC_FIELDS, ["nextServiceDue", "Service Due"]];

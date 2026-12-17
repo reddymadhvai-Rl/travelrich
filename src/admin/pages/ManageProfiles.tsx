@@ -8,7 +8,7 @@ import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
 import { day } from "../../utils/driverShared";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
-import { fetchEmployees, deleteEmployee } from "../../redux/slices/employeeSlice";
+import { getAllEmployees, deleteEmployee } from "../../redux/slices/employeeSlice";
 
 /* Profiles → Manage Profiles: drivers and supervisors in one list, laid out like Manage Vehicles. */
 const showDate = (v) => (v ? day(v).split("-").reverse().join("/") : "");
@@ -24,8 +24,8 @@ export default function ManageProfiles() {
   const [confirm, setConfirm] = useState<any>(null);
 
   const dispatch = useAppDispatch();
-  const { list: all, loading } = useAppSelector((st) => st.employee);
-  const load = () => dispatch(fetchEmployees()).unwrap().catch((m) => toast.error(m));
+  const { items: all, fetching: loading } = useAppSelector((st) => st.employee);
+  const load = () => dispatch(getAllEmployees()).unwrap().catch((m) => toast.error(m));
   useEffect(() => { load(); }, []); // eslint-disable-line
 
   const tabs = [
@@ -54,7 +54,7 @@ export default function ManageProfiles() {
     tone: "danger", title: "Delete profile?", message: `${r.name} (${r.userType}) will be permanently removed. This action cannot be undone.`,
     confirmLabel: "Yes, delete",
     run: async () => {
-      try { const res = await dispatch(deleteEmployee(r.authId)).unwrap(); toast.success(res?.message || "Employee deleted successfully"); load(); }
+      try { const res = await dispatch(deleteEmployee(r.authId)).unwrap(); toast.success(res?.message || "Employee deleted successfully"); }
       catch (m) { toast.error(String(m)); }
     },
   });

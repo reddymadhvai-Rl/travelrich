@@ -1426,7 +1426,7 @@ tbody tr:hover {
   color: #fff;
   border: 1px solid #001d51;
   border-radius: 6px;
-  padding: 12px 29px;
+  padding: 7px 16px;
   font-size: 15px;
   font-weight: 500;
   display: inline-flex;
@@ -3972,7 +3972,7 @@ tr.att-sel td {
     color: #fff;
     border: 1px solid #001d51;
     border-radius: 6px;
-    padding: 11px 13px;
+    padding: 7px 16px;
     font-size: 13px;
     font-weight: 500;
     display: inline-flex;

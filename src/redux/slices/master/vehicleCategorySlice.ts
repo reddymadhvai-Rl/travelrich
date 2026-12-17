@@ -1,9 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, vehicleCategoryApi } from "../../api/masterApi";
 
-/* Vehicle Category – Master Data slice (state.master.vehicleCategory).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="vehicleCategory" />. */
+/* Vehicle categories slice (state.vehicleCategory). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface VehicleCategory {
@@ -11,8 +9,6 @@ export interface VehicleCategory {
     name: string;
     description?: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface VehicleCategoryState {
@@ -21,7 +17,7 @@ interface VehicleCategoryState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -39,7 +35,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllVehicleCategories = createAsyncThunk<VehicleCategory[], void, ThunkConfig>(
-    "master/vehicleCategory/fetchAll",
+    "vehicleCategory/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await vehicleCategoryApi.list();
@@ -49,22 +45,11 @@ export const getAllVehicleCategories = createAsyncThunk<VehicleCategory[], void,
     }
 );
 
-export const getVehicleCategoryById = createAsyncThunk<VehicleCategory, number | string, ThunkConfig>(
-    "master/vehicleCategory/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await vehicleCategoryApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createVehicleCategory = createAsyncThunk<any, Partial<VehicleCategory>, ThunkConfig>(
-    "master/vehicleCategory/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "vehicleCategory/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await vehicleCategoryApi.create(formData);
+            const res = await vehicleCategoryApi.create(form);
             await dispatch(getAllVehicleCategories());
             return res;
         } catch (error: any) {
@@ -73,9 +58,8 @@ export const createVehicleCategory = createAsyncThunk<any, Partial<VehicleCatego
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateVehicleCategory = createAsyncThunk<any, { id: number | string; form: Partial<VehicleCategory>; row?: boolean }, ThunkConfig>(
-    "master/vehicleCategory/update",
+export const updateVehicleCategory = createAsyncThunk<any, { id: number | string; form: Partial<VehicleCategory> }, ThunkConfig>(
+    "vehicleCategory/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await vehicleCategoryApi.update(id, form);
@@ -88,7 +72,7 @@ export const updateVehicleCategory = createAsyncThunk<any, { id: number | string
 );
 
 export const deleteVehicleCategory = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/vehicleCategory/delete",
+    "vehicleCategory/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await vehicleCategoryApi.remove(id);
@@ -102,7 +86,7 @@ export const deleteVehicleCategory = createAsyncThunk<any, number | string, Thun
 
 // SLICE
 const VehicleCategorySlice = createSlice({
-    name: "master_vehicleCategory",
+    name: "vehicleCategory",
     initialState,
     reducers: {
         clearSelectedVehicleCategory(state) {
@@ -130,14 +114,6 @@ const VehicleCategorySlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load vehicle categories";
             })
 
-            // GET BY ID
-            .addCase(getVehicleCategoryById.fulfilled, (state, action: PayloadAction<VehicleCategory>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getVehicleCategoryById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createVehicleCategory.pending, (state) => {
                 state.saving = true;
@@ -150,17 +126,14 @@ const VehicleCategorySlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateVehicleCategory.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateVehicleCategory.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateVehicleCategory.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateVehicleCategory.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

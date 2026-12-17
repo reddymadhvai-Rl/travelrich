@@ -39,7 +39,8 @@ const VehicleForm = lazy(() => import("../admin/pages/VehicleForm"));
 const VehicleDetails = lazy(() => import("../admin/pages/VehicleDetails"));
 const PaymentHistory = lazy(() => import("../admin/pages/PaymentHistory"));
 const PurchasesPage = named(() => import("../admin/pages/Fleet"), "PurchasesPage");
-const ChallansPage = named(() => import("../admin/pages/Fleet"), "ChallansPage");
+const ChallansPage = lazy(() => import("../admin/pages/Challans"));
+const ChallanTypesPage = lazy(() => import("../admin/pages/ChallanTypes"));
 const RolesPage = named(() => import("../admin/pages/Team"), "RolesPage");
 const PageAccessPage = named(() => import("../admin/pages/Team"), "PageAccessPage");
 const AdvancePaymentsPage = named(() => import("../admin/pages/Team"), "AdvancePaymentsPage");
@@ -142,6 +143,7 @@ export default function AppRoutes() {
         <Route path="/master" element={<Navigate to="/master/branches" replace />} />
         <Route path="/master/states" element={<StatesPage />} />
         <Route path="/master/branches" element={<BranchesPage />} />
+        <Route path="/master/challan-type" element={<ChallanTypesPage />} />
         <Route path="/master/fuel-types" element={<FuelTypesPage />} />
         <Route path="/master/marital-statuses" element={<MaritalStatusesPage />} />
         <Route path="/master/blood-groups" element={<BloodGroupsPage />} />

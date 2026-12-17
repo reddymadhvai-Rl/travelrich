@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { useAppDispatch as useDispatch, useAppSelector as useSelector } from "../hooks";
-import { masterActions, selectMaster } from "../slices/masterSlice";
+import { masterActions } from "../masterActions";
 import { MARITAL, BLOOD_GROUPS, DL_TYPES } from "../../utils/driverShared";
 
 /* full active rows (not only names) – for dependent dropdowns */
 export function useMasterRows(name) {
   const dispatch = useDispatch();
-  const { items, loaded, fetching } = useSelector(selectMaster(name));
+  const { items, loaded, fetching } = useSelector((st: any) => st[name]);
   useEffect(() => { if (!loaded && !fetching) dispatch(masterActions[name].fetchAll(undefined)); }, []); // eslint-disable-line
   return items.filter((r) => r.status !== "Inactive");
 }
@@ -14,7 +14,7 @@ export function useMasterRows(name) {
 /* Dropdown lists for forms elsewhere in the app (loads the master from the API the first time it is needed). */
 function useMasterNames(name, key = "name") {
   const dispatch = useDispatch();
-  const { items, loaded, fetching } = useSelector(selectMaster(name));
+  const { items, loaded, fetching } = useSelector((st: any) => st[name]);
   useEffect(() => { if (!loaded && !fetching) dispatch(masterActions[name].fetchAll(undefined)); }, []); // eslint-disable-line
   return items.filter((r) => r.status !== "Inactive").map((r) => r[key]);
 }

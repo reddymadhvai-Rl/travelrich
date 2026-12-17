@@ -1,9 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, fuelTypesApi } from "../../api/masterApi";
 
-/* Fuel Type – Master Data slice (state.master.fuelTypes).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="fuelTypes" />. */
+/* Fuel types slice (state.fuelTypes). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface FuelType {
@@ -11,8 +9,6 @@ export interface FuelType {
     name: string;
     description?: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface FuelTypeState {
@@ -21,7 +17,7 @@ interface FuelTypeState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -39,7 +35,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllFuelTypes = createAsyncThunk<FuelType[], void, ThunkConfig>(
-    "master/fuelTypes/fetchAll",
+    "fuelTypes/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await fuelTypesApi.list();
@@ -49,22 +45,11 @@ export const getAllFuelTypes = createAsyncThunk<FuelType[], void, ThunkConfig>(
     }
 );
 
-export const getFuelTypeById = createAsyncThunk<FuelType, number | string, ThunkConfig>(
-    "master/fuelTypes/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await fuelTypesApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createFuelType = createAsyncThunk<any, Partial<FuelType>, ThunkConfig>(
-    "master/fuelTypes/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "fuelTypes/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await fuelTypesApi.create(formData);
+            const res = await fuelTypesApi.create(form);
             await dispatch(getAllFuelTypes());
             return res;
         } catch (error: any) {
@@ -73,9 +58,8 @@ export const createFuelType = createAsyncThunk<any, Partial<FuelType>, ThunkConf
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateFuelType = createAsyncThunk<any, { id: number | string; form: Partial<FuelType>; row?: boolean }, ThunkConfig>(
-    "master/fuelTypes/update",
+export const updateFuelType = createAsyncThunk<any, { id: number | string; form: Partial<FuelType> }, ThunkConfig>(
+    "fuelTypes/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await fuelTypesApi.update(id, form);
@@ -88,7 +72,7 @@ export const updateFuelType = createAsyncThunk<any, { id: number | string; form:
 );
 
 export const deleteFuelType = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/fuelTypes/delete",
+    "fuelTypes/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await fuelTypesApi.remove(id);
@@ -102,7 +86,7 @@ export const deleteFuelType = createAsyncThunk<any, number | string, ThunkConfig
 
 // SLICE
 const FuelTypeSlice = createSlice({
-    name: "master_fuelTypes",
+    name: "fuelTypes",
     initialState,
     reducers: {
         clearSelectedFuelType(state) {
@@ -130,14 +114,6 @@ const FuelTypeSlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load fuel types";
             })
 
-            // GET BY ID
-            .addCase(getFuelTypeById.fulfilled, (state, action: PayloadAction<FuelType>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getFuelTypeById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createFuelType.pending, (state) => {
                 state.saving = true;
@@ -150,17 +126,14 @@ const FuelTypeSlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateFuelType.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateFuelType.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateFuelType.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateFuelType.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

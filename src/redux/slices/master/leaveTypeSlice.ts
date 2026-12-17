@@ -1,17 +1,13 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import { apiError, leaveTypesApi } from "../../api/masterApi";
 
-/* Leave Type – Master Data slice (state.master.leaveTypes).
-   Rows are loaded from the API; create / update / delete refresh the list once the server has answered.
-   Toasts and loading spinners are handled by <DataPage master="leaveTypes" />. */
+/* Leave types slice (state.leaveTypes). API: redux/api/masterApi.ts */
 
 // MODEL
 export interface LeaveType {
     id: number | string;
     leaveType: string;
     status: "Active" | "Inactive";
-    createdAt?: string;
-    updatedAt?: string;
 }
 
 interface LeaveTypeState {
@@ -20,7 +16,7 @@ interface LeaveTypeState {
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
-    busyId: number | string | null; // row being deleted / cancelled / restored
+    busyId: number | string | null;  // row being deleted / updated
     error: string;
 }
 
@@ -38,7 +34,7 @@ type ThunkConfig = { rejectValue: string };
 
 // THUNKS
 export const getAllLeaveTypes = createAsyncThunk<LeaveType[], void, ThunkConfig>(
-    "master/leaveTypes/fetchAll",
+    "leaveTypes/getAll",
     async (_, { rejectWithValue }) => {
         try {
             return await leaveTypesApi.list();
@@ -48,22 +44,11 @@ export const getAllLeaveTypes = createAsyncThunk<LeaveType[], void, ThunkConfig>
     }
 );
 
-export const getLeaveTypeById = createAsyncThunk<LeaveType, number | string, ThunkConfig>(
-    "master/leaveTypes/getById",
-    async (id, { rejectWithValue }) => {
-        try {
-            return await leaveTypesApi.getById(id);
-        } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load record"));
-        }
-    }
-);
-
 export const createLeaveType = createAsyncThunk<any, Partial<LeaveType>, ThunkConfig>(
-    "master/leaveTypes/create",
-    async (formData, { dispatch, rejectWithValue }) => {
+    "leaveTypes/create",
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            const res = await leaveTypesApi.create(formData);
+            const res = await leaveTypesApi.create(form);
             await dispatch(getAllLeaveTypes());
             return res;
         } catch (error: any) {
@@ -72,9 +57,8 @@ export const createLeaveType = createAsyncThunk<any, Partial<LeaveType>, ThunkCo
     }
 );
 
-/* row: true = a row action (cancel / restore), so only that row shows a spinner */
-export const updateLeaveType = createAsyncThunk<any, { id: number | string; form: Partial<LeaveType>; row?: boolean }, ThunkConfig>(
-    "master/leaveTypes/update",
+export const updateLeaveType = createAsyncThunk<any, { id: number | string; form: Partial<LeaveType> }, ThunkConfig>(
+    "leaveTypes/update",
     async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
             const res = await leaveTypesApi.update(id, form);
@@ -87,7 +71,7 @@ export const updateLeaveType = createAsyncThunk<any, { id: number | string; form
 );
 
 export const deleteLeaveType = createAsyncThunk<any, number | string, ThunkConfig>(
-    "master/leaveTypes/delete",
+    "leaveTypes/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
             const res = await leaveTypesApi.remove(id);
@@ -101,7 +85,7 @@ export const deleteLeaveType = createAsyncThunk<any, number | string, ThunkConfi
 
 // SLICE
 const LeaveTypeSlice = createSlice({
-    name: "master_leaveTypes",
+    name: "leaveTypes",
     initialState,
     reducers: {
         clearSelectedLeaveType(state) {
@@ -129,14 +113,6 @@ const LeaveTypeSlice = createSlice({
                 state.error = action.payload || action.error.message || "Failed to load leave types";
             })
 
-            // GET BY ID
-            .addCase(getLeaveTypeById.fulfilled, (state, action: PayloadAction<LeaveType>) => {
-                state.selected = action.payload;
-            })
-            .addCase(getLeaveTypeById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Failed to load record";
-            })
-
             // CREATE
             .addCase(createLeaveType.pending, (state) => {
                 state.saving = true;
@@ -149,17 +125,14 @@ const LeaveTypeSlice = createSlice({
             })
 
             // UPDATE
-            .addCase(updateLeaveType.pending, (state, { meta }) => {
-                if (meta.arg.row) state.busyId = meta.arg.id;
-                else state.saving = true;
+            .addCase(updateLeaveType.pending, (state) => {
+                state.saving = true;
             })
             .addCase(updateLeaveType.fulfilled, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
             .addCase(updateLeaveType.rejected, (state) => {
                 state.saving = false;
-                state.busyId = null;
             })
 
             // DELETE

@@ -9,7 +9,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { usePagination } from "./Pagination";
 import { useAppSelector as useSelector, useAppDispatch as useDispatch } from "../redux/hooks";
 import { useStore, createStore } from "../redux/stores/masterStore";
-import { masterActions } from "../redux/slices/masterSlice";
+import { masterActions } from "../redux/masterActions";
 import SearchSelect from "./Select";
 import PlaceSearch from "./PlaceSearch";
 import TimeField from "./TimeField";
@@ -176,14 +176,14 @@ function PasswordInput({ id, value, onChange, placeholder }: any) {
 export default function DataPage({
   title, singular, subtitle, columns, fields = [], initial, idPrefix = "ID", tabs = [], readOnly = false, trackOf,
   headActions, barFilters, /* barFilters: extra controls inside the search bar */ onRefresh, /* onRefresh: clears the page's own filters (e.g. date range) and reloads */ transform, store, newPath, editPath, viewPath, noDuplicate, noFilter, statusFilter,
-  validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ loadRow, /* loadRow(row) -> Promise<row>: fetch the full record (getById) before View / Edit */ viewFields, /* extra read-only fields shown only in the View popup */ master, /* master = Redux master slice name (redux/masterSlice.js) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
+  validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ loadRow, /* loadRow(row) -> Promise<row>: fetch the full record (getById) before View / Edit */ viewFields, /* extra read-only fields shown only in the View popup */ master, /* master = Redux slice name in store.ts (redux/masterActions.ts) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
 }: any) {
   /* optional shared store (Master Data) – otherwise rows live in local state */
   const shared = useStore(store || NO_STORE);
   const [localRows, setLocalRows] = useState<any>(initial);
   /* API-backed Master Data: rows + loading state come from Redux */
   const dispatch = useDispatch();
-  const ms = useSelector((st) => (master ? st.master[master] : NO_MASTER));
+  const ms = useSelector((st) => (master ? (st as any)[master] : NO_MASTER));
   const acts = master ? masterActions[master] : null;
   const rows = master ? ms.items : store ? shared : localRows;
   const setRows = store ? store.set : setLocalRows;

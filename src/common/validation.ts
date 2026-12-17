@@ -96,6 +96,9 @@ export const vDigits = (v, n, label, required = false) => {
 };
 export const vPerson = (v, label = "Name", required = true) =>
   vText(v, label, { min: 2, max: 60, required, re: /^[A-Za-z]+(?:[ '.-][A-Za-z]+)*$/, reMsg: `${label} can contain only letters, spaces, apostrophes, dots and hyphens` });
+/* shown while typing: numbers and other symbols are not allowed in a person's name */
+export const nameTypingError = (v, label = "Full name") =>
+  (/[^A-Za-z '.-]/.test(String(v ?? "")) ? `${label} can contain only letters. Numbers are not allowed` : "");
 export const vMobileReq = (v, label = "Mobile number", required = true) => {
   if (!s(v)) return required ? `${label} is required` : "";
   return /^[6-9]\d{9}$/.test(s(v).replace(/[\s-]/g, "")) ? "" : `Enter a valid 10-digit ${label.toLowerCase()} (starts with 6-9)`;

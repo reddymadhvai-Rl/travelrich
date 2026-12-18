@@ -22,7 +22,10 @@ export default function TripsPage() {
   const validate = (f, editId, all) => {
     const dropTimeBefore = f.pickupTime && f.dropTime && f.dropTime <= f.pickupTime;
     const sameLocation = String(f.fromLocation || "").trim() && String(f.fromLocation || "").trim().toLowerCase() === String(f.toLocation || "").trim().toLowerCase();
+    const today = new Date().toLocaleDateString("en-CA");
+    const oldDate = f.tripDate && f.tripDate < today && !all.some((x) => x.id === editId && x.tripDate === f.tripDate);
     return {
+      tripDate: oldDate ? "Trip date cannot be in the past" : "",
       driver: firstError(vSelectReq(f.driver, "Driver"), pick(drivers, f, "driver", all, editId) ? "" : "Select a driver from the list"),
       vehicle: firstError(vSelectReq(f.vehicle, "Vehicle"), pick(vehicles, f, "vehicle", all, editId) ? "" : "Select a vehicle from the list"),
       fromLocation: firstError(vSelectReq(f.fromLocation, "From location"), pick(routeNames, f, "fromLocation", all, editId) ? "" : "Select a From location from the list"),
@@ -61,7 +64,7 @@ export default function TripsPage() {
         { label: "Completed", icon: Clock, test: (r) => r.status === "Completed" },
         { label: "Cancelled", icon: Clock, test: (r) => r.status === "Cancelled" },
       ]}
-      listKeys={["id", "driver", "vehicle", "fromLocation", "toLocation", "tripDate", "pickupTime", "dropTime", "status"]}
+      listKeys={["id", "driver", "vehicle", "fromLocation", "toLocation", "tripDate", "pickupTime", "dropTime", "createdByName", "status"]}
       columns={[
         { key: "id", label: "ID", id: true },
         { key: "fromLocation", label: "From Location", icon: MapPin, primary: true },
@@ -71,6 +74,7 @@ export default function TripsPage() {
         { key: "tripDate", label: "Trip Date", icon: CalendarDays, date: true },
         { key: "pickupTime", label: "Pickup Time", icon: Clock, time: true },
         { key: "dropTime", label: "Drop Time", icon: Clock, time: true },
+        { key: "createdByName", label: "Created By", icon: UserRound },
         { key: "status", label: "Status", icon: Activity, badge: true },
       ]}
       fields={[
@@ -78,14 +82,13 @@ export default function TripsPage() {
         { key: "toLocation", label: "To Location", type: "select", options: routeNames, required: true, placeholder: "Select to location", half: true },
         { key: "driver", label: "Driver", type: "select", options: drivers, required: true, placeholder: "Select driver", half: true },
         { key: "vehicle", label: "Vehicle", type: "select", options: vehicles, required: true, placeholder: "Select vehicle", half: true },
-        { key: "tripDate", label: "Trip Date", type: "date", iso: true, required: true },
+        { key: "tripDate", label: "Trip Date", type: "date", iso: true, minToday: true, required: true },
         { key: "pickupTime", label: "Pickup Time", type: "time", required: true, half: true, noFilter: true },
         { key: "dropTime", label: "Drop Time", type: "time", required: true, half: true, noFilter: true },
       ]}
       viewFields={[
         { key: "startMeterReading", label: "Start Meter Reading", icon: Gauge, noFilter: true },
         { key: "endMeterReading", label: "End Meter Reading", icon: Gauge, noFilter: true },
-        { key: "createdByName", label: "Created By", icon: UserRound, noFilter: true },
         { key: "createdAt", label: "Created At", icon: CalendarDays, noFilter: true },
       ]}
     />

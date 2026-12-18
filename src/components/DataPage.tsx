@@ -43,6 +43,7 @@ const toInput = (v) => {
   const d = new Date(v);
   return isNaN(d as any) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+const todayIso = () => new Date().toLocaleDateString("en-CA");
 const fromInput = (v) => (v ? fmtDate(new Date(`${v}T00:00:00`)) : "");
 const stripHtml = (h) => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const textLen = (f, v) => (f.type === "rich" ? stripHtml(v).length : String(v ?? "").length);
@@ -280,7 +281,7 @@ export default function DataPage({
   }, [columns, listKeys, maxCols, primary]); // eslint-disable-line
 
   const { rows: pageRows, pager } = usePagination(list);
-  
+
   /* ---- drawer ---- */
   const openNew = () => {
     if (onNew) { onNew(); return; }
@@ -479,7 +480,9 @@ export default function DataPage({
                 setErrors((prev) => ({ ...prev, [f.key]: undefined, ...Object.fromEntries(Object.keys(extra).map((x) => [x, undefined])) }));
               }} />
           ) : f.type === "date" ? (
-            <DateField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} max={f.maxToday ? new Date().toISOString().slice(0, 10) : undefined} />
+            <DateField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} max={f.maxToday ? new Date().toISOString().slice(0, 10) : undefined}
+              /* minToday: old dates are greyed out (a saved older date stays selectable while editing) */
+              min={f.minToday ? (form[f.key] && form[f.key] < todayIso() ? form[f.key] : todayIso()) : undefined} />
           ) : f.type === "time" ? (
             <TimeField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} />
           ) : f.type === "multiselect" ? (
@@ -582,49 +585,49 @@ export default function DataPage({
             <tbody>
               {pageRows.map((r) => {
                 return (
-                <tr key={r.id} className={`${r.cancelled ? "row-cancelled" : ""} ${busyId === r.id ? "row-busy" : ""}`}>
-                  {tableCols.map((c) => (
-                    <td key={c.key} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
-                  ))}
-                  {!readOnly && (
-                    <td className="actcol">
-                      <span className="zacts">
-                        {busyId === r.id && <span className="zspinner" role="status" aria-label="Please wait" />}
-                        <button onClick={() => (viewPath ? navigate(viewPath(r)) : openView(r))} title="View" aria-label={`View ${singular.toLowerCase()}`}><Eye size={16} /></button>
-                        {!viewOnly && (<>
-                          {!noEdit && (!canEdit || canEdit(r)) && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
-                          {(!canEdit || canEdit(r)) && <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>}
-                          {!rowActions?.some((a) => !a.inline) && !noDuplicate && (
-                            <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
-                              <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>
-                            </Menu>
-                          )}
-                        </>)}
-                        {/* rowActions: [{ label, icon, onClick(row), when?(row), inline? (icon button in the Actions column instead of the ⋯ menu), className? }] – also shown on view-only pages (e.g. Leaves: Accept / Reject) */}
-                        {(rowActions || []).filter((a) => a.inline && (!a.when || a.when(r))).map((a) => (
-                          <button key={a.label} className={a.className || ""} onClick={() => a.onClick(r)} disabled={busyId === r.id} title={a.label} aria-label={`${a.label} ${singular.toLowerCase()}`}>{a.icon && <a.icon size={16} />}</button>
-                        ))}
-                        {(() => {
-                          const acts = (rowActions || []).filter((a) => !a.inline && (!a.when || a.when(r)));
-                          if (!rowActions?.some((a) => !a.inline) || (!acts.length && (viewOnly || noDuplicate))) return null;
-                          return (
-                            <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
-                              {acts.map((a) => (
-                                <button key={a.label} onClick={() => a.onClick(r)}>{a.icon && <a.icon size={15} />} {a.label}</button>
-                              ))}
-                              {!viewOnly && !noDuplicate && <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>}
-                            </Menu>
-                          );
-                        })()}
-                      </span>
-                    </td>
-                  )}
-                </tr>
+                  <tr key={r.id} className={`${r.cancelled ? "row-cancelled" : ""} ${busyId === r.id ? "row-busy" : ""}`}>
+                    {tableCols.map((c) => (
+                      <td key={c.key} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
+                    ))}
+                    {!readOnly && (
+                      <td className="actcol">
+                        <span className="zacts">
+                          {busyId === r.id && <span className="zspinner" role="status" aria-label="Please wait" />}
+                          <button onClick={() => (viewPath ? navigate(viewPath(r)) : openView(r))} title="View" aria-label={`View ${singular.toLowerCase()}`}><Eye size={16} /></button>
+                          {!viewOnly && (<>
+                            {!noEdit && (!canEdit || canEdit(r)) && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
+                            {(!canEdit || canEdit(r)) && <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>}
+                            {!rowActions?.some((a) => !a.inline) && !noDuplicate && (
+                              <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
+                                <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>
+                              </Menu>
+                            )}
+                          </>)}
+                          {/* rowActions: [{ label, icon, onClick(row), when?(row), inline? (icon button in the Actions column instead of the ⋯ menu), className? }] – also shown on view-only pages (e.g. Leaves: Accept / Reject) */}
+                          {(rowActions || []).filter((a) => a.inline && (!a.when || a.when(r))).map((a) => (
+                            <button key={a.label} className={a.className || ""} onClick={() => a.onClick(r)} disabled={busyId === r.id} title={a.label} aria-label={`${a.label} ${singular.toLowerCase()}`}>{a.icon && <a.icon size={16} />}</button>
+                          ))}
+                          {(() => {
+                            const acts = (rowActions || []).filter((a) => !a.inline && (!a.when || a.when(r)));
+                            if (!rowActions?.some((a) => !a.inline) || (!acts.length && (viewOnly || noDuplicate))) return null;
+                            return (
+                              <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
+                                {acts.map((a) => (
+                                  <button key={a.label} onClick={() => a.onClick(r)}>{a.icon && <a.icon size={15} />} {a.label}</button>
+                                ))}
+                                {!viewOnly && !noDuplicate && <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>}
+                              </Menu>
+                            );
+                          })()}
+                        </span>
+                      </td>
+                    )}
+                  </tr>
                 );
               })}
               {!list.length && <tr><td className="zempty" colSpan={tableCols.length + 1}>{loading ? <><span className="zspinner" /> Loading {title.toLowerCase()}…</>
                 : loadErr ? <>{loadErr} <button type="button" className="zlink" onClick={reload}>Retry</button></>
-                : "No records found"}</td></tr>}
+                  : "No records found"}</td></tr>}
             </tbody>
           </table>
         </div>

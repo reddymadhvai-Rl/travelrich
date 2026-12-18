@@ -91,7 +91,7 @@ export default function ExpensesPage() {
         loadRow={(r) => dispatch(getExpenseById(r.id)).unwrap().catch((message) => { throw { response: { data: { message } } }; })} onlyFilters={[]} /* no dropdown filters: the date range is used instead */
         statusFilter={EXPENSE_STATUS}
         subtitle="Expenses submitted by employees – approve or reject pending expenses"
-        listKeys={["id", "paidDate", "employee", "expenseCategory", "expenseSubCategory", "expenseHead", "paidAmount", "status"]}
+        listKeys={["id", "expenseCategory", "expenseSubCategory", "expenseHead", "paidDate", "employee", "paidAmount", "status"]}
         tabs={[
           { label: "All Expenses", icon: Receipt },
           { label: "Pending", icon: Clock, test: (r) => r.status === "Pending" },
@@ -110,10 +110,14 @@ export default function ExpensesPage() {
           { key: "status", label: "Status", icon: Activity, badge: true },
         ]}
         fields={[
-          { key: "expenseCategory", label: "Expense Category", type: "select", options: categories.map((c) => c.expenseCategory), required: true, half: true,
-            autofill: () => ({ expenseSubCategory: "", expenseHead: "" }) },
-          { key: "expenseSubCategory", label: "Expense Sub Category", type: "select", optionsFn: subOptions, required: true, half: true,
-            autofill: () => ({ expenseHead: "" }) },
+          {
+            key: "expenseCategory", label: "Expense Category", type: "select", options: categories.map((c) => c.expenseCategory), required: true, half: true,
+            autofill: () => ({ expenseSubCategory: "", expenseHead: "" })
+          },
+          {
+            key: "expenseSubCategory", label: "Expense Sub Category", type: "select", optionsFn: subOptions, required: true, half: true,
+            autofill: () => ({ expenseHead: "" })
+          },
           { key: "expenseHead", label: "Expense Head", type: "select", optionsFn: headOptions, required: true, half: true },
           { key: "paidDate", label: "Paid Date", type: "date", iso: true, maxToday: true, required: true, half: true },
           { key: "paidAmount", label: "Amount (₹)", type: "number", required: true, half: true },

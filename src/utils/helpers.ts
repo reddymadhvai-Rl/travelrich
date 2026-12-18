@@ -5,6 +5,8 @@ export const statusText = (v) => (v === "Inactive" ? "In-active" : v);
 /* small date helpers used by the sample data in the pages */
 const DAY = 86400000;
 export const addDays = (n) => new Date(Date.now() + n * DAY);
+/* CSV download name with today's date: csvName("Trips") -> "trips-2026-12-18.csv" */
+export const csvName = (name) => `${String(name).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${new Date().toLocaleDateString("en-CA")}.csv`;
 export const isoDay = (n) => addDays(n).toLocaleDateString("en-CA");
 export const fmtDate = (d) =>
   d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });

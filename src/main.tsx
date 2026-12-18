@@ -9,6 +9,7 @@ import { store } from "./redux/store";
 import "./index.css";
 import "./assets/styles/ui-redesign.css";
 import "./assets/styles/view-redesign.css";
+import "./assets/styles/mobile.css"; /* phone layout – loaded last so it overrides the desktop rules */
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

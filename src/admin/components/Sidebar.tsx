@@ -58,7 +58,17 @@ export const menu: any[] = [
       { label: "Challan Type", to: "/master/challan-type", icon: FileWarning },
       ...manageAdd({ label: "Challans", to: "/challans" }, "Challan")
     ]
-  }, { label: "Quotations", icon: FileText, children: manageAdd({ label: "Quotations", to: "/quotations" }, "Quotation", "/quotations/add") },
+  },
+
+  { to: "/leaves", label: "Leaves", icon: CalendarMinus }, { label: "Quotations", icon: FileText, children: manageAdd({ label: "Quotations", to: "/quotations" }, "Quotation", "/quotations/add") },
+  {
+    label: "Attendance", icon: ClipboardCheck, children: [
+      // { label: "Add Attendance", to: "/attendance/add", icon: CalendarPlus },
+      { label: "Today Attendance", to: "/attendance/today", icon: UserCheck },
+      { label: "Month Attendance", to: "/attendance/month", icon: CalendarDays },
+    ],
+  },
+
   { label: "Invoices", icon: FileSpreadsheet, children: manageAdd({ label: "Invoices", to: "/invoices" }, "Invoice", "/invoices/add") },
   { label: "Payslips", icon: ReceiptText, children: manageAdd({ label: "Payslips", to: "/payslips" }, "Payslip", "/payslips/add") },
   { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company")] },
@@ -80,14 +90,7 @@ export const menu: any[] = [
     ],
   },
   { to: "/tracking", label: "Tracking", icon: MapPin },
-  {
-    label: "Attendance", icon: ClipboardCheck, children: [
-      { label: "Add Attendance", to: "/attendance/add", icon: CalendarPlus },
-      { label: "Today Attendance", to: "/attendance/today", icon: UserCheck },
-      { label: "Month Attendance", to: "/attendance/month", icon: CalendarDays },
-    ],
-  },
-  { to: "/leaves", label: "Leaves", icon: CalendarMinus },
+
   // { to: "/payroll", label: "Payroll", icon: Banknote },
   {
     label: "Team", icon: UsersRound, children: [

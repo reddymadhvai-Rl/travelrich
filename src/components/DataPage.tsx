@@ -22,7 +22,7 @@ import SearchBar from "./SearchBar";
 import "../assets/styles/controls.css";
 import { toMobile } from "../common/validation";
 import { clipLimit, clipText } from "../utils/helpers";
-import { fmtDate, fmtTime, statusText } from "../utils/helpers";
+import { fmtDate, fmtTime, statusText, csvName } from "../utils/helpers";
 
 const NO_MASTER = { items: [], loaded: false, fetching: false, saving: false, busyId: null, error: "" };
 const NO_STORE = createStore([]);
@@ -399,7 +399,7 @@ export default function DataPage({
     const csv = [cols.map((c) => esc(c.label)).join(","), ...list.map((r) => cols.map((c) => esc(c.id ? r.id : statusText(r[c.key]))).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = `${title.toLowerCase()}.csv`;
+    a.download = csvName(title);
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -572,7 +572,7 @@ export default function DataPage({
 
         {/* table */}
         <div className={`zscroll zscroll-fit ${refreshing && !loading ? "zrefreshing" : ""}`} role="region" aria-label={`${title} table`} aria-busy={loading || refreshing}>
-          <table className={`ztable ${dense ? "dense" : ""}`} >
+          <table className={`ztable mcards ${dense ? "dense" : ""}`} >
             <thead>
               <tr>
                 {tableCols.map((c) => {
@@ -587,10 +587,10 @@ export default function DataPage({
                 return (
                   <tr key={r.id} className={`${r.cancelled ? "row-cancelled" : ""} ${busyId === r.id ? "row-busy" : ""}`}>
                     {tableCols.map((c) => (
-                      <td key={c.key} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
+                      <td key={c.key} data-label={c.label} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
                     ))}
                     {!readOnly && (
-                      <td className="actcol">
+                      <td className="actcol" data-label="Actions">
                         <span className="zacts">
                           {busyId === r.id && <span className="zspinner" role="status" aria-label="Please wait" />}
                           <button onClick={() => (viewPath ? navigate(viewPath(r)) : openView(r))} title="View" aria-label={`View ${singular.toLowerCase()}`}><Eye size={16} /></button>

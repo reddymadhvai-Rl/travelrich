@@ -1,0 +1,371 @@
+.vc-page {
+    padding: 20px
+}
+
+.vc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px
+}
+
+.vc-top h4 {
+    margin: 0;
+    font-weight: 700
+}
+
+.vc-top p {
+    margin: 2px 0 0;
+    color: #6b7280;
+    font-size: 13px
+}
+
+.vc-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #2563eb;
+    color: #fff;
+    border: 0;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer
+}
+
+.vc-btn-primary:disabled {
+    opacity: .6;
+    cursor: not-allowed
+}
+
+.vc-btn-ghost {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer
+}
+
+.vc-btn-danger {
+    background: #dc2626;
+    color: #fff;
+    border: 0;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer
+}
+
+.vc-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 14px
+}
+
+.vc-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: 0;
+    padding: 10px 14px;
+    color: #6b7280;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+    cursor: pointer
+}
+
+.vc-tabs button.on {
+    color: #2563eb;
+    border-bottom-color: #2563eb
+}
+
+.vc-count {
+    background: #eef2ff;
+    color: #2563eb;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 10px
+}
+
+.vc-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 380px;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0 10px;
+    margin-bottom: 14px
+}
+
+.vc-search input {
+    flex: 1;
+    border: 0;
+    outline: 0;
+    padding: 9px 0;
+    font-size: 14px;
+    background: transparent
+}
+
+.vc-search button {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: #6b7280
+}
+
+.vc-table-wrap {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow-x: auto
+}
+
+.vc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px
+}
+
+.vc-table th {
+    background: #f9fafb;
+    text-align: left;
+    padding: 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: #6b7280;
+    white-space: nowrap
+}
+
+.vc-table th svg {
+    vertical-align: -2px;
+    margin-right: 4px
+}
+
+.vc-table td {
+    padding: 12px;
+    border-top: 1px solid #f1f5f9;
+    vertical-align: middle
+}
+
+.vc-empty {
+    text-align: center;
+    color: #9ca3af;
+    padding: 30px !important
+}
+
+.vc-chip {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 12px;
+    margin: 0 4px 4px 0
+}
+
+.vc-status {
+    border: 0;
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer
+}
+
+.vc-status.act {
+    background: #16a34a
+}
+
+.vc-status.inact {
+    background: #dc2626
+}
+
+.vc-row-actions {
+    display: flex;
+    gap: 6px
+}
+
+.vc-row-actions button {
+    border: 0;
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 6px;
+    border-radius: 8px;
+    cursor: pointer
+}
+
+.vc-row-actions button.del {
+    background: #fee2e2;
+    color: #dc2626
+}
+
+/* Drawer */
+.vc-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .45);
+    z-index: 1050;
+    display: flex;
+    justify-content: flex-end
+}
+
+.vc-drawer {
+    width: 480px;
+    max-width: 100%;
+    height: 100%;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, .15);
+    animation: vcIn .22s ease
+}
+
+@keyframes vcIn {
+    from {
+        transform: translateX(100%)
+    }
+
+    to {
+        transform: none
+    }
+}
+
+.vc-drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e5e7eb
+}
+
+.vc-drawer-head h5 {
+    margin: 0;
+    font-weight: 700
+}
+
+.vc-x {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: #6b7280
+}
+
+.vc-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px
+}
+
+.vc-drawer-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 14px 20px;
+    border-top: 1px solid #e5e7eb
+}
+
+.vc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px
+}
+
+.vc-field label {
+    font-size: 13px;
+    font-weight: 600
+}
+
+.vc-field label span,
+.vc-err {
+    color: #dc2626
+}
+
+.vc-err {
+    font-size: 12px
+}
+
+.vc-field input,
+.vc-field select {
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff
+}
+
+.vc-field input:focus,
+.vc-field select:focus {
+    outline: 0;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px #dbeafe
+}
+
+.vc-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    background: #f9fafb
+}
+
+.vc-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px
+}
+
+.vc-icon-btn {
+    border: 0;
+    background: #fee2e2;
+    color: #dc2626;
+    padding: 6px;
+    border-radius: 8px;
+    cursor: pointer
+}
+
+.vc-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px dashed #2563eb;
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    justify-content: center
+}
+
+/* Delete confirm */
+.vc-confirm {
+    margin: auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 22px;
+    width: 360px;
+    max-width: 90%
+}
+
+.vc-confirm h5 {
+    margin: 0 0 6px
+}
+
+.vc-confirm p {
+    color: #6b7280;
+    font-size: 14px
+}
+
+.vc-confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 14px
+}

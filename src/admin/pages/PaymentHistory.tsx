@@ -4,7 +4,7 @@ import { ArrowLeft, History, IndianRupee, Wallet, ArrowDownToLine, Receipt, X, D
 import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
-import { addDays, fmtDate } from "../../utils/helpers";
+import { addDays, fmtDate, csvName } from "../../utils/helpers";
 
 /* ---- sample data ---- */
 const bk = (id, customer, from, to, vehicle, driver, d, travelTime, amount, advance, paid, discount, status, notes) => ({
@@ -78,7 +78,7 @@ export default function PaymentHistory() {
     const csv = [head.join(","), ...rows.map((r) => [r.id, r.date, r.booking, r.customer, r.type, r.mode, r.ref, r.by, r.amount].map(esc).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "payment-history.csv"; a.click(); URL.revokeObjectURL(a.href);
+    a.download = csvName("payment-history"); a.click(); URL.revokeObjectURL(a.href);
   };
 
   return (

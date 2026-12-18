@@ -95,6 +95,12 @@ export const ENDPOINTS = {
     getById: (id) => `/leaves/getById/${id}`,
     updateStatus: (id) => `/admin/leaves/updateStatus/${id}`,
   },
+  /* Attendance (admin): daily (POST), employee-monthly (POST), monthly-summary (POST). Dates are "dd-MM-yyyy". */
+  attendance: {
+    daily: "/admin/attendance/daily",
+    employeeMonthly: "/admin/attendance/employee-monthly",
+    monthlySummary: "/admin/attendance/monthly-summary",
+  },
   bloodGroups: { list: "/admin/bloodGroups/list" }, // view only – no create / update / delete
   companyTypes: crud("/admin/companyTypes"),
   licenseTypes: crud("/admin/licenseTypes"),

@@ -97,7 +97,7 @@ export default function VehiclesList() {
 
 
         <div className="zscroll zscroll-fit">
-          <table className="ztable">
+          <table className="ztable mcards">
             <thead>
               <tr>
                 <th>ID</th>
@@ -110,16 +110,16 @@ export default function VehiclesList() {
               {pageRows.map((v) => {
                 return (
                   <tr key={v.id}>
-                    <td>{list.indexOf(v) + 1}</td>
-                    <td className="prim">{v.regNo}</td>
-                    <td>{v.make || <span className="zmuted">N/A</span>}</td>
-                    <td>{v.model || <span className="zmuted">N/A</span>}</td>
-                    <td>{v.type || <span className="zmuted">N/A</span>}</td>
-                    <td>{v.seats || <span className="zmuted">N/A</span>}</td>
-                    <td className="zst">{v.status === "Inactive"
+                    <td data-label="ID">{list.indexOf(v) + 1}</td>
+                    <td data-label="Vehicle Number" className="prim">{v.regNo}</td>
+                    <td data-label="Vehicle Make">{v.make || <span className="zmuted">N/A</span>}</td>
+                    <td data-label="Vehicle Model">{v.model || <span className="zmuted">N/A</span>}</td>
+                    <td data-label="Vehicle Type">{v.type || <span className="zmuted">N/A</span>}</td>
+                    <td data-label="Seating (P+D)">{v.seats || <span className="zmuted">N/A</span>}</td>
+                    <td data-label="Status" className="zst">{v.status === "Inactive"
                       ? <span className="zpill st-gray">In-active</span>
                       : <span className="zpill st-teal">Active</span>}</td>
-                    <td className="actcol">
+                    <td className="actcol" data-label="Actions">
                       <span className="zacts">
                         <button onClick={() => { const t = tracking.find((x) => x.vehicle.replace(/\s+/g, "") === String(v.regNo).replace(/\s+/g, "")); nav(t ? `/tracking/${t.id}` : "/tracking"); }} title="Location" aria-label="Location"><MapPin size={16} /></button>
                         <button onClick={() => nav(`/vehicles/${v.id}`)} title="View" aria-label="View"><Eye size={16} /></button>

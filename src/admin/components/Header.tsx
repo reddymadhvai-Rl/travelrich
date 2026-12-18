@@ -31,8 +31,6 @@ const bookings = [
 ];
 
 
-
-
 /* ---------- Google-style search bar ---------- */
 function GoogleSearch() {
   const vehicles = useVehicles();
@@ -62,7 +60,7 @@ function GoogleSearch() {
     setFocus(false);
   };
   const google = () => {
-    window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, "_blank", "noopener");
+    window.open(``, "_blank", "noopener");
     setFocus(false);
   };
 
@@ -206,7 +204,7 @@ function PageActions() {
   if (!pathname.startsWith("/tracking")) return null;
   return (
     <div className="page-actions">
-      <button className="icon-round" title="Cancel / close page" aria-label="Cancel"         onClick={() => (window.history.length > 1 ? nav(-1) : nav("/"))}>
+      <button className="icon-round" title="Cancel / close page" aria-label="Cancel" onClick={() => (window.history.length > 1 ? nav(-1) : nav("/"))}>
         <X size={18} />
       </button>
     </div>

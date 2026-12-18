@@ -7,7 +7,7 @@ import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
 import AssignVehicleModal from "../components/Modal/AssignVehicleModal";
-import { useVehicles, removeVehicle, docState } from "../../redux/stores/vehicleStore";
+import { useVehicles, removeVehicle, docState, VEHICLE_STATUS } from "../../redux/stores/vehicleStore";
 import { apiError } from "../../redux/api/masterApi";
 
 /* ---- sample data ---- */
@@ -50,11 +50,8 @@ export default function VehiclesList() {
     { label: "Documents Expired", icon: FileWarning, test: (v) => docState(v).expired.length > 0 },
   ];
 
-  const FILTERS = [
-    ["type", "Type"], ["make", "Make"], ["fuel", "Fuel"], ["ownership", "Ownership"], ["branch", "Branch"], ["status", "Status", true],
-  ];
-  const optionsOf = (k) => [...new Set(vehicles.map((v) => v[k]).filter(Boolean))].map(String);
-  const filterDefs = FILTERS.map(([k, label]) => ({ key: k, label, kind: "select", options: optionsOf(k) }));
+  /* only a Status filter (inline dropdown, no filter-panel icon) */
+  const filterDefs = [{ key: "status", label: "Status", kind: "select", options: VEHICLE_STATUS }];
   const activeFilters = countFilters(filterDefs, fv);
 
   const list = useMemo(() => {
@@ -113,7 +110,7 @@ export default function VehiclesList() {
               {pageRows.map((v) => {
                 return (
                   <tr key={v.id}>
-                <td>{list.indexOf(v) + 1}</td>
+                    <td>{list.indexOf(v) + 1}</td>
                     <td className="prim">{v.regNo}</td>
                     <td>{v.make || <span className="zmuted">N/A</span>}</td>
                     <td>{v.model || <span className="zmuted">N/A</span>}</td>

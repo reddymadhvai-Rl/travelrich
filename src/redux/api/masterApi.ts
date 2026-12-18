@@ -19,10 +19,11 @@ const baseUi = (row) => ({ ...row, status: row.status === false || row.status ==
 export function createMasterApi(module, keys, opts: any = {}) {
   const ep = ENDPOINTS[module]; // URLs come from services/config.js
   /* opts.toUi(row) / opts.toApi(form) let a module reshape its data (e.g. Site Location branch + numbers) */
-  const toUi = (row) => (opts.toUi ? opts.toUi(baseUi(row)) : baseUi(row));
+  /* opts.rawStatus: the module's `status` is not active / inactive (Trips: 1-4) – leave it alone and do not send it on create / update */
+  const toUi = (row) => { const b = opts.rawStatus ? row : baseUi(row); return opts.toUi ? opts.toUi(b) : b; };
   const toApi = (form) => ({
     ...(opts.toApi ? opts.toApi(form) : Object.fromEntries(keys.map((k) => [k, typeof form[k] === "string" ? form[k].trim() : form[k] ?? ""]))),
-    status: form.status !== "Inactive",
+    ...(opts.rawStatus ? {} : { status: form.status !== "Inactive" }),
   });
   const PAGE = 100;
   return {
@@ -32,7 +33,9 @@ export function createMasterApi(module, keys, opts: any = {}) {
       let page = 1;
       let totalPages = 1;
       do {
-        const { data } = await api.post(ep.list, { page, limit: PAGE, search: "", pagination: true, status: "", ...(opts.listParams || {}) });
+        const body: any = { page, limit: PAGE, search: "", pagination: true, status: "", ...(opts.listParams || {}) };
+        (opts.omitKeys || []).forEach((k) => delete body[k]); // keys this list API does not accept (Trips: search)
+        const { data } = await api.post(ep.list, body);
         out.push(...(data.data || []));
         totalPages = data.totalPages || 1;
         page += 1;

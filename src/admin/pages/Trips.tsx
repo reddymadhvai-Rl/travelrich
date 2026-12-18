@@ -1,78 +1,92 @@
-import { Navigation, UserRound, Car, MapPin, CalendarDays, Clock, Activity } from "lucide-react";
+import { Navigation, UserRound, Car, MapPin, CalendarDays, Clock, Activity, Gauge } from "lucide-react";
 import DataPage from "../../components/DataPage";
-import { vOneOf, vSelectReq, firstError } from "../../common/validation";
-import { tripStore, useRoutes, useStore, tripWhen } from "../../redux/stores/masterStore";
+import { vSelectReq, firstError } from "../../common/validation";
 import { useDrivers } from "../../redux/stores/useDrivers";
 import { useVehicles } from "../../redux/stores/vehicleStore";
+import { useRouteLocations } from "../../redux/stores/masterHooks";
+import { TRIP_STATUS } from "../../redux/api/tripApi";
 
-const STATUS = ["Scheduled", "Ongoing", "Completed", "Cancelled"];
-
-/* Trips: pick a Driver and Vehicle, the From / To location (both are dropdowns that list the Routes)
-   and the pickup and drop date & time. */
+/* Trips (API /trips): pick a Driver and Vehicle (dropdowns), the From / To location (the Route Locations master) and the trip date,
+   pickup time and drop time. The status is set by the driver app (start / end) – the admin cannot edit it.
+   Edit and Delete exist only while the trip is still Scheduled (not started). */
 export default function TripsPage() {
-  const routes = useRoutes();
-  const drivers = useDrivers().filter((d) => d.status !== "Inactive").map((d) => d.name);
-  const vehicles = useVehicles().map((v) => v.number);
+  const routes = useRouteLocations();
+  const routeNames = [...new Set(routes.map((r: any) => r.routeLocationName))] as string[];
+  const driverRows = useDrivers().filter((d: any) => d.status !== "Inactive");
+  const drivers = driverRows.map((d: any) => d.name);
+  const vehicleRows = useVehicles() as any[];
+  const vehicles = vehicleRows.map((v) => v.number);
   /* keep the value of the record being edited selectable even if it is no longer in the list */
   const pick = (list, f, key, all, editId) => list.includes(f[key]) || all.some((x) => x.id === editId && x[key] === f[key]);
 
   const validate = (f, editId, all) => {
-    const sameDay = f.pickupDate && f.pickupDate === f.dropDate;
-    const dropBeforePickup = f.pickupDate && f.dropDate && f.dropDate < f.pickupDate;
-    const dropTimeBefore = sameDay && f.pickupTime && f.dropTime && f.dropTime <= f.pickupTime;
+    const dropTimeBefore = f.pickupTime && f.dropTime && f.dropTime <= f.pickupTime;
     const sameLocation = String(f.fromLocation || "").trim() && String(f.fromLocation || "").trim().toLowerCase() === String(f.toLocation || "").trim().toLowerCase();
     return {
       driver: firstError(vSelectReq(f.driver, "Driver"), pick(drivers, f, "driver", all, editId) ? "" : "Select a driver from the list"),
       vehicle: firstError(vSelectReq(f.vehicle, "Vehicle"), pick(vehicles, f, "vehicle", all, editId) ? "" : "Select a vehicle from the list"),
-      fromLocation: firstError(vSelectReq(f.fromLocation, "From location"), pick(routes, f, "fromLocation", all, editId) ? "" : "Select a From location from the list"),
+      fromLocation: firstError(vSelectReq(f.fromLocation, "From location"), pick(routeNames, f, "fromLocation", all, editId) ? "" : "Select a From location from the list"),
       toLocation: firstError(
         vSelectReq(f.toLocation, "To location"),
-        pick(routes, f, "toLocation", all, editId) ? "" : "Select a To location from the list",
+        pick(routeNames, f, "toLocation", all, editId) ? "" : "Select a To location from the list",
         sameLocation ? "To location must be different from From location" : "",
       ),
-      dropDate: dropBeforePickup ? "Drop date cannot be before the pickup date" : "",
       dropTime: dropTimeBefore ? "Drop time must be after the pickup time" : "",
-      status: vOneOf(f.status, STATUS),
+    };
+  };
+
+  /* ids and coordinates the API needs, resolved from the picked names (runs before the create / update call) */
+  const transform = (d) => {
+    const from: any = routes.find((r: any) => r.routeLocationName === d.fromLocation);
+    const to: any = routes.find((r: any) => r.routeLocationName === d.toLocation);
+    return {
+      /* the API's empId is the driver's login id (authId), not the employee-details id */
+      empId: driverRows.find((x: any) => x.name === d.driver)?.authId,
+      vehicleId: vehicleRows.find((x) => x.number === d.vehicle)?.id,
+      ...(from ? { fromLatitude: from.latitude, fromLongitude: from.longitude } : {}),
+      ...(to ? { toLatitude: to.latitude, toLongitude: to.longitude } : {}),
     };
   };
 
   return (
     <DataPage
-      title="Trips" singular="Trip" idPrefix="TR" store={tripStore} validate={validate} noDuplicate statusFilter={STATUS}
-      subtitle="Trips with driver, vehicle, from / to location and pickup / drop time"
-      /* the table shows "date, time" together – the form keeps date and time separate */
-      transform={(d) => ({ pickup: tripWhen(d.pickupDate, d.pickupTime), drop: tripWhen(d.dropDate, d.dropTime) })}
+      title="Trips" singular="Trip" idPrefix="TR" master="trips" validate={validate} noDuplicate noFilter statusFilter={TRIP_STATUS}
+      subtitle="Trips with driver, vehicle, from / to location, date and pickup / drop time"
+      transform={transform}
+      canEdit={(r) => r.statusNo === 1}
       tabs={[
         { label: "All Trips", icon: Navigation },
         { label: "Scheduled", icon: CalendarDays, test: (r) => r.status === "Scheduled" },
         { label: "Ongoing", icon: Activity, test: (r) => r.status === "Ongoing" },
         { label: "Completed", icon: Clock, test: (r) => r.status === "Completed" },
+        { label: "Cancelled", icon: Clock, test: (r) => r.status === "Cancelled" },
       ]}
-      listKeys={["id", "driver", "vehicle", "fromLocation", "toLocation", "pickup", "drop", "status"]}
+      listKeys={["id", "driver", "vehicle", "fromLocation", "toLocation", "tripDate", "pickupTime", "dropTime", "status"]}
       columns={[
         { key: "id", label: "ID", id: true },
         { key: "fromLocation", label: "From Location", icon: MapPin, primary: true },
         { key: "toLocation", label: "To Location", icon: MapPin },
         { key: "driver", label: "Driver", icon: UserRound },
         { key: "vehicle", label: "Vehicle", icon: Car },
-        { key: "pickup", label: "Pickup", icon: CalendarDays },
-        { key: "drop", label: "Drop", icon: CalendarDays },
-        { key: "pickupDate", label: "Pickup Date", icon: CalendarDays, date: true },
+        { key: "tripDate", label: "Trip Date", icon: CalendarDays, date: true },
         { key: "pickupTime", label: "Pickup Time", icon: Clock, time: true },
-        { key: "dropDate", label: "Drop Date", icon: CalendarDays, date: true },
         { key: "dropTime", label: "Drop Time", icon: Clock, time: true },
         { key: "status", label: "Status", icon: Activity, badge: true },
       ]}
       fields={[
-        { key: "fromLocation", label: "From Location", type: "select", options: routes, required: true, placeholder: "Select from location", half: true },
-        { key: "toLocation", label: "To Location", type: "select", options: routes, required: true, placeholder: "Select to location", half: true },
+        { key: "fromLocation", label: "From Location", type: "select", options: routeNames, required: true, placeholder: "Select from location", half: true },
+        { key: "toLocation", label: "To Location", type: "select", options: routeNames, required: true, placeholder: "Select to location", half: true },
         { key: "driver", label: "Driver", type: "select", options: drivers, required: true, placeholder: "Select driver", half: true },
         { key: "vehicle", label: "Vehicle", type: "select", options: vehicles, required: true, placeholder: "Select vehicle", half: true },
-        { key: "pickupDate", label: "Pickup Date", type: "date", required: true, half: true },
+        { key: "tripDate", label: "Trip Date", type: "date", iso: true, required: true },
         { key: "pickupTime", label: "Pickup Time", type: "time", required: true, half: true, noFilter: true },
-        { key: "dropDate", label: "Drop Date", type: "date", required: true, half: true },
         { key: "dropTime", label: "Drop Time", type: "time", required: true, half: true, noFilter: true },
-        { key: "status", label: "Status", type: "select", options: STATUS, default: "Scheduled" },
+      ]}
+      viewFields={[
+        { key: "startMeterReading", label: "Start Meter Reading", icon: Gauge, noFilter: true },
+        { key: "endMeterReading", label: "End Meter Reading", icon: Gauge, noFilter: true },
+        { key: "createdByName", label: "Created By", icon: UserRound, noFilter: true },
+        { key: "createdAt", label: "Created At", icon: CalendarDays, noFilter: true },
       ]}
     />
   );

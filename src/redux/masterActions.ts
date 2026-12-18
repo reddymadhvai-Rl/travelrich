@@ -5,6 +5,8 @@ import { getAllLeaveTypes, createLeaveType, updateLeaveType, deleteLeaveType } f
 import { getAllSupportTitles, createSupportTitle, updateSupportTitle, deleteSupportTitle } from "./slices/master/supportTitleSlice";
 import { getAllMaritalStatuses, createMaritalStatus, updateMaritalStatus, deleteMaritalStatus } from "./slices/master/maritalStatusSlice";
 import { getAllSiteLocations, createSiteLocation, updateSiteLocation, deleteSiteLocation } from "./slices/master/siteLocationSlice";
+import { getAllRouteLocations, createRouteLocation, updateRouteLocation, deleteRouteLocation } from "./slices/master/routeLocationSlice";
+import { getAllTrips, createTrip, updateTrip, deleteTrip } from "./slices/master/tripSlice";
 import { getAllExpenseCategories, createExpenseCategory, updateExpenseCategory, deleteExpenseCategory } from "./slices/master/expenseCategorySlice";
 import { getAllBloodGroups } from "./slices/master/bloodGroupSlice";
 import { getAllCompanyTypes } from "./slices/master/companyTypeSlice";
@@ -30,6 +32,8 @@ export const masterActions: Record<string, any> = {
   supportTitles: { fetchAll: getAllSupportTitles, create: createSupportTitle, update: updateSupportTitle, remove: deleteSupportTitle },
   maritalStatuses: { fetchAll: getAllMaritalStatuses, create: createMaritalStatus, update: updateMaritalStatus, remove: deleteMaritalStatus },
   siteLocation: { fetchAll: getAllSiteLocations, create: createSiteLocation, update: updateSiteLocation, remove: deleteSiteLocation },
+  routeLocation: { fetchAll: getAllRouteLocations, create: createRouteLocation, update: updateRouteLocation, remove: deleteRouteLocation },
+  trips: { fetchAll: getAllTrips, create: createTrip, update: updateTrip, remove: deleteTrip },
   expenseCategories: { fetchAll: getAllExpenseCategories, create: createExpenseCategory, update: updateExpenseCategory, remove: deleteExpenseCategory },
   bloodGroups: { fetchAll: getAllBloodGroups },
   companyTypes: { fetchAll: getAllCompanyTypes },

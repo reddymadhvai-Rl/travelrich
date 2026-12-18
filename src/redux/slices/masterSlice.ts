@@ -6,6 +6,8 @@ import leaveTypes from "./master/leaveTypeSlice";
 import supportTitles from "./master/supportTitleSlice";
 import maritalStatuses from "./master/maritalStatusSlice";
 import siteLocation from "./master/siteLocationSlice";
+import routeLocation from "./master/routeLocationSlice";
+import trips from "./master/tripSlice";
 import expenseCategories from "./master/expenseCategorySlice";
 import bloodGroups from "./master/bloodGroupSlice";
 import companyTypes from "./master/companyTypeSlice";
@@ -22,7 +24,7 @@ import challans from "./challanSlice";
 
 /* Index only: each page's logic lives in its own slice file. state.master.<name> */
 const masters = {
-  fuelTypes, vehicleCategory, vehicleMake, leaveTypes, supportTitles, maritalStatuses, siteLocation, expenseCategories, bloodGroups, companyTypes, licenseTypes, salaryTypes, challanTypes, vehicleModels, expenseSubCategories, expenseHeads, leaves, expenses, users, challans,
+  fuelTypes, vehicleCategory, vehicleMake, leaveTypes, supportTitles, maritalStatuses, siteLocation, routeLocation, trips, expenseCategories, bloodGroups, companyTypes, licenseTypes, salaryTypes, challanTypes, vehicleModels, expenseSubCategories, expenseHeads, leaves, expenses, users, challans,
 };
 export type MasterName = keyof typeof masters;
 

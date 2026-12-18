@@ -74,6 +74,11 @@ export const ENDPOINTS = {
   leaveTypes: crud("/admin/leaveTypes"),
   supportTitles: crud("/admin/supportTitles"),
   siteLocation: crud("/admin/siteLocation"),
+  /* Route Locations (Master Data -> Routes): create (POST), list (POST, filters search / status / branchId), getById/:id, update/:id (PUT), delete/:id */
+  routeLocation: { ...crud("/admin/routeLocation"), getById: (id) => `/admin/routeLocation/getById/${id}` },
+  /* Trips (admin / supervisor): create (POST), list (POST), getById/:id, update/:id (PUT) and delete/:id – the last two only before the trip is started.
+     The driver app uses /trips/driver/today | upcoming | completed | start/:id | end/:id (not used by this web panel). */
+  trips: { ...crud("/trips"), getById: (id) => `/trips/getById/${id}` },
   maritalStatuses: crud("/admin/maritalStatuses"),
   /* Expenses: create / update are multipart form data (receipts = files); updateStatus { status: 2 Approve | 3 Reject, remarks } */
   expenses: {

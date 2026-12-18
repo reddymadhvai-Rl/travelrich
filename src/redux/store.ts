@@ -7,6 +7,8 @@ import leaveTypesReducer from "./slices/master/leaveTypeSlice";
 import supportTitlesReducer from "./slices/master/supportTitleSlice";
 import maritalStatusesReducer from "./slices/master/maritalStatusSlice";
 import siteLocationReducer from "./slices/master/siteLocationSlice";
+import routeLocationReducer from "./slices/master/routeLocationSlice";
+import tripsReducer from "./slices/master/tripSlice";
 import expenseCategoriesReducer from "./slices/master/expenseCategorySlice";
 import bloodGroupsReducer from "./slices/master/bloodGroupSlice";
 import companyTypesReducer from "./slices/master/companyTypeSlice";
@@ -37,6 +39,8 @@ export const store = configureStore({
     supportTitles: supportTitlesReducer,
     maritalStatuses: maritalStatusesReducer,
     siteLocation: siteLocationReducer,
+    routeLocation: routeLocationReducer,
+    trips: tripsReducer,
     expenseCategories: expenseCategoriesReducer,
     bloodGroups: bloodGroupsReducer,
     companyTypes: companyTypesReducer,

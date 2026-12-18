@@ -36,4 +36,6 @@ export const useExpenseSubCategories = () => useMasterNames("expenseSubCategorie
 export const useExpenseCategories = () => useMasterNames("expenseCategories", "expenseCategory");
 export const useExpenseHeads = () => useMasterNames("expenseHeads", "title");
 export const useLeaveTypes = () => useMasterNames("leaveTypes", "leaveType");
+/* active Route Locations (full rows: name + coordinates) – the From / To dropdowns of Trips */
+export const useRouteLocations = () => useMasterRows("routeLocation");
 export const useSupportTitles = () => useMasterNames("supportTitles", "title");

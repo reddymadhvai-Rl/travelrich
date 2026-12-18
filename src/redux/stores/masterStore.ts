@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import { fmtDate, addDays, fmtTime } from "../../utils/helpers";
 
 /* Tiny external store factory – lets a DataPage (Master Data screens) and other
    forms (e.g. the Vehicle form) share the same list of records. */
@@ -62,26 +61,3 @@ export const driverStore = createCrudStore([
   sampleDriver(4, "Anil Yadav", "9866044556", "Male", "Hyderabad", "2022-01-20", 16000, "Inactive"),
 ]);
 export const useStates = () => activeNames(useStore(stateStore));
-
-/* ---------- Routes (Master Data – static page for now, swap for an API later) ---------- */
-export const routeStore = createStore([
-  { id: 1, name: "Hyderabad", latitude: "17.385", longitude: "78.4867", status: "Active" },
-  { id: 2, name: "Hyderabad", latitude: "17.385", longitude: "78.4867", status: "Active" },
-  { id: 3, name: "Madhapur", latitude: "17.4399", longitude: "78.3908", status: "Active" },
-  { id: 4, name: "Secunderabad", latitude: "17.4399", longitude: "78.4983", status: "Inactive" },
-]);
-export const useRoutes = () => activeNames(useStore(routeStore));
-
-/* ---------- Trips (Route + Driver + Vehicle, from / to, pickup and drop date & time) ---------- */
-/* shown in the Trips table:  "12 Dec 2026, 09:30 AM" */
-export const tripWhen = (date, time) => (date && time ? `${date}, ${fmtTime(time)}` : date || "");
-const sampleTrip = (id, route, driver, vehicle, from, to, d1, t1, d2, t2, status) => ({
-  id, route, driver, vehicle, fromLocation: from, toLocation: to,
-  pickupDate: fmtDate(addDays(d1)), pickupTime: t1, dropDate: fmtDate(addDays(d2)), dropTime: t2,
-  pickup: tripWhen(fmtDate(addDays(d1)), t1), drop: tripWhen(fmtDate(addDays(d2)), t2), status,
-});
-export const tripStore = createStore([
-  sampleTrip(1, "Hyderabad – Vijayawada", "Ramesh Kumar", "TS 09 UA 1234", "Hyderabad", "Vijayawada", 0, "06:30", 0, "12:30", "Ongoing"),
-  sampleTrip(2, "Madhapur – Airport", "Suresh Reddy", "TS 08 UB 4521", "Madhapur", "Shamshabad Airport", 1, "09:00", 1, "10:30", "Scheduled"),
-  sampleTrip(3, "Hyderabad – Bengaluru", "Mahesh Goud", "AP 28 TC 7788", "Hyderabad", "Bengaluru", -2, "20:00", -1, "06:00", "Completed"),
-]);

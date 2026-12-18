@@ -176,7 +176,7 @@ function PasswordInput({ id, value, onChange, placeholder }: any) {
 export default function DataPage({
   title, singular, subtitle, columns, fields = [], initial, idPrefix = "ID", tabs = [], readOnly = false, trackOf,
   headActions, barFilters, /* barFilters: extra controls inside the search bar */ onRefresh, /* onRefresh: clears the page's own filters (e.g. date range) and reloads */ transform, store, newPath, editPath, viewPath, noDuplicate, noFilter, statusFilter,
-  validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ loadRow, /* loadRow(row) -> Promise<row>: fetch the full record (getById) before View / Edit */ viewFields, /* extra read-only fields shown only in the View popup */ master, /* master = Redux slice name in store.ts (redux/masterActions.ts) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
+  validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, canEdit, /* canEdit(row) -> false hides Edit + Delete for that row (Trips: only before the trip starts) */ noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ loadRow, /* loadRow(row) -> Promise<row>: fetch the full record (getById) before View / Edit */ viewFields, /* extra read-only fields shown only in the View popup */ master, /* master = Redux slice name in store.ts (redux/masterActions.ts) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
 }: any) {
   /* optional shared store (Master Data) – otherwise rows live in local state */
   const shared = useStore(store || NO_STORE);
@@ -439,7 +439,7 @@ export default function DataPage({
     if (c.date) return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? fromInput(v) : v ? v : NA;
     if (Array.isArray(v)) return v.length ? <span className="zclip" title={v.join(", ")}>{v.join(", ")}</span> : NA;
     if (c.rich) { const t = stripHtml(v); return t ? <span className="zclip" title={t}>{t}</span> : NA; }
-    if (c.primary) return readOnly || viewOnly ? <b>{v || "N/A"}</b> : <button type="button" className="zlink" onClick={() => openEdit(r)}>{v || "N/A"}</button>;
+    if (c.primary) return readOnly || viewOnly || (canEdit && !canEdit(r)) ? <b>{v || "N/A"}</b> : <button type="button" className="zlink" onClick={() => openEdit(r)}>{v || "N/A"}</button>;
     return v === undefined || v === "" ? NA : statusText(v);
   };
 
@@ -592,8 +592,8 @@ export default function DataPage({
                         {busyId === r.id && <span className="zspinner" role="status" aria-label="Please wait" />}
                         <button onClick={() => (viewPath ? navigate(viewPath(r)) : openView(r))} title="View" aria-label={`View ${singular.toLowerCase()}`}><Eye size={16} /></button>
                         {!viewOnly && (<>
-                          {!noEdit && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
-                          <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>
+                          {!noEdit && (!canEdit || canEdit(r)) && <button onClick={() => openEdit(r)} disabled={busyId === r.id} title="Edit" aria-label={`Edit ${singular.toLowerCase()}`}><Pencil size={16} /></button>}
+                          {(!canEdit || canEdit(r)) && <button className="del" onClick={() => remove(r)} disabled={busyId === r.id} title="Delete" aria-label={`Delete ${singular.toLowerCase()}`}><Trash2 size={16} /></button>}
                           {!rowActions?.some((a) => !a.inline) && !noDuplicate && (
                             <Menu align="right" fixed trigger={() => <button title="More" aria-label="More"><MoreHorizontal size={16} /></button>}>
                               <button onClick={() => duplicate(r)}><Copy size={15} /> Duplicate</button>

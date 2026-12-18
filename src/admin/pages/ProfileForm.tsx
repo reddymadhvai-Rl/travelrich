@@ -40,11 +40,113 @@ const DATE_ICON_CSS = `
     background-size: 16px 16px;
   }
   .pf .react-datepicker__close-icon { right: 28px; }
+
+  /* collapsible sections: only the first section is open, the rest open on click */
+  .pf [data-pf-head] { cursor: pointer; position: relative; user-select: none; padding-right: 48px; }
+  .pf [data-pf-head]::after {
+    content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+    border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
+    transform: translateY(-70%) rotate(45deg); transition: transform .2s;
+  }
+  .pf [data-pf-sec][data-pf-open="true"] > [data-pf-head]::after { transform: translateY(-30%) rotate(225deg); }
+  .pf [data-pf-sec][data-pf-open="false"] > [data-pf-body] { display: none !important; }
 `;
+
+/* ------------------------------------------------------------------ */
+/* Collapsible sections                                                */
+/* EntryForm draws every section. This hook finds each section by its  */
+/* title, makes the title bar a click-to-open header and hides the     */
+/* fields while the section is closed. The fields stay mounted, so     */
+/* values and validation are not affected.                             */
+/* ------------------------------------------------------------------ */
+const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+
+function findHeading(root: any, title: string) {
+  for (const el of Array.from(root.querySelectorAll("*")) as any[]) {
+    if (norm(el.textContent) !== title) continue;
+    if (Array.from(el.children).some((c: any) => norm(c.textContent) === title)) continue; // want the deepest element
+    return el;
+  }
+  return null;
+}
+
+function commonAncestor(els: any[]) {
+  let a = els[0].parentElement;
+  while (a && !els.every((e) => a.contains(e) && a !== e)) a = a.parentElement;
+  return a;
+}
+
+function useCollapsibleSections(pageRef: any, titles: string[], saveLabel: string, ready: boolean) {
+  const open = useRef<Set<string>>(new Set([titles[0]])); // 1. Personal Details starts open
+  const key = titles.join("|");
+
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root || !ready) return;
+
+    const apply = () => {
+      const heads = titles.map((t) => findHeading(root, t));
+      if (heads.some((h) => !h)) return;
+      const lca = commonAncestor(heads);
+      if (!lca) return;
+      heads.forEach((h: any, i) => {
+        let sec = h;
+        while (sec.parentElement && sec.parentElement !== lca) sec = sec.parentElement;
+        if (sec === h) return; // sections drawn as flat siblings are not supported
+        const kids = Array.from(sec.children) as any[];
+        const head = kids.find((k) => k.contains(h));
+        if (!head || kids.length < 2) return;
+        sec.dataset.pfSec = "1";
+        sec.dataset.pfTitle = titles[i];
+        sec.dataset.pfOpen = open.current.has(titles[i]) ? "true" : "false";
+        head.dataset.pfHead = "1";
+        kids.forEach((k) => { if (k !== head) k.dataset.pfBody = "1"; });
+      });
+    };
+
+    /* click on a section header opens / closes it */
+    const onClick = (e: any) => {
+      const head = e.target.closest?.("[data-pf-head]");
+      if (head && root.contains(head)) {
+        const sec = head.closest("[data-pf-sec]");
+        const t = sec?.dataset.pfTitle;
+        if (t) {
+          if (open.current.has(t)) open.current.delete(t); else open.current.add(t);
+          apply();
+        }
+        return;
+      }
+      /* pressing Save / Update opens every section so no error stays hidden */
+      const btn = e.target.closest?.("button");
+      if (btn && norm(btn.textContent).includes(saveLabel)) {
+        titles.forEach((t) => open.current.add(t));
+        apply();
+      }
+    };
+    const onSubmit = () => { titles.forEach((t) => open.current.add(t)); apply(); };
+
+    root.addEventListener("click", onClick, true);
+    root.addEventListener("submit", onSubmit, true);
+
+    /* EntryForm re-renders: apply again (attributes are not observed, so no loop) */
+    let raf = 0;
+    const mo = new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(apply); });
+    mo.observe(root, { childList: true, subtree: true });
+    apply();
+
+    return () => {
+      root.removeEventListener("click", onClick, true);
+      root.removeEventListener("submit", onSubmit, true);
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [key, saveLabel, ready]); // eslint-disable-line
+}
 
 /* Full-page Add / Edit profile  (routes: /profiles/new, /profiles/:id/edit) – the Dinesh Travels Employee Bio-Data form.
    "User Role" is the first field of 1. Personal Details; driving licence fields are optional for supervisors.
-   Data is loaded and saved through the Employees API (redux/api/employeeApi.ts). */
+   Data is loaded and saved through the Employees API (redux/api/employeeApi.ts).
+   Only 1. Personal Details is open; sections 2 to 9 are collapsed drop-downs. */
 export default function ProfileForm() {
   const { id } = useParams();
   const editId = id ?? null;
@@ -240,6 +342,10 @@ export default function ProfileForm() {
 
   /* a saved profile shows the check box as the server has it */
   useEffect(() => { setSameChoice(raw ? !!raw.presentAddressSameAsPermanent : null); }, [raw]);
+
+  /* section 1 open, sections 2 to 9 collapsed (re-run once the edit record has loaded and the form is on screen) */
+  const formShown = !(editId !== null && !current);
+  useCollapsibleSections(pageRef, sections.map((s) => s.title), editId === null ? "Save Profile" : "Update Profile", formShown);
 
   /* contact number / Aadhaar must be unique across every profile */
   const validate = (f) => {

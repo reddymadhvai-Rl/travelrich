@@ -74,7 +74,7 @@ export default function TripsPage() {
         { key: "tripDate", label: "Trip Date", icon: CalendarDays, date: true },
         { key: "pickupTime", label: "Pickup Time", icon: Clock, time: true },
         { key: "dropTime", label: "Drop Time", icon: Clock, time: true },
-        { key: "createdByName", label: "Created By", icon: UserRound },
+        // { key: "createdByName", label: "Created By", icon: UserRound },
         { key: "status", label: "Status", icon: Activity, badge: true },
       ]}
       fields={[

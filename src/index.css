@@ -4412,3 +4412,20 @@ tr.att-sel td {
   color: #2563eb;
   font-weight: 600;
 }
+
+/* closed section: no underline, no gap, so only the card border shows */
+.pf [data-pf-sec][data-pf-open="false"]>[data-pf-head],
+.pf [data-pf-sec][data-pf-open="false"]>[data-pf-head]>* {
+  border-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.pf [data-pf-sec][data-pf-open="false"] {
+  padding-bottom: 16px !important;
+}
+
+.pf [data-pf-sec][data-pf-open="false"]>[data-pf-head] {
+  display: flex;
+  align-items: center;
+}

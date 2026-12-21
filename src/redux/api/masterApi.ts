@@ -78,25 +78,6 @@ export const salaryTypesApi = createMasterApi("salaryTypes", ["name", "descripti
 export const leaveTypesApi = createMasterApi("leaveTypes", ["leaveType"]);
 export const supportTitlesApi = createMasterApi("supportTitles", ["title"]);
 export const responseTypesApi = createMasterApi("responseTypes", ["title"]);
-/* Vehicle Checklist: the form holds the Response Type TITLE and "details"; the API wants responseTypeId (resolved in the slice) and
-   checklistDetails, and returns responseTypeTitle. remarks may come back as null. */
-export const vehicleChecklistsApi = createMasterApi("vehicleChecklists", [], {
-  listParams: { responseTypeId: "" }, // list also accepts a responseTypeId filter – empty = all
-  toUi: (r) => ({
-    ...r,
-    details: r.checklistDetails ?? "",
-    responseType: r.responseTypeTitle || nameOf(r.responseType, "title") || "",
-    remarks: r.remarks ?? "",
-    displayOrder: r.displayOrder ?? "",
-  }),
-  toApi: (f) => ({
-    particulars: String(f.particulars ?? "").trim(),
-    checklistDetails: String(f.details ?? "").trim(),
-    responseTypeId: Number(f.responseTypeId),
-    remarks: String(f.remarks ?? "").trim(),
-    displayOrder: Number(f.displayOrder) || 0,
-  }),
-});
 export const vehicleMakeApi = createMasterApi("vehicleMake", ["title"]);
 /* Expense Sub Category: the form shows the category NAME, the API wants expenseCategoryId (resolved in the slice). */
 export const expenseSubCategoriesApi = createMasterApi("expenseSubCategories", [], {

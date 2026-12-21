@@ -13,7 +13,6 @@ import { getAllCompanyTypes } from "./slices/master/companyTypeSlice";
 import { getAllLicenseTypes } from "./slices/master/licenseTypeSlice";
 import { getAllSalaryTypes } from "./slices/master/salaryTypeSlice";
 import { getAllResponseTypes, createResponseType, updateResponseType, deleteResponseType } from "./slices/master/responseTypeSlice";
-import { getAllVehicleChecklists, createVehicleChecklist, updateVehicleChecklist, deleteVehicleChecklist } from "./slices/master/vehicleChecklistSlice";
 import { getAllChallanTypes, createChallanType, updateChallanType, deleteChallanType } from "./slices/master/challanTypeSlice";
 import { getAllVehicleModels, createVehicleModel, updateVehicleModel, deleteVehicleModel } from "./slices/master/vehicleModelSlice";
 import { getAllExpenseSubCategories, createExpenseSubCategory, updateExpenseSubCategory, deleteExpenseSubCategory } from "./slices/master/expenseSubCategorySlice";
@@ -40,7 +39,6 @@ export const masterActions: Record<string, any> = {
   licenseTypes: { fetchAll: getAllLicenseTypes },
   salaryTypes: { fetchAll: getAllSalaryTypes },
   responseTypes: { fetchAll: getAllResponseTypes, create: createResponseType, update: updateResponseType, remove: deleteResponseType },
-  vehicleChecklists: { fetchAll: getAllVehicleChecklists, create: createVehicleChecklist, update: updateVehicleChecklist, remove: deleteVehicleChecklist },
   challanTypes: { fetchAll: getAllChallanTypes, create: createChallanType, update: updateChallanType, remove: deleteChallanType },
   vehicleModels: { fetchAll: getAllVehicleModels, create: createVehicleModel, update: updateVehicleModel, remove: deleteVehicleModel },
   expenseSubCategories: { fetchAll: getAllExpenseSubCategories, create: createExpenseSubCategory, update: updateExpenseSubCategory, remove: deleteExpenseSubCategory },

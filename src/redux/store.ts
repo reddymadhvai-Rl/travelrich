@@ -15,7 +15,6 @@ import companyTypesReducer from "./slices/master/companyTypeSlice";
 import licenseTypesReducer from "./slices/master/licenseTypeSlice";
 import salaryTypesReducer from "./slices/master/salaryTypeSlice";
 import responseTypesReducer from "./slices/master/responseTypeSlice";
-import vehicleChecklistsReducer from "./slices/master/vehicleChecklistSlice";
 import challanTypesReducer from "./slices/master/challanTypeSlice";
 import vehicleModelsReducer from "./slices/master/vehicleModelSlice";
 import expenseSubCategoriesReducer from "./slices/master/expenseSubCategorySlice";
@@ -47,7 +46,6 @@ export const store = configureStore({
     licenseTypes: licenseTypesReducer,
     salaryTypes: salaryTypesReducer,
     responseTypes: responseTypesReducer,
-    vehicleChecklists: vehicleChecklistsReducer,
     challanTypes: challanTypesReducer,
     vehicleModels: vehicleModelsReducer,
     expenseSubCategories: expenseSubCategoriesReducer,

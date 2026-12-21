@@ -59,8 +59,14 @@ export const ENDPOINTS = {
   /* Master Data – same 4 calls each: create, list, update/:id, delete/:id */
   fuelTypes: crud("/admin/fuelTypes"),
   responseTypes: { ...crud("/admin/responseTypes"), getById: (id) => `/admin/responseTypes/getById/${id}` },
-  /* Vehicle Checklist: create (POST), update/:id (PUT), list (POST, extra filter responseTypeId), delete/:id, getById/:id (GET) */
-  vehicleChecklists: { ...crud("/admin/vehicleChecklists"), getById: (id) => `/admin/vehicleChecklists/getById/${id}` },
+  /* Vehicle Checklist (no /admin prefix). getById is GET /vehicle-checklists/:id */
+  vehicleChecklists: {
+    ...crud("/vehicle-checklists"),
+    getById: (id) => `/vehicle-checklists/${id}`,
+    options: "/vehicle-checklists/options",
+    history: "/vehicle-checklists/admin/history",
+    historyDetail: "/vehicle-checklists/admin/history/detail",
+  },
   challanTypes: { ...crud("/admin/challanTypes"), getById: (id) => `/admin/challanTypes/getById/${id}` },
   /* Challans: create / update are multipart form data; list is POST */
   challans: { ...crud("/admin/challans"), getById: (id) => `/admin/challans/getById/${id}` },

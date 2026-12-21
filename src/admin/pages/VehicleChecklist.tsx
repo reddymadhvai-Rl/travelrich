@@ -1,224 +1,153 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  ClipboardCheck, ListChecks, FileText, Activity, Hash, MessageSquare, Layers,
-  Search, Plus, Pencil, Trash2, X, RefreshCw, Users,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search, Plus, Pencil, Trash2, Eye, X, RefreshCw } from "lucide-react";
 import { useMasterRows } from "../../redux/stores/masterHooks";
-import { vText, vMaxLen, vInt } from "../../common/validation";
+import { vehicleChecklistApi as service, toChecklistBody } from "../../redux/api/vehicleChecklistApi";
+import { apiError } from "../../redux/api/masterApi";
+import { toast } from "../../components/Toast";
+import ChecklistHistory from "../components/ChecklistHistory";
 
-/* ================================================================== */
-/* Vehicle Checklist - manage page + add/edit drawer in ONE file       */
-/* (Drivers menu). Styles are embedded at the bottom of this file.     */
-/* ================================================================== */
+const TABS = ["All Checklists", "Active", "In-active", "Submissions"];
+const NEW = { title: "", roleType: "", frequency: "", checklistTime: "", responseTypeIds: [""], remarks: "", status: 1, items: [{ title: "" }] };
 
-/* ------------------------------------------------------------------ */
-/* API layer: replace the bodies with your real /admin/vehicleChecklists calls */
-/* ------------------------------------------------------------------ */
-let _seed = [];
-const fetchItems = async () => _seed;                       // TODO: GET    /admin/vehicleChecklists
-const saveItems = async (rows) => {                         // TODO: POST (new) / PUT (edit)
-  rows.forEach((r) => {
-    const i = _seed.findIndex((x) => x.id === r.id);
-    if (i >= 0) _seed[i] = r; else _seed.push(r);
-  });
-  return rows;
-};
-const removeItem = async (id) => { _seed = _seed.filter((x) => x.id !== id); }; // TODO: DELETE /admin/vehicleChecklists/:id
-
-/* ------------------------------------------------------------------ */
-const USER_TYPES = ["Driver", "Supervisor", "Both"];
-const TRIP_STATUSES = ["Before Start Trip", "While Driving", "After Trip"];
-const DAILY_STATUSES = [
-  "Every Day", "Only Sunday", "Only Monday", "Only Tuesday",
-  "Only Wednesday", "Only Thursday", "Only Friday", "Only Saturday",
-];
-
-const TABS = [
-  { label: "All Items", icon: ListChecks, test: () => true },
-  { label: "Active", icon: ClipboardCheck, test: (r) => r.status === "Active" },
-  { label: "In-active", icon: Layers, test: (r) => r.status === "Inactive" },
-];
-
-/* ================================================================== */
-/* MANAGE PAGE                                                         */
-/* ================================================================== */
 export default function VehicleChecklistPage() {
-  const types = useMasterRows("responseTypes").map((t) => t.title); // from Master Data > Response Types
-
-  const [rows, setRows] = useState([]);
+  const types = useMasterRows("responseTypes"); // from Master Data > Response Types
+  const [rows, setRows] = useState<any[]>([]);
+  const [options, setOptions] = useState<any>({ roleTypes: [], frequencies: [], checklistTimes: [], statuses: [] });
   const [tab, setTab] = useState(0);
-  const EMPTY = { q: "", particulars: "", status: "" };
-  const [draft, setDraft] = useState(EMPTY);     // what is typed / selected
-  const [applied, setApplied] = useState(EMPTY); // used after clicking Search
-  const [drawer, setDrawer] = useState(null);   // null | { mode: "add" | "edit", row? }
-  const [toDelete, setToDelete] = useState(null);
+  const [q, setQ] = useState("");
+  const [form, setForm] = useState<any>(null); // record being added / edited
+  const [viewing, setViewing] = useState<any>(null);
+  const [toDelete, setToDelete] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const reload = async () => setRows([...(await fetchItems())]);
-  useEffect(() => { reload(); }, []);
-
-  const particularsList = useMemo(
-    () => [...new Set(rows.map((r) => r.particulars))].filter(Boolean).sort(),
-    [rows]
-  );
-
-  const filtered = useMemo(() => {
-    const s = applied.q.trim().toLowerCase();
-    return rows
-      .filter(TABS[tab].test)
-      .filter((r) => !applied.particulars || r.particulars === applied.particulars)
-      .filter((r) => !applied.status || r.status === applied.status)
-      .filter((r) =>
-        !s || [r.userType, r.particulars, r.details, r.tripStatus, r.dailyStatus, r.remarks, (r.responseTypes || []).join(" ")]
-          .some((v) => String(v || "").toLowerCase().includes(s))
-      )
-      .sort((a, b) => a.displayOrder - b.displayOrder);
-  }, [rows, tab, applied]);
-
-  const doSearch = () => setApplied(draft);
-  const doReset = () => { setDraft(EMPTY); setApplied(EMPTY); };
-
-  const toggleStatus = async (r) => {
-    await saveItems([{ ...r, status: r.status === "Active" ? "Inactive" : "Active" }]);
-    reload();
+  /* runs one API action at a time and shows its error */
+  const run = async (fn, fallback) => {
+    setBusy(true);
+    try { await fn(); }
+    catch (e) { toast.error(apiError(e, fallback)); }
+    finally { setBusy(false); }
   };
+  const reload = async () => {
+    try { setRows(await service.list()); }
+    catch (e) { toast.error(apiError(e, "Failed to load checklists")); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => {
+    reload();
+    service.options().then(setOptions).catch((e) => toast.error(apiError(e, "Failed to load options")));
+  }, []);
 
-  const confirmDelete = async () => {
-    await removeItem(toDelete.id);
+  const byTab = (r, i) => i === 0 || Number(r.status) === (i === 1 ? 1 : 0);
+  const filtered = rows.filter((r) => byTab(r, tab) &&
+    [r.title, r.roleTypeLabel, r.frequencyLabel, r.checklistTimeLabel, r.remarks].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
+
+  const edit = (r) => run(async () => setForm(await service.getById(r.id)), "Could not load checklist");
+  const view = (r) => run(async () => setViewing(await service.getById(r.id)), "Could not load checklist");
+  const toggle = (r) => run(async () => {
+    const full = await service.getById(r.id);
+    await service.update(r.id, toChecklistBody({ ...full, status: Number(r.status) === 1 ? 0 : 1 }));
+    await reload();
+  }, "Could not change status");
+  const remove = () => run(async () => {
+    const res = await service.remove(toDelete.id);
+    toast.success(res.message);
     setToDelete(null);
-    reload();
-  };
+    await reload();
+  }, "Could not delete");
 
   return (
     <div className="vc-page">
       <style>{CSS}</style>
-
-      {/* Header */}
       <div className="vc-top">
-        <div>
-          <h4>Vehicle Checklist</h4>
-          <p>Add and manage vehicle inspection checklist items</p>
-        </div>
-        <button className="vc-btn-primary" onClick={() => setDrawer({ mode: "add" })}>
-          <Plus size={16} /> Add Checklist Item
-        </button>
+        <div><h4>Vehicle Checklist</h4><p>Manage inspection checklists and view submissions</p></div>
+        <button className="vc-btn-primary" onClick={() => setForm(NEW)}><Plus size={16} /> Add Checklist</button>
       </div>
 
       <div className="vc-panel">
-        {/* Tabs */}
         <div className="vc-tabs">
-          {TABS.map((t, i) => {
-            const Icon = t.icon;
-            return (
-              <button key={t.label} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>
-                <Icon size={17} /> {t.label}
-                <span className="vc-count">({rows.filter(t.test).length})</span>
-              </button>
-            );
-          })}
+          {TABS.map((t, i) => (
+            <button key={t} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>
+              {t} {i < 3 && <span className="vc-count">({rows.filter((r) => byTab(r, i)).length})</span>}
+            </button>
+          ))}
         </div>
 
-        {/* Toolbar: search + selects + Search + Refresh */}
-        <div className="vc-toolbar">
-          <input
-            className="vc-tb-input"
-            value={draft.q}
-            onChange={(e) => setDraft({ ...draft, q: e.target.value })}
-            onKeyDown={(e) => e.key === "Enter" && doSearch()}
-            placeholder="Search checklist"
-          />
-          <select className="vc-tb-select" value={draft.particulars} onChange={(e) => setDraft({ ...draft, particulars: e.target.value })}>
-            <option value="">Select Particulars</option>
-            {particularsList.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <select className="vc-tb-select" value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value })}>
-            <option value="">Select Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-          </select>
-          <button className="vc-tb-search" onClick={doSearch} title="Search"><Search size={16} /></button>
-          <button className="vc-tb-refresh" onClick={() => { doReset(); reload(); }} title="Refresh"><RefreshCw size={16} /></button>
-        </div>
-
-        {/* Table */}
-        <div className="vc-table-wrap">
-          <table className="vc-table">
-            <thead>
-              <tr>
-                <th>S.No</th>
-                <th><Users size={14} /> Role</th>
-                <th><ClipboardCheck size={14} /> Particulars</th>
-                <th><FileText size={14} /> Details</th>
-                <th><ListChecks size={14} /> Response Types</th>
-                <th><Activity size={14} /> Trip Status</th>
-                <th><Layers size={14} /> Daily Status</th>
-                <th><MessageSquare size={14} /> Remarks</th>
-                <th><Hash size={14} /> Order</th>
-                <th><Activity size={14} /> Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 && (
-                <tr><td colSpan={11} className="vc-empty">No checklist items found</td></tr>
-              )}
-              {filtered.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.id}</td>
-                  <td>{r.userType || "-"}</td>
-                  <td><b>{r.particulars}</b></td>
-                  <td>{r.details}</td>
-                  <td>
-                    {(r.responseTypes || []).map((t, i) => (
-                      <span className="vc-chip" key={i}>{t}</span>
-                    ))}
-                  </td>
-                  <td>{r.tripStatus || "-"}</td>
-                  <td>{r.dailyStatus || "-"}</td>
-                  <td>{r.remarks || "-"}</td>
-                  <td>{r.displayOrder}</td>
-                  <td>
-                    <button
-                      className={`vc-status ${r.status === "Active" ? "act" : "inact"}`}
-                      onClick={() => toggleStatus(r)}
-                      title="Click to change status"
-                    >
-                      {r.status}
-                    </button>
-                  </td>
-                  <td>
-                    <div className="vc-row-actions">
-                      <button title="Edit" onClick={() => setDrawer({ mode: "edit", row: r })}><Pencil size={15} /></button>
-                      <button title="Delete" className="del" onClick={() => setToDelete(r)}><Trash2 size={15} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {tab === 3 ? <ChecklistHistory /> : (
+          <>
+            <div className="vc-toolbar">
+              <div className="vc-search">
+                <Search size={16} />
+                <input className="vc-tb-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search checklist" />
+              </div>
+              <button className="vc-tb-refresh" onClick={reload} title="Refresh"><RefreshCw size={16} /></button>
+            </div>
+            <div className="vc-table-wrap">
+              <table className="vc-table">
+                <thead><tr>{["S.No", "Title", "Role", "Frequency", "Checklist Time", "Items", "Responses", "Remarks", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {!filtered.length && <tr><td colSpan={10} className="vc-empty">{loading ? "Loading..." : "No checklists found"}</td></tr>}
+                  {filtered.map((r, i) => (
+                    <tr key={r.id}>
+                      <td>{i + 1}</td><td><b>{r.title}</b></td><td>{r.roleTypeLabel}</td><td>{r.frequencyLabel}</td>
+                      <td>{r.checklistTimeLabel}</td><td>{r.itemCount}</td><td>{r.responseCount}</td><td>{r.remarks || "-"}</td>
+                      <td>
+                        <button className={`vc-status ${Number(r.status) === 1 ? "act" : "inact"}`} disabled={busy} onClick={() => toggle(r)} title="Click to change status">
+                          {Number(r.status) === 1 ? "Active" : "Inactive"}
+                        </button>
+                      </td>
+                      <td>
+                        <div className="vc-row-actions">
+                          <button title="View" disabled={busy} onClick={() => view(r)}><Eye size={15} /></button>
+                          <button title="Edit" disabled={busy} onClick={() => edit(r)}><Pencil size={15} /></button>
+                          <button title="Delete" className="del" onClick={() => setToDelete(r)}><Trash2 size={15} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Add / Edit drawer */}
-      {drawer && (
-        <ChecklistDrawer
-          mode={drawer.mode}
-          row={drawer.row}
-          types={types}
-          allRows={rows}
-          onClose={() => setDrawer(null)}
-          onSaved={() => { setDrawer(null); reload(); }}
-        />
+      {form && <ChecklistDrawer initial={form} options={options} types={types} onClose={() => setForm(null)} onSaved={() => { setForm(null); reload(); }} />}
+
+      {viewing && (
+        <div className="vc-overlay" onClick={() => setViewing(null)}>
+          <div className="vc-drawer" onClick={(e) => e.stopPropagation()}>
+            <div className="vc-drawer-head">
+              <h5>{viewing.title}</h5>
+              <button className="vc-x" onClick={() => setViewing(null)}><X size={18} /></button>
+            </div>
+            <div className="vc-drawer-body">
+              {[["Role", viewing.roleTypeLabel], ["Frequency", viewing.frequencyLabel], ["Checklist Time", viewing.checklistTimeLabel],
+              ["Status", Number(viewing.status) === 1 ? "Active" : "Inactive"], ["Response Count", viewing.responseCount],
+              ["Response Types", (viewing.responseTypes || []).map((t) => t.name).join(", ")], ["Remarks", viewing.remarks]].map(([label, value]) => (
+                <div className="vc-card-head" key={label}><b>{label}</b><span>{value || "-"}</span></div>
+              ))}
+              <div className="vc-card">
+                <div className="vc-card-head"><b>Items ({viewing.items.length})</b></div>
+                {viewing.items.map((it, i) => <div key={it.id}>{i + 1}. {it.title}</div>)}
+              </div>
+            </div>
+            <div className="vc-drawer-foot">
+              <button className="vc-btn-ghost" onClick={() => setViewing(null)}>Close</button>
+              <button className="vc-btn-primary" onClick={() => { setForm(viewing); setViewing(null); }}><Pencil size={15} /> Edit</button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {/* Delete confirm */}
       {toDelete && (
         <div className="vc-overlay" onClick={() => setToDelete(null)}>
           <div className="vc-confirm" onClick={(e) => e.stopPropagation()}>
-            <h5>Delete checklist item?</h5>
-            <p>"{toDelete.details}" will be removed permanently.</p>
+            <h5>Delete checklist?</h5>
+            <p>"{toDelete.title}" will be removed.</p>
             <div className="vc-confirm-actions">
               <button className="vc-btn-ghost" onClick={() => setToDelete(null)}>Cancel</button>
-              <button className="vc-btn-danger" onClick={confirmDelete}>Delete</button>
+              <button className="vc-btn-danger" disabled={busy} onClick={remove}>Delete</button>
             </div>
           </div>
         </div>
@@ -227,215 +156,101 @@ export default function VehicleChecklistPage() {
   );
 }
 
-/* ================================================================== */
-/* ADD / EDIT FORM (right-side drawer)                                 */
-/* Only "Checklist Details" repeats. Number + Response Types are single */
-/* and shared by every checklist detail added.                         */
-/* ================================================================== */
-function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
-  const editing = mode === "edit";
-
-  const [userType, setUserType] = useState(editing ? row.userType || "" : "");
-  const [particulars, setParticulars] = useState(editing ? row.particulars : "");
-  const [detailsList, setDetailsList] = useState(editing ? [row.details] : [""]);
-  const [count, setCount] = useState(editing ? String((row.responseTypes || []).length || 1) : "1");
-  const [responseTypes, setResponseTypes] = useState(editing ? ((row.responseTypes || []).length ? row.responseTypes : [""]) : [""]);
-  const [tripStatus, setTripStatus] = useState(editing ? row.tripStatus || "" : "");
-  const [dailyStatus, setDailyStatus] = useState(editing ? row.dailyStatus || "" : "");
-  const [remarks, setRemarks] = useState(editing ? row.remarks || "" : "");
-  const [status, setStatus] = useState(editing ? row.status : "Active");
-  const [errors, setErrors] = useState({});
+function ChecklistDrawer({ initial, options, types, onClose, onSaved }) {
+  const [d, setD] = useState<any>({ ...initial, remarks: initial.remarks || "" });
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const set = (k, v) => setD((p) => ({ ...p, [k]: v }));
+  const setItem = (n, title) => set("items", d.items.map((it, i) => (i === n ? { ...it, title } : it)));
 
-  // Checklist Details (the only repeating field)
-  const setDetail = (i, v) => setDetailsList((p) => p.map((d, idx) => (idx === i ? v : d)));
-  const addDetail = () => setDetailsList((p) => [...p, ""]);
-  const removeDetail = (i) => setDetailsList((p) => (p.length === 1 ? p : p.filter((_, idx) => idx !== i)));
-
-  // Number entered -> that many Response Type dropdowns (existing selections kept)
-  const onCountChange = (value) => {
-    const n = Math.max(0, Math.min(20, parseInt(value, 10) || 0));
+  /* keep selected types visible even if they are now inactive in the master */
+  const choices = [...types.map((t) => ({ id: t.id, name: t.title })),
+  ...(initial.responseTypes || []).filter((x) => !types.some((t) => t.id === x.id))];
+  /* Response Count decides how many dropdowns are shown; earlier selections are kept */
+  const [count, setCount] = useState(String(initial.responseTypeIds.length || 1));
+  const onCount = (value) => {
+    const n = Math.min(parseInt(value, 10) || 0, 20);
     setCount(value === "" ? "" : String(n));
-    setResponseTypes((prev) => Array.from({ length: n }, (_, k) => prev[k] || ""));
+    if (n > 0) setD((p) => ({ ...p, responseTypeIds: Array.from({ length: n }, (_, k) => p.responseTypeIds[k] ?? "") }));
   };
-  const setResponseType = (k, v) => setResponseTypes((p) => p.map((r, j) => (j === k ? v : r)));
-
-  const validate = () => {
-    const e = {};
-    if (!userType) e.userType = "Select a user type";
-    const pErr = vText(particulars, "Particulars", { min: 2, max: 60 });
-    if (pErr) e.particulars = pErr;
-
-    const seen = new Set();
-    const existing = allRows
-      .filter((x) => !editing || x.id !== row.id)
-      .filter((x) => String(x.particulars).trim().toLowerCase() === particulars.trim().toLowerCase())
-      .map((x) => String(x.details).trim().toLowerCase());
-
-    detailsList.forEach((d, i) => {
-      const dErr = vText(d, "Checklist details", { min: 3, max: 200 });
-      if (dErr) e[`details${i}`] = dErr;
-      else {
-        const key = d.trim().toLowerCase();
-        if (existing.includes(key) || seen.has(key)) e[`details${i}`] = "Checklist item already exists";
-        seen.add(key);
-      }
-    });
-
-    const cErr = vInt(count, "Number of responses", { required: true, min: 1, max: 20 });
-    if (cErr) e.count = cErr;
-    responseTypes.forEach((r, k) => { if (!r) e[`rt${k}`] = "Select a response type"; });
-
-    if (!tripStatus) e.tripStatus = "Select a trip status";
-    if (!dailyStatus) e.dailyStatus = "Select a daily status";
-
-    const rmErr = vMaxLen(remarks, 100, "Remarks");
-    if (rmErr) e.remarks = rmErr;
-
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
+  const setType = (k, v) => set("responseTypeIds", d.responseTypeIds.map((x, i) => (i === k ? (v ? Number(v) : "") : x)));
 
   const submit = async (ev) => {
     ev.preventDefault();
-    if (!validate()) return;
+    const names = d.items.map((i) => i.title.trim().toLowerCase());
+    const msg = d.title.trim().length < 2 ? "Enter a title"
+      : [d.roleType, d.frequency, d.checklistTime].some((v) => v === "") ? "Select role, frequency and checklist time"
+        : !(Number(count) >= 1) ? "Enter a response count of 1 or more"
+          : d.responseTypeIds.some((v) => !v) ? "Select every response type"
+            : new Set(d.responseTypeIds).size !== d.responseTypeIds.length ? "Response types must be different"
+              : names.some((n) => !n) ? "Fill in every checklist item"
+                : new Set(names).size !== names.length ? "Checklist items must be unique" : "";
+    setError(msg);
+    if (msg) return;
     setSaving(true);
-
-    const startOrder = editing
-      ? row.displayOrder
-      : (allRows.reduce((m, r) => Math.max(m, Number(r.displayOrder) || 0), 0) + 1);
-    const startId = allRows.reduce((m, r) => Math.max(m, Number(String(r.id).replace(/\D/g, "")) || 0), 0);
-
-    // one row per Checklist Details, all sharing particulars + response types
-    const payload = detailsList.map((d, i) => ({
-      id: editing ? row.id : `VC${String(startId + i + 1).padStart(3, "0")}`,
-      userType,
-      particulars: particulars.trim(),
-      details: d.trim(),
-      responseTypes,
-      tripStatus,
-      dailyStatus,
-      remarks: remarks.trim(),
-      displayOrder: editing ? row.displayOrder : startOrder + i,
-      status,
-    }));
-
-    await saveItems(payload);
-    setSaving(false);
-    onSaved();
+    try {
+      const body = toChecklistBody(d);
+      const res = d.id ? await service.update(d.id, body) : await service.create(body);
+      toast.success(res.message);
+      onSaved();
+    } catch (e) {
+      setError(apiError(e, "Could not save"));
+      setSaving(false);
+    }
   };
+
+  const select = (key, label, list) => (
+    <div className="vc-field">
+      <label>{label} <span>*</span></label>
+      <select value={d[key]} onChange={(e) => set(key, e.target.value)}>
+        <option value="">Select</option>
+        {list.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
 
   return (
     <div className="vc-overlay" onClick={onClose}>
       <form className="vc-drawer" onClick={(e) => e.stopPropagation()} onSubmit={submit} noValidate>
         <div className="vc-drawer-head">
-          <h5>{editing ? "Edit Checklist Item" : "New Checklist Item"}</h5>
+          <h5>{d.id ? "Edit Checklist" : "New Checklist"}</h5>
           <button type="button" className="vc-x" onClick={onClose}><X size={18} /></button>
         </div>
-
         <div className="vc-drawer-body">
-          {/* Users + Particulars / Category on ONE row */}
-          <div className="vc-row2">
-            <div className="vc-field">
-              <label>Roles <span>*</span></label>
-              <select value={userType} onChange={(e) => setUserType(e.target.value)}>
-                <option value="">Select Role</option>
-                {USER_TYPES.map((u) => <option key={u} value={u}>{u}</option>)}
-              </select>
-              {errors.userType && <small className="vc-err">{errors.userType}</small>}
-            </div>
-            <div className="vc-field">
-              <label>Particulars / Category <span>*</span></label>
-              <input value={particulars} onChange={(e) => setParticulars(e.target.value)} placeholder="e.g. Engine, Tyres" />
-              {errors.particulars && <small className="vc-err">{errors.particulars}</small>}
-            </div>
+          <div className="vc-field"><label>Title <span>*</span></label><input value={d.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Tyres condition" /></div>
+          <div className="vc-row2">{select("roleType", "Role", options.roleTypes)}{select("frequency", "Frequency", options.frequencies)}</div>
+          <div className="vc-row2">{select("checklistTime", "Checklist Time", options.checklistTimes)}{select("status", "Status", options.statuses)}</div>
+          <div className="vc-field">
+            <label>Response Count <span>*</span></label>
+            <input type="number" min="1" max="20" value={count} onChange={(e) => onCount(e.target.value)} placeholder="e.g. 2" />
           </div>
-
-          {/* 2. Checklist Details (multiple) - input and Add button on ONE row */}
-          {detailsList.map((d, i) => {
-            const last = i === detailsList.length - 1;
-            return (
-              <div className="vc-field" key={i}>
-                <label>Checklist Details {detailsList.length > 1 ? i + 1 : ""} <span>*</span></label>
-                <div className="vc-inline">
-                  <input value={d} onChange={(e) => setDetail(i, e.target.value)} placeholder="e.g. Check engine oil level" />
-                  {!editing && detailsList.length > 1 && (
-                    <button type="button" className="vc-icon-btn" onClick={() => removeDetail(i)} title="Remove">
-                      <Trash2 size={15} />
-                    </button>
-                  )}
-                  {!editing && last && (
-                    <button type="button" className="vc-add-inline" onClick={addDetail} title="Add Checklist Details">
-                      <Plus size={16} /> Add
-                    </button>
-                  )}
-                </div>
-                {errors[`details${i}`] && <small className="vc-err">{errors[`details${i}`]}</small>}
-              </div>
-            );
-          })}
-
-          {/* 3. Number of Responses + Status on ONE row */}
-          <div className="vc-row2">
-            <div className="vc-field">
-              <label>Number of Responses <span>*</span></label>
-              <input type="number" min="1" max="20" value={count} onChange={(e) => onCountChange(e.target.value)} placeholder="e.g. 3" />
-              {errors.count && <small className="vc-err">{errors.count}</small>}
-            </div>
-            <div className="vc-field">
-              <label>Status</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option>Active</option>
-                <option>Inactive</option>
-              </select>
-            </div>
-          </div>
-
-          {/* 4. Response types (one dropdown per number entered) */}
-          {responseTypes.map((r, k) => (
+          {d.responseTypeIds.map((value, k) => (
             <div className="vc-field" key={k}>
               <label>Response Type {k + 1} <span>*</span></label>
-              <select value={r} onChange={(e) => setResponseType(k, e.target.value)}>
+              <select value={value} onChange={(e) => setType(k, e.target.value)}>
                 <option value="">Select response type</option>
-                {types.map((t) => <option key={t} value={t}>{t}</option>)}
+                {choices.map((c) => (
+                  <option key={c.id} value={c.id} disabled={c.id !== value && d.responseTypeIds.includes(c.id)}>{c.name}</option>
+                ))}
               </select>
-              {errors[`rt${k}`] && <small className="vc-err">{errors[`rt${k}`]}</small>}
             </div>
           ))}
-
-          {/* Trip Status + Daily Status on ONE row */}
-          <div className="vc-row2">
-            <div className="vc-field">
-              <label>Trip Status <span>*</span></label>
-              <select value={tripStatus} onChange={(e) => setTripStatus(e.target.value)}>
-                <option value="">Select trip status</option>
-                {TRIP_STATUSES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-              {errors.tripStatus && <small className="vc-err">{errors.tripStatus}</small>}
+          {d.items.map((it, i) => (
+            <div className="vc-field" key={it.id || `new-${i}`}>
+              <label>Item {i + 1} <span>*</span></label>
+              <div className="vc-inline">
+                <input value={it.title} onChange={(e) => setItem(i, e.target.value)} placeholder="e.g. Left front tyre" />
+                {d.items.length > 1 && <button type="button" className="vc-icon-btn" title="Remove" onClick={() => set("items", d.items.filter((_, n) => n !== i))}><Trash2 size={15} /></button>}
+              </div>
             </div>
-            <div className="vc-field">
-              <label>Daily Status <span>*</span></label>
-              <select value={dailyStatus} onChange={(e) => setDailyStatus(e.target.value)}>
-                <option value="">Select daily status</option>
-                {DAILY_STATUSES.map((d) => <option key={d} value={d}>{d}</option>)}
-              </select>
-              {errors.dailyStatus && <small className="vc-err">{errors.dailyStatus}</small>}
-            </div>
-          </div>
-
-          <div className="vc-field">
-            <label>Remarks</label>
-            <input value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Optional" />
-            {errors.remarks && <small className="vc-err">{errors.remarks}</small>}
-          </div>
-
+          ))}
+          <div className="vc-field"><button type="button" className="vc-add" onClick={() => set("items", [...d.items, { title: "" }])}><Plus size={16} /> Add item</button></div>
+          <div className="vc-field"><label>Remarks</label><input value={d.remarks} maxLength={100} onChange={(e) => set("remarks", e.target.value)} placeholder="Optional" /></div>
+          {error && <small className="vc-err" role="alert">{error}</small>}
         </div>
-
         <div className="vc-drawer-foot">
           <button type="button" className="vc-btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="vc-btn-primary" disabled={saving}>
-            {saving ? "Saving..." : editing ? "Update" : "Save"}
-          </button>
+          <button type="submit" className="vc-btn-primary" disabled={saving}>{saving ? "Saving..." : d.id ? "Update" : "Save"}</button>
         </div>
       </form>
     </div>
@@ -464,6 +279,7 @@ const CSS = `
 
 .vc-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
 .vc-tb-input,.vc-tb-select{height:38px;border:1px solid #d6dbe6;border-radius:6px;padding:0 12px;font-size:14px;color:#0f2557;background:#fff;min-width:0}
+.vc-search{position:relative}.vc-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#6b7280;pointer-events:none}.vc-search .vc-tb-input{padding-left:36px}
 .vc-tb-input{width:250px}.vc-tb-select{width:208px}
 .vc-tb-input:focus,.vc-tb-select:focus{outline:0;border-color:#2f5fb3}
 .vc-tb-search,.vc-tb-refresh{height:38px;width:60px;border:0;border-radius:6px;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}

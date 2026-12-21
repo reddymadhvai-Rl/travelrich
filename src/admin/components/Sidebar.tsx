@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 import { useVehicles, buildVehicleAlerts } from "../../redux/stores/vehicleStore";
 import logo from "../../assets/images/travel-rich-logo.png";
-import { Label } from "recharts";
-import { icon } from "leaflet";
+// import { Label } from "recharts";
+// import { icon } from "leaflet";
 
 const manageAdd = (base: any, singular: string, addTo?: string) => [
   { label: `Add ${singular}`, to: addTo || base.to, icon: Plus, add: !addTo },
@@ -66,6 +66,7 @@ export const menu: any[] = [
       // { label: "Add Attendance", to: "/attendance/add", icon: CalendarPlus },
       { label: "Today Attendance", to: "/attendance/today", icon: UserCheck },
       { label: "Month Attendance", to: "/attendance/month", icon: CalendarDays },
+      { label: " Payroll Setup", to: "/attendance/payroll-setup", icon: List },
     ],
   },
 

@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import "leaflet/dist/leaflet.css";
-import { MapPin, Navigation, Gauge, Clock, UserRound, Car, RefreshCw, ExternalLink, Hash, Activity, Settings2, X, Route, CirclePause, ArrowLeft } from "lucide-react";
+import { MapPin, Navigation, Gauge, Clock, UserRound, Car, RefreshCw, ExternalLink, Hash, Activity, Settings2, X, Route, CirclePause, ArrowLeft, Search, CalendarDays, History as HistoryIcon } from "lucide-react";
 import { usePagination } from "../../components/Pagination";
 
 /* ---- sample data ---- */
@@ -20,7 +22,9 @@ const tracking = [
   { id: 9, vehicle: "TS 06 UH 1100", driver: "Naresh B", lat: 17.2733, lng: 78.4017, location: "Shamshabad ORR", speed: "0 km/h", updated: "12 min ago" },
 ];
 
-const seed = tracking;
+// demo: give each row a date (replace with the real date from your API)
+const isoDay = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10);
+const seed = tracking.map((r) => ({ ...r, date: isoDay(r.id % 2 === 0 ? 1 : 0) }));
 
 
 const isMoving = (r) => parseInt(r.speed, 10) > 0;
@@ -139,6 +143,7 @@ export default function TrackingPage() {
                 <th><MapPin size={15} />Current Location</th>
                 <th><Gauge size={15} />Speed</th>
                 <th><Activity size={15} />Status</th>
+                <th><CalendarDays size={15} />Date</th>
                 <th><Clock size={15} />Last Update</th>
                 <th className="actcol"><Settings2 size={15} />Actions</th>
               </tr>
@@ -152,22 +157,23 @@ export default function TrackingPage() {
                   <td>{r.location}</td>
                   <td>{r.speed}</td>
                   <td className="zst"><span className={`zpill ${isMoving(r) ? "st-teal" : "st-gray"}`}>{isMoving(r) ? "Moving" : "Stopped"}</span></td>
+                  <td>{r.date}</td>
                   <td>{r.updated}</td>
                   <td className="actcol">
                     <span className="zacts">
-<button
-  className="trk"
-  onClick={() => nav(`/tracking/${r.id}`)}
-  title="Track on map"
-  aria-label="Track on map"
-  style={{ display: "inline-flex", alignItems: "center", gap: 6, width: "auto", padding: "0 10px" }}
->
-  <MapPin size={16} /> Track
-</button>                    </span>
+                      <button
+                        className="trk"
+                        onClick={() => nav(`/tracking/${r.id}`)}
+                        title="Track on map"
+                        aria-label="Track on map"
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6, width: "auto", padding: "0 10px" }}
+                      >
+                        <MapPin size={16} /> Track
+                      </button>                    </span>
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td className="zempty" colSpan={8}>No records found</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={9}>No records found</td></tr>}
             </tbody>
           </table>
         </div>
@@ -179,6 +185,44 @@ export default function TrackingPage() {
   );
 }
 
+/* ---------- demo tracking history (replace with a real GPS history API) ---------- */
+const buildHistory = (v: any, date: string) => {
+  if (!v) return [];
+  // deterministic pseudo-random so the same vehicle + date always gives the same rows
+  let s = 0;
+  for (const ch of `${v.vehicle}${date}`) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+  // chain of stops starting at the vehicle's own location, then other known places
+  const pool = [v.location, ...seed.map((r) => r.location).filter((l) => l !== v.location)];
+  let at = pool[0];
+
+  return Array.from({ length: 12 }, (_, i) => {
+    const speed = rnd() < 0.2 ? 0 : Math.round(15 + rnd() * 55);
+    const km = speed === 0 ? 0 : +(speed * 0.5).toFixed(1); // 30-minute leg
+    const mins = 6 * 60 + i * 30;
+    const from = at;
+    if (speed > 0) at = pool[1 + Math.floor(rnd() * (pool.length - 1))];
+    return {
+      id: i + 1,
+      date,
+      time: `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`,
+      from,
+      to: at,
+      km,
+      speed: `${speed} km/h`,
+      moving: speed > 0,
+    };
+  });
+};
+
+// local-date helpers (toISOString shifts the day in timezones like IST)
+const toIso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromIso = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+
+const normVehicle = (x: string) => String(x || "").toLowerCase().replace(/\s+/g, "");
+
 /* ---------- full page map for one vehicle ---------- */
 export function TrackingMapPage() {
   const { id } = useParams();
@@ -186,6 +230,31 @@ export function TrackingMapPage() {
   const base = seed.find((r) => String(r.id) === id);
   const [cur, setCur] = useState<any>(base ? { ...base } : null);
   const [auto, setAuto] = useState<any>(true);
+
+  // search bar above the map: vehicle + date
+  const today = toIso(new Date());
+  const [qVehicle, setQVehicle] = useState<any>(base ? base.vehicle : "");
+  const [dateDraft, setDateDraft] = useState<any>(today);
+  const [date, setDate] = useState<any>(today); // applied after clicking Search
+  const [searchErr, setSearchErr] = useState<any>("");
+
+  // switching to another vehicle (same route, new :id) must reload its data
+  useEffect(() => {
+    const b = seed.find((r) => String(r.id) === id);
+    setCur(b ? { ...b } : null);
+    setQVehicle(b ? b.vehicle : "");
+  }, [id]);
+
+  const doSearch = () => {
+    const m = seed.find((r) => normVehicle(r.vehicle) === normVehicle(qVehicle));
+    if (!m) { setSearchErr("Vehicle not found"); return; }
+    setSearchErr("");
+    setDate(dateDraft || today);
+    if (String(m.id) !== id) nav(`/tracking/${m.id}`);
+  };
+
+  const history = useMemo(() => buildHistory(base, date), [id, date]); // eslint-disable-line
+  const { rows: histRows, pager: histPager } = usePagination(history);
 
   // demo: nudges position slightly. Replace with a real GPS API call.
   const refresh = () =>
@@ -235,6 +304,46 @@ export function TrackingMapPage() {
         ))}
       </div>
 
+      <style>{`
+        .trk-datepick .react-datepicker-wrapper{width:190px}
+        .trk-datepick .react-datepicker__input-container input{height:38px;width:100%;border:1px solid #d6dbe6;border-radius:6px;padding:0 38px 0 12px;font-size:14px;box-sizing:border-box}
+        .trk-datepick .react-datepicker__calendar-icon{position:absolute;right:0;top:0;height:38px;width:36px;padding:0 10px;display:flex;align-items:center;justify-content:center;color:#0f2557;cursor:pointer;box-sizing:border-box}
+        .trk-datepick .react-datepicker__input-container{position:relative}
+      `}</style>
+
+      {/* Search: vehicle + date (above the map) */}
+      <div className="zcard" style={{ padding: 12, marginBottom: 12 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ position: "relative" }}>
+            <input
+              list="trk-vehicles"
+              value={qVehicle}
+              onChange={(e) => { setQVehicle(e.target.value); setSearchErr(""); }}
+              onKeyDown={(e) => e.key === "Enter" && doSearch()}
+              placeholder="Search vehicle"
+              style={{ height: 38, width: 240, border: "1px solid #d6dbe6", borderRadius: 6, padding: "0 12px", fontSize: 14 }}
+            />
+            <datalist id="trk-vehicles">
+              {seed.map((r) => <option key={r.id} value={r.vehicle} />)}
+            </datalist>
+          </div>
+          <div className="trk-datepick">
+            <DatePicker
+              selected={dateDraft ? fromIso(dateDraft) : null}
+              onChange={(d: Date | null) => setDateDraft(d ? toIso(d) : "")}
+              maxDate={new Date()}
+              dateFormat="dd-MM-yyyy"
+              placeholderText="Select date"
+              showIcon
+              toggleCalendarOnIconClick
+              icon={<CalendarDays size={16} />}
+            />
+          </div>
+          <button className="zbtn" onClick={doSearch}><Search size={14} /> Search</button>
+          {searchErr && <small style={{ color: "#dc2626" }}>{searchErr}</small>}
+        </div>
+      </div>
+
       <div className="zcard trk-mapwrap">
         {/* Leaflet map with car marker (replaces the old iframe) */}
         <div style={{ height: "calc(100vh - 340px)", minHeight: 420, width: "100%" }}>
@@ -259,6 +368,50 @@ export function TrackingMapPage() {
             </Marker>
           </MapContainer>
         </div>
+      </div>
+
+      {/* Tracking history (below the map) */}
+      <div className="zcard" style={{ marginTop: 16 }}>
+        <div className="zbar">
+          <div className="zbar-l">
+            <b style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <HistoryIcon size={16} /> Tracking History · {cur.vehicle} · {date}
+            </b>
+          </div>
+        </div>
+        <div className="zscroll">
+          <table className="ztable">
+            <thead>
+              <tr>
+                <th className="idcol"><Hash size={15} />S.No</th>
+                <th><CalendarDays size={15} />Date</th>
+                <th><Clock size={15} />Time</th>
+                <th><MapPin size={15} />From</th>
+                <th><MapPin size={15} />To</th>
+                <th><Route size={15} />Km</th>
+                <th><Gauge size={15} />Speed</th>
+                <th><Activity size={15} />Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {histRows.map((h) => (
+                <tr key={h.id}>
+                  <td className="idcol">{h.id}</td>
+                  <td>{h.date}</td>
+                  <td>{h.time}</td>
+                  <td>{h.from}</td>
+                  <td>{h.to}</td>
+                  <td>{h.km}</td>
+                  <td>{h.speed}</td>
+                  <td className="zst"><span className={`zpill ${h.moving ? "st-teal" : "st-gray"}`}>{h.moving ? "Moving" : "Stopped"}</span></td>
+                </tr>
+              ))}
+              {!history.length && <tr><td className="zempty" colSpan={8}>No history found</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="zfoot">Total Count: <b>{history.length}</b></div>
+        {histPager}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Printer, RotateCcw, Save, List } from "lucide-react";
 import { toast } from "../../components/Toast";
 import { useStore } from "../../redux/stores/masterStore";
@@ -30,10 +30,11 @@ function useFitZoom(ref) {
 export default function PayslipGenerator() {
   const nav = useNavigate();
   const { id } = useParams();
+  const prefill = (useLocation().state as any)?.prefill; // e.g. from Attendance → Payroll Setup
   const saved = useStore(payslipStore);
   const existing = id ? saved.find((p) => p.id === id) : null;
   const [type, setType] = useState<any>(existing?.type || "with");
-  const [form, setForm] = useState<any>(existing ? { ...BLANK, ...existing.form } : BLANK);
+  const [form, setForm] = useState<any>(existing ? { ...BLANK, ...existing.form } : { ...BLANK, ...(prefill || {}) });
   const [errors, setErrors] = useState<any>({});
   const prevRef = useRef<any>(null);
   const zoom = useFitZoom(prevRef);

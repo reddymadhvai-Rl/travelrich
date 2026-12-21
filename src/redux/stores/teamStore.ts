@@ -69,3 +69,22 @@ export const advanceStore = createStore([
   { id: "ADV-102", date: "2026-11-22", booking: "BK-1022", customer: "Rao Family", amount: 2000, mode: "Cash", reference: "", receivedBy: "Rajesh", status: "Received" },
   { id: "ADV-103", date: "2026-11-25", booking: "BK-1024", customer: "Green Valley School", amount: 10000, mode: "Cheque", reference: "CHQ-004512", receivedBy: "Admin", status: "Pending" },
 ]);
+
+
+/* Payroll Setup (Attendance → Payroll Setup) – one record per salary month.
+   { id: "PSU-001", month: "2026-12", entries: [{ empId, empName, role, workingDays, salary, payStatus: "Pending" | "Completed" }] }
+   A month is "Completed" when every employee in it is Completed. Front-end data for now – swap for an API later. */
+export const payrollSetupStore = createStore([
+  {
+    id: "PSU-001", month: "2026-11", entries: [
+      { empId: "D1", empName: "Ramesh Kumar", role: "Driver", workingDays: 26, salary: 18000, payStatus: "Completed" },
+      { empId: "U1", empName: "Madhavi", role: "Manager", workingDays: 26, salary: 30000, payStatus: "Completed" },
+    ],
+  },
+  {
+    id: "PSU-002", month: "2026-12", entries: [
+      { empId: "D1", empName: "Ramesh Kumar", role: "Driver", workingDays: 26, salary: 18000, payStatus: "Completed" },
+      { empId: "U1", empName: "Madhavi", role: "Manager", workingDays: 26, salary: 30000, payStatus: "Pending" },
+    ],
+  },
+]);

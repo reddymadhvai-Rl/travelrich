@@ -70,6 +70,8 @@ const RoutesPage = lazy(() => import("../admin/pages/Routes"));
 const TripsPage = lazy(() => import("../admin/pages/Trips"));
 const StatesPage = lazy(() => import("../admin/pages/States"));
 const BranchesPage = lazy(() => import("../admin/pages/Branches"));
+const PayrollSetupManagePage = lazy(() => import("../admin/pages/PayrollSetupManage"));
+const PayrollSetupFormPage = lazy(() => import("../admin/pages/PayrollSetupForm"));
 const PayrollPage = lazy(() => import("../admin/pages/Payroll"));
 const PayslipPage = named(() => import("../admin/pages/Payroll"), "PayslipPage");
 const ManageProfilesPage = lazy(() => import("../admin/pages/ManageProfiles"));
@@ -136,6 +138,10 @@ export default function AppRoutes() {
         <Route path="/attendance/today" element={<TodayAttendance />} />
         <Route path="/attendance/add" element={<AddAttendance />} />
         <Route path="/attendance/month" element={<MonthAttendance />} />
+        <Route path="/attendance/payroll-setup" element={<PayrollSetupManagePage />} />
+        <Route path="/attendance/payroll-setup/add" element={<PayrollSetupFormPage key="add" mode="add" />} />
+        <Route path="/attendance/payroll-setup/:id/edit" element={<PayrollSetupFormPage key="edit" mode="edit" />} />
+        <Route path="/attendance/payroll-setup/:id" element={<PayrollSetupFormPage key="view" mode="view" />} />
         <Route path="/companies" element={<CompaniesPage />} />
         <Route path="/company-vehicles" element={<CompanyVehiclesPage />} />
         <Route path="/purchases" element={<PurchasesPage />} />

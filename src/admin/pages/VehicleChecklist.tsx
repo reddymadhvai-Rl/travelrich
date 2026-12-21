@@ -27,6 +27,11 @@ const removeItem = async (id) => { _seed = _seed.filter((x) => x.id !== id); }; 
 
 /* ------------------------------------------------------------------ */
 const USER_TYPES = ["Driver", "Supervisor", "Both"];
+const TRIP_STATUSES = ["Before Start Trip", "While Driving", "After Trip"];
+const DAILY_STATUSES = [
+  "Every Day", "Only Sunday", "Only Monday", "Only Tuesday",
+  "Only Wednesday", "Only Thursday", "Only Friday", "Only Saturday",
+];
 
 const TABS = [
   { label: "All Items", icon: ListChecks, test: () => true },
@@ -63,7 +68,7 @@ export default function VehicleChecklistPage() {
       .filter((r) => !applied.particulars || r.particulars === applied.particulars)
       .filter((r) => !applied.status || r.status === applied.status)
       .filter((r) =>
-        !s || [r.userType, r.particulars, r.details, r.remarks, (r.responseTypes || []).join(" ")]
+        !s || [r.userType, r.particulars, r.details, r.tripStatus, r.dailyStatus, r.remarks, (r.responseTypes || []).join(" ")]
           .some((v) => String(v || "").toLowerCase().includes(s))
       )
       .sort((a, b) => a.displayOrder - b.displayOrder);
@@ -140,10 +145,12 @@ export default function VehicleChecklistPage() {
             <thead>
               <tr>
                 <th>S.No</th>
-                <th><Users size={14} /> Users</th>
+                <th><Users size={14} /> Role</th>
                 <th><ClipboardCheck size={14} /> Particulars</th>
                 <th><FileText size={14} /> Details</th>
                 <th><ListChecks size={14} /> Response Types</th>
+                <th><Activity size={14} /> Trip Status</th>
+                <th><Layers size={14} /> Daily Status</th>
                 <th><MessageSquare size={14} /> Remarks</th>
                 <th><Hash size={14} /> Order</th>
                 <th><Activity size={14} /> Status</th>
@@ -152,7 +159,7 @@ export default function VehicleChecklistPage() {
             </thead>
             <tbody>
               {filtered.length === 0 && (
-                <tr><td colSpan={9} className="vc-empty">No checklist items found</td></tr>
+                <tr><td colSpan={11} className="vc-empty">No checklist items found</td></tr>
               )}
               {filtered.map((r) => (
                 <tr key={r.id}>
@@ -165,6 +172,8 @@ export default function VehicleChecklistPage() {
                       <span className="vc-chip" key={i}>{t}</span>
                     ))}
                   </td>
+                  <td>{r.tripStatus || "-"}</td>
+                  <td>{r.dailyStatus || "-"}</td>
                   <td>{r.remarks || "-"}</td>
                   <td>{r.displayOrder}</td>
                   <td>
@@ -231,6 +240,8 @@ function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
   const [detailsList, setDetailsList] = useState(editing ? [row.details] : [""]);
   const [count, setCount] = useState(editing ? String((row.responseTypes || []).length || 1) : "1");
   const [responseTypes, setResponseTypes] = useState(editing ? ((row.responseTypes || []).length ? row.responseTypes : [""]) : [""]);
+  const [tripStatus, setTripStatus] = useState(editing ? row.tripStatus || "" : "");
+  const [dailyStatus, setDailyStatus] = useState(editing ? row.dailyStatus || "" : "");
   const [remarks, setRemarks] = useState(editing ? row.remarks || "" : "");
   const [status, setStatus] = useState(editing ? row.status : "Active");
   const [errors, setErrors] = useState({});
@@ -275,6 +286,9 @@ function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
     if (cErr) e.count = cErr;
     responseTypes.forEach((r, k) => { if (!r) e[`rt${k}`] = "Select a response type"; });
 
+    if (!tripStatus) e.tripStatus = "Select a trip status";
+    if (!dailyStatus) e.dailyStatus = "Select a daily status";
+
     const rmErr = vMaxLen(remarks, 100, "Remarks");
     if (rmErr) e.remarks = rmErr;
 
@@ -299,6 +313,8 @@ function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
       particulars: particulars.trim(),
       details: d.trim(),
       responseTypes,
+      tripStatus,
+      dailyStatus,
       remarks: remarks.trim(),
       displayOrder: editing ? row.displayOrder : startOrder + i,
       status,
@@ -321,9 +337,9 @@ function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
           {/* Users + Particulars / Category on ONE row */}
           <div className="vc-row2">
             <div className="vc-field">
-              <label>Users <span>*</span></label>
+              <label>Roles <span>*</span></label>
               <select value={userType} onChange={(e) => setUserType(e.target.value)}>
-                <option value="">Select user</option>
+                <option value="">Select Role</option>
                 {USER_TYPES.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
               {errors.userType && <small className="vc-err">{errors.userType}</small>}
@@ -386,6 +402,26 @@ function ChecklistDrawer({ mode, row, types, allRows, onClose, onSaved }) {
               {errors[`rt${k}`] && <small className="vc-err">{errors[`rt${k}`]}</small>}
             </div>
           ))}
+
+          {/* Trip Status + Daily Status on ONE row */}
+          <div className="vc-row2">
+            <div className="vc-field">
+              <label>Trip Status <span>*</span></label>
+              <select value={tripStatus} onChange={(e) => setTripStatus(e.target.value)}>
+                <option value="">Select trip status</option>
+                {TRIP_STATUSES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              {errors.tripStatus && <small className="vc-err">{errors.tripStatus}</small>}
+            </div>
+            <div className="vc-field">
+              <label>Daily Status <span>*</span></label>
+              <select value={dailyStatus} onChange={(e) => setDailyStatus(e.target.value)}>
+                <option value="">Select daily status</option>
+                {DAILY_STATUSES.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+              {errors.dailyStatus && <small className="vc-err">{errors.dailyStatus}</small>}
+            </div>
+          </div>
 
           <div className="vc-field">
             <label>Remarks</label>

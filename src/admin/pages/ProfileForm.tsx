@@ -41,6 +41,13 @@ const DATE_ICON_CSS = `
   }
   .pf .react-datepicker__close-icon { right: 28px; }
 
+  /* "same as permanent" check box: top right of the Present Address field */
+  .pf :has(> textarea[placeholder="Enter present address"]) { position: relative; }
+  .pf .pf-same {
+    position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 6px;
+    margin: 0; font-size: 12px; font-weight: 400; cursor: pointer; white-space: nowrap;
+  }
+
   /* collapsible sections: only the first section is open, the rest open on click */
   .pf [data-pf-head] { cursor: pointer; position: relative; user-select: none; padding-right: 48px; }
   .pf [data-pf-head]::after {
@@ -237,19 +244,22 @@ export default function ProfileForm() {
           key: "permanentAddress", label: "Permanent Address", required: true, type: "textarea", rows: 3, span: 2, placeholder: "Enter permanent address",
           /* while ticked, typing here also updates Present Address */
           onChange: (v) => (sameAddress ? { presentAddress: v } : {}),
-          hint: (
-            <label style={{ display: "flex", alignItems: "center", gap: 8, margin: 0, fontWeight: 400, cursor: "pointer" }}>
-              <input type="checkbox" checked={sameAddress} onChange={(e) => toggleSame(e.target.checked)}
-                style={{ width: 16, height: 16, minHeight: 0, margin: 0, padding: 0 }} />
-              Present address is same as permanent address
-            </label>
-          )
         },
         {
           key: "presentAddress", label: "Present Address", required: true, type: "textarea", rows: 3, span: 2, placeholder: "Enter present address",
           /* editing Present Address by hand unticks the box */
           onChange: () => { if (sameAddress) setSameChoice(false); return {}; },
-          hint: "If same as permanent address, no need to provide separate proof; if different, attach an Electricity/Gas Bill."
+          /* the check box is drawn at the top right of this field (see .pf-same in DATE_ICON_CSS) */
+          hint: (
+            <>
+              <label className="pf-same">
+                <input type="checkbox" checked={sameAddress} onChange={(e) => toggleSame(e.target.checked)}
+                  style={{ width: 14, height: 14, minHeight: 0, margin: 0, padding: 0 }} />
+                Present address is same as permanent address
+              </label>
+              If same as permanent address, no need to provide separate proof; if different, attach an Electricity/Gas Bill.
+            </>
+          )
         },
         { key: "addressProofFile", label: "Present Address Proof (Electricity/Gas Bill)", required: true, type: "file", accept: ".pdf,.jpg,.jpeg,.png", visible: () => !sameAddress },
       ]

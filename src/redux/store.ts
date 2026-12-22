@@ -7,6 +7,7 @@ import leaveTypesReducer from "./slices/master/leaveTypeSlice";
 import supportTitlesReducer from "./slices/master/supportTitleSlice";
 import maritalStatusesReducer from "./slices/master/maritalStatusSlice";
 import siteLocationReducer from "./slices/master/siteLocationSlice";
+import spareDriverReducer from "./slices/master/spareDriverSlice";
 import routeLocationReducer from "./slices/master/routeLocationSlice";
 import tripsReducer from "./slices/master/tripSlice";
 import expenseCategoriesReducer from "./slices/master/expenseCategorySlice";
@@ -38,6 +39,7 @@ export const store = configureStore({
     supportTitles: supportTitlesReducer,
     maritalStatuses: maritalStatusesReducer,
     siteLocation: siteLocationReducer,
+    spareDrivers: spareDriverReducer,
     routeLocation: routeLocationReducer,
     trips: tripsReducer,
     expenseCategories: expenseCategoriesReducer,

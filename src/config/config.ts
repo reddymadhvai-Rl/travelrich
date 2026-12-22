@@ -80,6 +80,7 @@ export const ENDPOINTS = {
   leaveTypes: crud("/admin/leaveTypes"),
   supportTitles: crud("/admin/supportTitles"),
   siteLocation: crud("/admin/siteLocation"),
+  spareDrivers: { ...crud("/admin/spareDrivers"), getById: (id) => `/admin/spareDrivers/getById/${id}` },
   /* Route Locations (Master Data -> Routes): create (POST), list (POST, filters search / status / branchId), getById/:id, update/:id (PUT), delete/:id */
   routeLocation: { ...crud("/admin/routeLocation"), getById: (id) => `/admin/routeLocation/getById/${id}` },
   /* Trips (admin / supervisor): create (POST), list (POST), getById/:id, update/:id (PUT) and delete/:id – the last two only before the trip is started.

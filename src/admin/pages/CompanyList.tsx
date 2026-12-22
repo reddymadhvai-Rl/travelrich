@@ -1,74 +1,138 @@
-import { Building2, CircleCheck, Hourglass, Layers, UserRound, Phone, Mail, Landmark, Paperclip, MapPin, Activity } from "lucide-react";
+import { Building2, UserRound, Phone, Mail, Landmark, MapPin, Activity } from "lucide-react";
 import DataPage from "../../components/DataPage";
-import { vText, vPerson, vMobileReq, vOptEmail, vGst, vPan, vPincode, vMaxLen, vCity, vSelectReq, vFile, vOneOf, vUnique } from "../../common/validation";
-import { companyStore, COMPANY_TYPES } from "../../redux/stores/fleetStore";
-import { useStates } from "../../redux/stores/masterStore";
-import { useCompanyTypes } from "../../redux/stores/masterHooks";
+import RouteRows, { routeText } from "../../components/RouteRows";
+import PenaltyRows, { penaltyText, validatePenalties, cleanPenalties } from "../../components/PenaltyRows";
+import LocationPicker, { locationText } from "../../components/LocationPicker";
+import { vText, vPerson, vMobileReq, vOptEmail, vGst, vUnique } from "../../common/validation";
+import { companyStore } from "../../redux/stores/fleetStore";
 
-const ACCEPT = ".pdf,.jpg,.jpeg,.png,.svg,.webp";
+const box = { width: "100%", height: 40, padding: "0 10px", border: "1px solid #d8dee9", borderRadius: 8, background: "#fff", color: "#1f2937" };
 
-/* Companies – same layout as States / Branches (DataPage) */
+const isEmpty = (v: any): boolean => {
+  if (Array.isArray(v)) return v.length === 0;
+  if (v && typeof v === "object") return !Object.values(v).some(Boolean);
+  return !String(v ?? "").trim();
+};
+
+/* SEZ Yes / No, with LUT No only for Yes: each takes one form column */
+function SezFields({ value, onChange }: any) {
+  const isSez = value?.isSez || "";
+  const lutNo = value?.lutNo || "";
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 16, alignItems: "start" }}>
+      <select style={box} value={isSez} aria-label="SEZ company"
+        onChange={(e) => onChange({ isSez: e.target.value, lutNo: e.target.value === "Yes" ? lutNo : "" })}>
+        <option value="">Select Yes / No</option>
+        <option value="Yes">Yes</option>
+        <option value="No">No</option>
+      </select>
+
+      {isSez === "Yes" && (
+        <div style={{ position: "relative" }}>
+          {/* label sits above the input, level with the other field labels */}
+          <label htmlFor="lutNo" style={{ position: "absolute", bottom: "calc(100% + 6px)", left: 0, fontSize: 14, whiteSpace: "nowrap" }}>
+            LUT No (SEZ companies only)<span style={{ color: "#e11d48" }}>*</span>
+          </label>
+          <input id="lutNo" style={box} value={lutNo} placeholder="Enter LUT number"
+            onChange={(e) => onChange({ isSez, lutNo: e.target.value })} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+const validateSez = (s: any) => {
+  if (!s?.isSez) return "Select Yes or No";
+  if (s.isSez === "Yes" && !s.lutNo?.trim()) return "LUT No is required";
+  return "";
+};
+
+const ROUTE_KEYS = ["routeName", "seating", "shift", "shiftTiming", "monthlyKm", "mode"];
+
+const validateRoutes = (routes: any[] = []) => {
+  if (!routes.length) return "Add at least one route";
+  for (const [i, r] of routes.entries()) {
+    if (ROUTE_KEYS.some((k) => !String(r[k] ?? "").trim())) return `Fill all fields in Route ${i + 1}`;
+    if (!r.packages?.length) return `Select AC / Non-AC in Route ${i + 1}`;
+    if (r.packages.some((p: any) => !p.amount || !p.kmpl)) return `Enter package amount and KMPL in Route ${i + 1}`;
+  }
+  return "";
+};
+
+/* shared by the list (columns / View) and the full page form */
+export function useCompanyConfig() {
+  const fields: any[] = [
+    { key: "name", label: "Client Name", half: true },
+    { key: "contactPerson", label: "Company POC Name", half: true },
+    { key: "contactNumber", label: "POC Contact Details", type: "tel", placeholder: "Enter 10 digit contact number", half: true },
+    { key: "email", label: "POC Mail IDs", type: "email", placeholder: "company@example.com", half: true },
+    { key: "gstNumber", label: "GST Details", placeholder: "36AABCT1234F1Z5", half: true, autofill: (v) => ({ gstNumber: String(v).toUpperCase() }) },
+    { key: "address", label: "Company Address (Service Location)", type: "textarea" },
+    { key: "location", label: "Company Location ", type: "custom", render: (v, set) => <LocationPicker value={v} onChange={set} />, display: locationText },
+    { key: "codeLocation", label: "Code Location", half: true },
+    { key: "sez", label: "SEZ Company (Yes / No)", type: "custom", render: (v, set) => <SezFields value={v} onChange={set} />, display: (v) => (v?.isSez === "Yes" ? `Yes, LUT No: ${v.lutNo}` : v?.isSez || "N/A") },
+    { key: "pocDesignation", label: "Company POC Department / Designation", half: true },
+    { key: "serviceSince", label: "Service Since", placeholder: "2013", half: true },
+    { key: "agreementDate", label: "Agreement Date", type: "date", half: true },
+    { key: "agreementValidity", label: "Agreement Valid Till", type: "date", half: true },
+    { key: "addendumDates", label: "Addendum Dates", half: true },
+    { key: "dieselRate", label: "Agreement Diesel Rate (₹)", half: true },
+    { key: "workingDays", label: "No. of Working Days", placeholder: "12/13/14 days (Tue, Wed, Thu)", half: true },
+    { key: "routes", label: "Assign Routes", type: "custom", render: (v, set) => <RouteRows value={v} onChange={set} />, display: routeText },
+    { key: "penaltyClauses", label: "Penalty Clauses", type: "custom", render: (v, set) => <PenaltyRows value={v} onChange={set} />, display: penaltyText },
+  ].map((f) => ({ ...f, required: true }));
+
+  const validate = (f, editId, all) => {
+    const errors: any = Object.fromEntries(fields.map((x) => [x.key, isEmpty(f[x.key]) ? `${x.label} is required` : ""]));
+    const check = (key: string, rule: () => string) => { errors[key] = errors[key] || rule(); };
+
+    check("name", () => vText(f.name, "Company name", { min: 2, max: 100, re: /^[A-Za-z0-9][A-Za-z0-9 .,&'()-]*$/, reMsg: "Company name can contain only letters, numbers, spaces and . , & ' ( ) -" })
+      || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Company"));
+    check("contactPerson", () => vPerson(f.contactPerson, "Contact person"));
+    check("contactNumber", () => vMobileReq(f.contactNumber, "Contact number"));
+    check("email", () => vOptEmail(f.email));
+    check("gstNumber", () => vGst(f.gstNumber));
+    check("address", () => vText(f.address, "Address", { min: 5, max: 250 }));
+    check("dieselRate", () => (/^\d+(\.\d{1,2})?$/.test(String(f.dieselRate).trim()) ? "" : "Enter a valid number"));
+    errors.sez = validateSez(f.sez);
+    errors.routes = validateRoutes(f.routes);
+    errors.penaltyClauses = validatePenalties(f.penaltyClauses);
+    return errors;
+  };
+
+  return { fields, validate };
+}
+
+export const cleanRoutes = (d: any) => ({
+  routes: (d.routes || []).filter((r) => r.routeName?.trim()),
+  routeNames: (d.routes || []).map((r) => r.routeName).filter(Boolean).join(", "),
+  lutNo: d.sez?.isSez === "Yes" ? d.sez.lutNo.trim() : "",
+  penaltyClauses: cleanPenalties(d.penaltyClauses),
+});
+
+/* Companies list */
 export default function CompaniesPage() {
-  const stateNames = useStates();
-  const companyTypes = useCompanyTypes(COMPANY_TYPES);
-  const validate = (f, editId, all) => ({
-    name: vText(f.name, "Company name", { min: 2, max: 100, re: /^[A-Za-z0-9][A-Za-z0-9 .,&'()-]*$/, reMsg: "Company name can contain only letters, numbers, spaces and . , & ' ( ) -" })
-      || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Company"),
-    companyType: vSelectReq(f.companyType, "company type"),
-    contactPerson: vPerson(f.contactPerson, "Contact person"),
-    contactNumber: vMobileReq(f.contactNumber, "Contact number"),
-    email: vOptEmail(f.email),
-    gstNumber: vGst(f.gstNumber),
-    panNumber: vPan(f.panNumber),
-    gstAttachment: vFile(f.gstAttachment, "GST attachment"),
-    panAttachment: vFile(f.panAttachment, "PAN attachment"),
-    pincode: vPincode(f.pincode),
-    address: vText(f.address, "Address", { min: 5, max: 250 }),
-    city: vCity(f.city),
-    state: f.state && !stateNames.includes(f.state) ? "Select a valid state" : "",
-    status: vOneOf(f.status, ["Active", "Inactive"]),
-  });
-
+  const { fields, validate } = useCompanyConfig();
   return (
     <DataPage
-      title="Companies" singular="Company" idPrefix="CO" store={companyStore} validate={validate} noDuplicate listKeys={["id", "name", "companyType", "contactPerson", "contactNumber", "status"]}
+      title="Companies" singular="Company" idPrefix="CO" store={companyStore} validate={validate} noDuplicate listKeys={["id", "name", "codeLocation", "contactPerson", "contactNumber", "serviceSince"]}
+      transform={cleanRoutes}
       subtitle="Company details – contact person, GST / PAN and address"
-      tabs={[
-        { label: "All Companies", icon: Building2 },
-        { label: "Active", icon: CircleCheck, test: (r) => r.status === "Active" },
-        { label: "In-active", icon: Hourglass, test: (r) => r.status === "Inactive" },
-      ]}
+      tabs={[{ label: "All Companies", icon: Building2 }]}
       columns={[
         { key: "id", label: "ID", id: true },
-        { key: "name", label: "Company Name", icon: Building2, primary: true },
-        { key: "companyType", label: "Company Type", icon: Layers },
-        { key: "contactPerson", label: "Contact Person", icon: UserRound },
-        { key: "contactNumber", label: "Contact Number", icon: Phone },
-        { key: "email", label: "Email", icon: Mail },
-        { key: "gstNumber", label: "GST Number", icon: Landmark },
-        { key: "gstAttachment", label: "GST Attachment", icon: Paperclip, files: true },
-        { key: "panAttachment", label: "PAN Attachment", icon: Paperclip, files: true },
-        { key: "address", label: "Address", icon: MapPin },
-        { key: "city", label: "City", icon: MapPin },
-        { key: "state", label: "State", icon: MapPin },
-        { key: "status", label: "Status", icon: Activity, badge: true },
+        { key: "name", label: "Client Name", icon: Building2, primary: true },
+        { key: "codeLocation", label: "Code Location", icon: MapPin },
+        { key: "pocDesignation", label: "POC Department", icon: UserRound },
+        { key: "contactPerson", label: "POC Name", icon: UserRound },
+        { key: "contactNumber", label: "POC Contact", icon: Phone },
+        { key: "email", label: "POC Mail ID", icon: Mail },
+        { key: "gstNumber", label: "GST Details", icon: Landmark },
+        { key: "serviceSince", label: "Service Since", icon: Activity },
+        { key: "routeNames", label: "Routes", icon: MapPin },
       ]}
-      fields={[
-        { key: "name", label: "Company Name", required: true, half: true },
-        { key: "companyType", label: "Company Type", type: "select", options: companyTypes, required: true, placeholder: "Select company type", half: true },
-        { key: "contactPerson", label: "Contact Person", required: true, half: true },
-        { key: "contactNumber", label: "Contact Number", type: "tel", required: true, placeholder: "Enter 10 digit contact number", half: true },
-        { key: "email", label: "Email", type: "email", placeholder: "company@example.com", half: true },
-        { key: "gstNumber", label: "GST Number", placeholder: "36AABCT1234F1Z5", half: true, autofill: (v) => ({ gstNumber: String(v).toUpperCase() }) },
-        { key: "gstAttachment", label: "GST Attachment", type: "file", single: true, accept: ACCEPT, half: true },
-        { key: "panNumber", label: "PAN Number", placeholder: "AABCT1234F", half: true, autofill: (v) => ({ panNumber: String(v).toUpperCase() }) },
-        { key: "panAttachment", label: "PAN Attachment", type: "file", single: true, accept: ACCEPT, half: true },
-        { key: "pincode", label: "Pincode", placeholder: "6 digit pincode", half: true, maxLength: 6 },
-        { key: "address", label: "Address", type: "textarea", required: true },
-        { key: "city", label: "City", half: true },
-        { key: "state", label: "State", type: "select", options: stateNames, placeholder: "Select state", half: true },
-        { key: "status", label: "Status", type: "select", options: ["Active", "Inactive"], default: "Active", half: true },
-      ]}
+      fields={fields}
+      newPath="/companies/new" editPath={(r) => `/companies/${r.id}/edit`}
     />
   );
 }

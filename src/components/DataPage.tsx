@@ -37,14 +37,14 @@ const tone = (v) => {
   return "st-blue";
 };
 const pad = (n) => String(n).padStart(2, "0");
-const toInput = (v) => {
+export const toInput = (v) => {
   if (!v) return "";
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
   const d = new Date(v);
   return isNaN(d as any) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 const todayIso = () => new Date().toLocaleDateString("en-CA");
-const fromInput = (v) => (v ? fmtDate(new Date(`${v}T00:00:00`)) : "");
+export const fromInput = (v) => (v ? fmtDate(new Date(`${v}T00:00:00`)) : "");
 const stripHtml = (h) => String(h || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 const textLen = (f, v) => (f.type === "rich" ? stripHtml(v).length : String(v ?? "").length);
 const labelText = (f) => String(f.label).replace(/\s*\(.*?\)/g, "").toLowerCase();
@@ -53,7 +53,7 @@ const NA = <span className="zmuted">N/A</span>;
 const isEmpty = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "") || (Array.isArray(v) && v.length === 0);
 const money = (v) => "₹" + Number(v || 0).toLocaleString("en-IN");
 
-function nextId(rows, prefix) {
+export function nextId(rows, prefix) {
   const nums = rows.map((r) => parseInt(String(r.id).replace(/\D/g, ""), 10)).filter((n) => !isNaN(n));
   const n = (nums.length ? Math.max(...nums) : 0) + 1;
   return rows.some((r) => typeof r.id === "string") ? `${prefix}-${n}` : n;
@@ -408,6 +408,7 @@ export default function DataPage({
     flash(`${singular} duplicated`);
   };
   const viewVal = (f, v) => {
+    if (f.display) return f.display(v);
     if (f.type === "file") return Array.isArray(v) && v.length ? <span className="zfiles">{v.map((x, i) => <a key={i} href={x.url} target="_blank" rel="noreferrer"><Paperclip size={12} />{x.name}</a>)}</span> : "N/A";
     if (f.type === "password") return "••••••••";
     if (f.type === "rich") return stripHtml(v) || "N/A";
@@ -415,6 +416,7 @@ export default function DataPage({
     if (f.type === "time") return v ? fmtTime(v) : "N/A";
     if (f.type === "number" && f.label.includes("₹") && v !== "" && v != null) return money(v);
     if (f.type === "checkbox") return v ? "Yes" : "No";
+    if (f.display) return f.display(v);
     if (Array.isArray(v)) return v.length ? v.join(", ") : "N/A";
     if (f.type === "number" && f.label.includes("₹")) return money(v);
     return v === undefined || v === "" ? "N/A" : statusText(String(v));
@@ -458,7 +460,13 @@ export default function DataPage({
   const viewGroups = viewFields?.length ? makeGroups([...fields, ...viewFields]) : groups;
   const renderField = (f, autoFocus) => (
     <div className={`zf ${f.type === "checkbox" ? "zf-check" : ""}`} key={f.key}>
-      {f.type === "checkbox" ? (
+      {f.type === "custom" ? (
+        <>
+          <label>{f.label}</label>
+          {f.render(form[f.key], (v) => set(f.key, v))}
+          {errors[f.key] && <small style={{ color: "#dc2626" }}>{errors[f.key]}</small>}
+        </>
+      ) : f.type === "checkbox" ? (
         <label className="zcheck"><input type="checkbox" checked={!!form[f.key]} onChange={(e) => set(f.key, e.target.checked)} />{f.label}</label>
       ) : (
         <>

@@ -9,7 +9,7 @@ import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getAllEmployees, createEmployee, updateEmployee } from "../../redux/slices/employeeSlice";
 import { ROLES, DUTY_TYPES } from "../../redux/api/employeeApi";
 import { employeeRules, vEmployeeId, nameTypingError } from "../../common/validation";
-import { useEmployee } from "../../redux/stores/useEmployee";
+import { useEmployee, branchLabel } from "../../redux/stores/useEmployee";
 
 /* a saved value stays selectable even if it was later removed from the master */
 const keep = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
@@ -203,6 +203,15 @@ export default function ProfileForm() {
   const masters = useAppSelector((st: any) => st);
   const idOf = (master, key, name) => masters[master].items.find((r) => String(r[key]) === String(name))?.id ?? "";
 
+  /* branches come from the server data: the site locations, plus the saved profile (there is no branch list API in the app yet) */
+  const branchMap = new Map<string, string>();
+  [...siteRows, ...employees, raw || {}].forEach((r: any) => {
+    if (r.branchId && (r.branchName || !branchMap.has(String(r.branchId)))) branchMap.set(String(r.branchId), branchLabel(r));
+  });
+  const branches = [...branchMap.values()];
+  const inBranch = (r: any, name: string) => branchMap.get(String(r.branchId)) === name;
+  const branchIdOf = (name: string) => [...branchMap].find(([, n]) => n === name)?.[0];
+
   const bloodGroups = useBloodGroups();
   const maritalStatuses = useMaritalStatuses();
   const licenseTypes = useLicenseTypes();
@@ -296,9 +305,17 @@ export default function ProfileForm() {
     {
       icon: Briefcase, title: "5. Job Details", fields: [
         { key: "dateOfJoining", label: "Date of Joining", required: true, type: "date" },
-        { key: "workLocation", label: "Site / Work Location", required: true, type: "select", options: (f) => keep(siteRows.map((r: any) => r.siteLocationName), f.workLocation), placeholder: "Select site location" },
-        { key: "workingDays", label: "No. of Working Days", required: true, type: "number", placeholder: "Enter number of working days" },
-        { key: "salary", label: "Salary (₹)", required: true, type: "number", placeholder: "Enter salary amount" },
+        {
+          key: "branch", label: "Branch", required: true, type: "select", options: (f) => keep(branches, f.branch), placeholder: "Select branch",
+          onChange: () => ({ workLocation: "" }) // the old site may belong to another branch
+        },
+        {
+          key: "workLocation", label: "Site / Work Location", required: true, type: "select", placeholder: "Select site location", hint: "Select a branch first",
+          options: (f) => keep(siteRows.filter((r: any) => inBranch(r, f.branch)).map((r: any) => r.siteLocationName), f.workLocation)
+        },
+        { key: "isFixed", label: "Is Fixed", required: true, type: "select", options: ["True", "False"], placeholder: "Select True or False" },
+        { key: "workingDays", visible: (f) => f.isFixed === "True", label: "No. of Working Days", required: true, type: "number", placeholder: "Enter number of working days" },
+        { key: "salary", visible: (f) => f.isFixed === "True", label: "Salary (₹)", required: true, type: "number", placeholder: "Enter salary amount" },
 
       ]
     },
@@ -340,12 +357,13 @@ export default function ProfileForm() {
 
       ]
     },
-  ], [editId, editType, sameAddress, licenceRequired, passwordRequired, role, bloodGroups.join(), maritalStatuses.join(), licenseTypes.join(), designations, siteRows.map((r: any) => r.siteLocationName).join()]); // eslint-disable-line
+  ], [editId, editType, sameAddress, licenceRequired, passwordRequired, role, bloodGroups.join(), maritalStatuses.join(), licenseTypes.join(), designations, branches.join(), siteRows.map((r: any) => `${r.branchId}:${r.branchName}:${r.siteLocationName}`).join()]); // eslint-disable-line
 
   const initial = useMemo(() => {
     const base = {
       ...initialOf(null), employeeId: "", userType: "Driver", currentDesignation: "", dutyType: "", password: "", profilePhotoFile: [],
       uanNumber: "", pfNumber: "", esiNumber: "", bankName: "", bankBranch: "", bankAddress: "", authorisedPersonDesignation: "",
+      branch: "", isFixed: "True",
     };
     return current ? { ...base, ...current } : base;
   }, [!!current]); // eslint-disable-line
@@ -385,6 +403,8 @@ export default function ProfileForm() {
     const days = Number(f.workingDays);
     errs.workingDays = Number.isInteger(days) && days >= 1 && days <= 31 ? "" : "Enter working days between 1 and 31";
 
+    if (f.isFixed !== "True") errs.workingDays = "";
+
     /* same rules as the server, so the message shows under the field before saving */
     const pan = String(f.panNumber ?? "").trim().toUpperCase();
     errs.panNumber = !pan || /^[A-Z]{5}\d{4}[A-Z]$/.test(pan) ? "" : "Enter a valid PAN (e.g. ABCPE1234F)";
@@ -399,6 +419,7 @@ export default function ProfileForm() {
     /* names, addresses, bank / PF / ESI numbers, dates and uploads */
     Object.entries(employeeRules(f)).forEach(([k, m]) => {
       if (sameAddress && (k === "presentAddress" || k === "addressProofFile")) return;
+      if (f.isFixed !== "True" && (k === "workingDays" || k === "salary")) return;
       if (!errs[k]) errs[k] = m;
     });
     return errs;
@@ -411,7 +432,8 @@ export default function ProfileForm() {
       bloodGroupId: idOf("bloodGroups", "bloodGroup", d.bloodGroup),
       maritalStatusId: idOf("maritalStatuses", "maritalStatus", d.maritalStatus),
       licenceTypeId: idOf("licenseTypes", "name", d.drivingLicenceType),
-      siteLocationId: idOf("siteLocation", "siteLocationName", d.workLocation),
+      branchId: branchIdOf(d.branch),
+      siteLocationId: masters.siteLocation.items.find((r: any) => inBranch(r, d.branch) && r.siteLocationName === d.workLocation)?.id,
     };
     try {
       const res = await dispatch(editId === null ? createEmployee({ form: body, ids }) : updateEmployee({ id: editId, form: body, ids })).unwrap();

@@ -57,6 +57,7 @@ const toFormData = (f: any, ids: Record<string, any>) => {
   add("presentAddressSameAsPermanent", !!f.sameAddress);
   if (!f.sameAddress) add("presentAddress", f.presentAddress);
   add("status", f.status !== "Inactive");
+  add("isFixed", f.isFixed === "True");
   Object.entries(FILE_FIELDS).forEach(([key, apiName]) => {
     (f[key] || []).forEach((x: any) => { if (x.file) fd.append(apiName, x.file); });
   });
@@ -70,11 +71,14 @@ const toForm = (r: any) => {
   Object.entries(TEXT_FIELDS).forEach(([key, apiName]) => { o[key] = String(r[apiName] ?? ""); });
   ["dateOfBirth", "drivingLicenceExpiry", "dateOfJoining", "inductionDate", "approvedDate", "uniformHandoverDate", "idCardHandoverDate"]
     .forEach((k) => { o[k] = o[k].slice(0, 10); });
+  /* with a branchId, "branchName" is the office branch, not the bank branch: do not prefill the bank field with it */
+  if (r.branchId) o.bankBranch = "";
   o.password = ""; // never shown – blank keeps the current one
   o.userType = r.roleName || ROLES[r.roleId - 1] || "Driver";
   o.dutyType = DUTY_TYPES[r.dutyType - 1] || "";
   o.gender = GENDERS[r.gender - 1] || "";
   o.presentAddress = r.presentAddress || "";
+  o.isFixed = r.isFixed === true || r.isFixed === "true" ? "True" : "False";
   o.status = r.status === false ? "Inactive" : "Active";
   Object.entries(FILE_FIELDS).forEach(([key, apiName]) => { o[key] = savedFile(r[apiName] || r[`${apiName}Url`] || r[`${apiName}Path`]); });
   if (!o.profilePhotoFile.length) o.profilePhotoFile = savedFile(r.profileImage);
@@ -93,6 +97,13 @@ const toRow = (r: any) => ({
   designationId: r.designationId,
   designationName: r.designationName || "",
   dateOfJoining: r.dateOfJoining || "",
+  branchId: r.branchId,
+  branchName: r.branchName || "",
+  siteLocationId: r.siteLocationId,
+  siteLocationName: r.siteLocationName || "",
+  dutyType: DUTY_TYPES[r.dutyType - 1] || "",
+  isFixed: r.isFixed, // true / false, null when there are no employee details
+  profileImage: r.profileImage || "",
   status: r.status === false ? "Inactive" : "Active",
 });
 

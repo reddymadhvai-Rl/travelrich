@@ -1,3 +1,4 @@
+import { getAllSpareDrivers, createSpareDriver, updateSpareDriver, deleteSpareDriver } from "./slices/master/spareDriverSlice";
 import { getAllFuelTypes, createFuelType, updateFuelType, deleteFuelType } from "./slices/master/fuelTypeSlice";
 import { getAllVehicleCategories, createVehicleCategory, updateVehicleCategory, deleteVehicleCategory } from "./slices/master/vehicleCategorySlice";
 import { getAllVehicleMakes, createVehicleMake, updateVehicleMake, deleteVehicleMake } from "./slices/master/vehicleMakeSlice";
@@ -30,6 +31,7 @@ export const masterActions: Record<string, any> = {
   leaveTypes: { fetchAll: getAllLeaveTypes, create: createLeaveType, update: updateLeaveType, remove: deleteLeaveType },
   supportTitles: { fetchAll: getAllSupportTitles, create: createSupportTitle, update: updateSupportTitle, remove: deleteSupportTitle },
   maritalStatuses: { fetchAll: getAllMaritalStatuses, create: createMaritalStatus, update: updateMaritalStatus, remove: deleteMaritalStatus },
+  spareDrivers: { fetchAll: getAllSpareDrivers, create: createSpareDriver, update: updateSpareDriver, remove: deleteSpareDriver },
   siteLocation: { fetchAll: getAllSiteLocations, create: createSiteLocation, update: updateSiteLocation, remove: deleteSiteLocation },
   routeLocation: { fetchAll: getAllRouteLocations, create: createRouteLocation, update: updateRouteLocation, remove: deleteRouteLocation },
   trips: { fetchAll: getAllTrips, create: createTrip, update: updateTrip, remove: deleteTrip },

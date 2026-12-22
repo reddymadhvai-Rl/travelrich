@@ -88,7 +88,7 @@ export default function ManageProfiles() {
             <thead>
               <tr>
                 <th className="idcol">Employee ID</th><th>Full Name</th><th>User Type</th><th>Mobile Number</th><th>Email</th>
-                <th>Designation</th><th>Date of Joining</th><th>Status</th>
+                <th>Designation</th><th>Branch</th><th>Site / Work Location</th><th>Is Fixed</th><th>Date of Joining</th><th>Status</th>
                 <th className="actcol">Actions</th>
               </tr>
             </thead>
@@ -103,6 +103,9 @@ export default function ManageProfiles() {
                   <td>{r.mobileNumber || <span className="zmuted">N/A</span>}</td>
                   <td>{r.email || <span className="zmuted">N/A</span>}</td>
                   <td>{r.designationName || <span className="zmuted">N/A</span>}</td>
+                  <td>{r.branchName || <span className="zmuted">N/A</span>}</td>
+                  <td>{r.siteLocationName || <span className="zmuted">N/A</span>}</td>
+                  <td>{r.isFixed == null ? <span className="zmuted">N/A</span> : r.isFixed ? "True" : "False"}</td>
                   <td>{showDate(r.dateOfJoining) || <span className="zmuted">N/A</span>}</td>
                   <td className="zst"><span className={`zpill ${statusTone(r.status)}`}>{r.status || "Active"}</span></td>
                   <td className="actcol">
@@ -117,7 +120,7 @@ export default function ManageProfiles() {
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td className="zempty" colSpan={9}>{loading ? "Loading profiles…" : "No profiles found"}</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={12}>{loading ? "Loading profiles…" : "No profiles found"}</td></tr>}
             </tbody>
           </table>
         </div>

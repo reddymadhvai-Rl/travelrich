@@ -47,11 +47,13 @@ const AdvancePaymentsPage = named(() => import("../admin/pages/Team"), "AdvanceP
 const NotificationsPage = lazy(() => import("../admin/pages/Notifications"));
 const AllNotificationsPage = lazy(() => import("../admin/pages/AllNotifications"));
 const VehicleAlertsPage = lazy(() => import("../admin/pages/VehicleAlerts"));
+const SpareDriversPage = lazy(() => import("../admin/pages/SpareDrivers"));
 const VehicleChecklistPage = lazy(() => import("../admin/pages/VehicleChecklist"));
 const ResponseTypesPage = lazy(() => import("../admin/pages/ResponseTypes"));
 const ExpenseSubCategoriesPage = lazy(() => import("../admin/pages/ExpenseSubCategories"));
 const ExpenseCategoriesPage = lazy(() => import("../admin/pages/ExpenseCategories"));
 const ExpenseHeadsPage = lazy(() => import("../admin/pages/ExpenseHeads"));
+const CompanyFormPage = lazy(() => import("../admin/pages/CompanyForm"));
 const CompaniesPage = lazy(() => import("../admin/pages/CompanyList"));
 const FuelTypesPage = lazy(() => import("../admin/pages/FuelTypes"));
 const MaritalStatusesPage = lazy(() => import("../admin/pages/MaritalStatuses"));
@@ -125,6 +127,7 @@ export default function AppRoutes() {
         <Route path="/vehicles/:id" element={<VehicleDetails />} />
         <Route path="/vehicles/:id/edit" element={<VehicleForm />} />
         <Route path="/drivers" element={<Navigate to="/profiles" replace />} />
+        <Route path="/drivers/spare" element={<SpareDriversPage />} />
         <Route path="/drivers/checklist" element={<VehicleChecklistPage />} />
         <Route path="/drivers/new" element={<Navigate to="/profiles/new" replace />} />
         <Route path="/drivers/:id/edit" element={<Navigate to="/profiles" replace />} />
@@ -143,6 +146,8 @@ export default function AppRoutes() {
         <Route path="/attendance/payroll-setup/:id/edit" element={<PayrollSetupFormPage key="edit" mode="edit" />} />
         <Route path="/attendance/payroll-setup/:id" element={<PayrollSetupFormPage key="view" mode="view" />} />
         <Route path="/companies" element={<CompaniesPage />} />
+        <Route path="/companies/new" element={<CompanyFormPage />} />
+        <Route path="/companies/:id/edit" element={<CompanyFormPage />} />
         <Route path="/company-vehicles" element={<CompanyVehiclesPage />} />
         <Route path="/purchases" element={<PurchasesPage />} />
         <Route path="/challans" element={<ChallansPage />} />

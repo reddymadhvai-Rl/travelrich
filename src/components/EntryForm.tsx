@@ -189,6 +189,8 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
     const ph = f.placeholder ?? `Enter ${f.label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`;
     const sel = `Select ${f.label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`;
     switch (f.type) {
+      case "custom":
+        return f.render(form[f.key], (x: any) => set(f, x));
       case "date":
         return <DatePicker id={id} selected={toDate(v)} onChange={(d: any) => set(f, toIso(d))} dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy"
           isClearable={!off} disabled={off} autoComplete="off" showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown

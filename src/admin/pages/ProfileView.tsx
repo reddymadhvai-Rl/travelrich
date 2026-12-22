@@ -122,9 +122,11 @@ export default function ProfileView() {
         </Section>
         <Section icon={Briefcase} title="Job Details">
           <Row label="Date of Joining">{fmt(joined)}</Row>
+          <Row label="Branch">{dash(d.branch)}</Row>
           <Row label="Site / Work Location">{dash(d.workLocation)}</Row>
-          <Row label="No. of Working Days">{dash(d.workingDays)}</Row>
-          <Row label="Salary">{money(d.salary)}</Row>
+          <Row label="Is Fixed">{d.isFixed}</Row>
+          {d.isFixed === "True" && <Row label="No. of Working Days">{dash(d.workingDays)}</Row>}
+          {d.isFixed === "True" && <Row label="Salary">{money(d.salary)}</Row>}
           <Row label="Status">{dash(statusText(d.status))}</Row>
         </Section>
         <Section icon={History} title="Previous Work Experience">

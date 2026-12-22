@@ -4,6 +4,9 @@ import { getEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice"
 import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "./masterHooks";
 import { ageOf } from "../../utils/driverShared";
 
+/* the server name of a branch, or its id when the response has no name */
+export const branchLabel = (r: any) => r?.branchName || (r?.branchId ? `Branch #${r.branchId}` : "");
+
 const MASTERS = ["siteLocation", "licenseTypes", "bloodGroups", "maritalStatuses"];
 
 /* One employee for the Edit and View pages: { raw, values, error }.
@@ -30,7 +33,9 @@ export function useEmployee(id: string | null) {
   const r = record.raw;
   const nameOf = (master: string, key: string, rowId: any) => masters[master].items.find((x: any) => String(x.id) === String(rowId))?.[key] || "";
   const textOf = (v: any, key: string) => (typeof v === "string" ? v : v?.[key] || "");
+  const site = masters.siteLocation.items.find((x: any) => String(x.id) === String(r.siteLocationId));
   const values = {
+    branch: branchLabel(r.branchId ? r : site),
     ...record.form,
     age: ageOf(record.form.dateOfBirth),
     currentDesignation: r.designationName || textOf(r.designation, "name"),

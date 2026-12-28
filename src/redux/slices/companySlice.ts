@@ -1,168 +1,224 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { toast } from "../../components/Toast";
-import { companyApi, ListParams } from "../api/companyApi";
+import { companyApi } from "../api/companyApi";
+import { apiError } from "../api/masterApi";
+import { sameName, ensureLoaded } from "./helpers";
+import { getAllRouteLocations } from "./master/routeLocationSlice";
 
-/* Company slice – same style as the State slice: one thunk per API call, toast on success / error,
-   and extraReducers that keep the list in sync.
-
-   Expected list response:  { data: { companies: [...], pagination: { total, pages, page } } }
-   (change the mapping in getAllCompanies.fulfilled if your backend returns something else) */
+/* Fuel types slice (state.company). API: redux/api/companyApi.ts */
 
 // MODEL
 export interface Company {
-  id: number;
-  name?: string;
-  contactNumber?: string;
-  status?: string | number;
-  [key: string]: unknown;
-}
-
-interface Pagination {
-  total: number;
-  pages: number;
-  page: number;
+    id: number | string;
+    name: string;
+    status: "Active" | "Inactive";
+    [key: string]: any;
 }
 
 interface CompanyState {
-  loading: boolean;
-  CompanyList: Company[];
-  selectedCompany: Company | null;
-  error: string | null;
-  pagination: Pagination;
+    items: Company[];
+    selected: Company | null;
+    loaded: boolean;       // list has been loaded at least once
+    fetching: boolean;     // list is loading
+    saving: boolean;       // add / update in progress
+    busyId: number | string | null;  // row being deleted / updated
+    assigning: boolean;    // assign companies in progress
+    error: string;
 }
 
 const initialState: CompanyState = {
-  loading: false,
-  CompanyList: [],
-  selectedCompany: null,
-  error: null,
-  pagination: { total: 0, pages: 1, page: 1 },
+    items: [],
+    selected: null,
+    loaded: false,
+    fetching: false,
+    saving: false,
+    busyId: null,
+    assigning: false,
+    error: "",
 };
 
-const msg = (error: any, fallback: string) => error.response?.data?.message || fallback;
+type ThunkConfig = { rejectValue: string };
+
+/* the form holds route NAMES, the API wants routeId (from Master Data -> Routes) */
+const toIds = async (dispatch: any, getState: any, form: any) => {
+    await ensureLoaded(dispatch, getState, { routeLocation: getAllRouteLocations });
+    const list = getState().routeLocation.items;
+    const routes = form.routes.map((r: any) => {
+        const routeId = r.routeId && r.routeName === r.savedName ? r.routeId
+            : list.find((x: any) => sameName(x.routeLocationName, r.routeName))?.id;
+        if (!routeId) throw new Error(`Route "${r.routeName}" was not found in Master Data`);
+        return { ...r, routeId };
+    });
+    return { ...form, routes };
+};
+const failText = (error: any, fallback: string) => (error?.response ? apiError(error, fallback) : error?.message || fallback);
 
 // THUNKS
-export const createCompany = createAsyncThunk<Company, Record<string, unknown>>("company/create", async (formData, { rejectWithValue }) => {
-  try {
-    const response = await companyApi.create(formData);
-    toast.success(response.data.message);
-    return response.data.data;
-  } catch (error: any) {
-    toast.error(msg(error, "Something went wrong"));
-    return rejectWithValue(error.response?.data?.message);
-  }
-});
-
-/* params: { page, status, search } */
-export const getAllCompanies = createAsyncThunk<any, ListParams | void>(
-  "company/getAll",
-  async (params = { page: 1, status: 1, search: "" }, { rejectWithValue }) => {
-    try {
-      const response = await companyApi.list(params as ListParams);
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message);
+export const getAllCompanies = createAsyncThunk<Company[], void, ThunkConfig>(
+    "company/getAll",
+    async (_, { rejectWithValue }) => {
+        try {
+            return await companyApi.list();
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Failed to load companies"));
+        }
     }
-  }
 );
 
-export const getCompanyById = createAsyncThunk<Company, number>("company/getById", async (id, { rejectWithValue }) => {
-  try {
-    const response = await companyApi.getById(id);
-    return response.data.data;
-  } catch (error: any) {
-    return rejectWithValue(error.response?.data?.message);
-  }
-});
+export const createCompany = createAsyncThunk<any, Partial<Company>, ThunkConfig>(
+    "company/create",
+    async (form, { dispatch, getState, rejectWithValue }) => {
+        try {
+            const res = await companyApi.create(await toIds(dispatch, getState, form));
+            await dispatch(getAllCompanies());
+            return res;
+        } catch (error: any) {
+            return rejectWithValue(failText(error, "Could not save"));
+        }
+    }
+);
 
-/* arg: { id, updateData } */
-export const updateCompany = createAsyncThunk<Company, { id: number; updateData: Record<string, unknown> }>("company/update", async ({ id, updateData }, { rejectWithValue }) => {
-  try {
-    const response = await companyApi.update(id, updateData);
-    toast.success(response.data.message);
-    return response.data.data;
-  } catch (error: any) {
-    toast.error(msg(error, "Failed to update Company"));
-    return rejectWithValue(error.response?.data?.message);
-  }
-});
+export const updateCompany = createAsyncThunk<any, { id: number | string; form: Partial<Company> }, ThunkConfig>(
+    "company/update",
+    async ({ id, form }, { dispatch, getState, rejectWithValue }) => {
+        try {
+            const res = await companyApi.update(id, await toIds(dispatch, getState, form));
+            await dispatch(getAllCompanies());
+            return res;
+        } catch (error: any) {
+            return rejectWithValue(failText(error, "Could not update"));
+        }
+    }
+);
 
-export const deleteCompany = createAsyncThunk<number, number>("company/delete", async (id, { rejectWithValue }) => {
-  try {
-    const response = await companyApi.remove(id);
-    toast.success(response.data.message);
-    return id;
-  } catch (error: any) {
-    toast.error(msg(error, "Failed to delete Company"));
-    return rejectWithValue(error.response?.data?.message);
-  }
-});
+export const deleteCompany = createAsyncThunk<any, number | string, ThunkConfig>(
+    "company/delete",
+    async (id, { dispatch, rejectWithValue }) => {
+        try {
+            const res = await companyApi.remove(id);
+            await dispatch(getAllCompanies());
+            return res;
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not delete"));
+        }
+    }
+);
+
+export const getCompanyById = createAsyncThunk<Company, number | string, ThunkConfig>(
+    "company/getById",
+    async (id, { rejectWithValue }) => {
+        try {
+            return await companyApi.getById(id);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not load company details"));
+        }
+    }
+);
+
+export const getAssignedCompanies = createAsyncThunk<any, number | string, ThunkConfig>(
+    "company/getAssigned",
+    async (userId, { rejectWithValue }) => {
+        try {
+            return await companyApi.getAssigned(userId);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not load assigned companies"));
+        }
+    }
+);
+
+export const assignCompanies = createAsyncThunk<any, { userId: number | string; companyIds: number[] }, ThunkConfig>(
+    "company/assign",
+    async ({ userId, companyIds }, { rejectWithValue }) => {
+        try {
+            return await companyApi.assign(userId, companyIds);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not assign companies"));
+        }
+    }
+);
 
 // SLICE
 const CompanySlice = createSlice({
-  name: "company",
-  initialState,
-  reducers: {},
-  extraReducers: (builder) => {
-    builder
-      // CREATE
-      .addCase(createCompany.pending, (state) => { state.loading = true; })
-      .addCase(createCompany.fulfilled, (state, action: PayloadAction<Company>) => {
-        state.loading = false;
-        state.CompanyList.unshift(action.payload);
-      })
-      .addCase(createCompany.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+    name: "company",
+    initialState,
+    reducers: {
+        clearSelectedCompany(state) {
+            state.selected = null;
+        },
+        clearCompanyError(state) {
+            state.error = "";
+        },
+    },
+    extraReducers: (builder) => {
+        builder
 
-      // GET ALL
-      .addCase(getAllCompanies.pending, (state) => { state.loading = true; })
-      .addCase(getAllCompanies.fulfilled, (state, action) => {
-        state.loading = false;
-        state.CompanyList = action.payload.data.companies;
-        state.pagination.total = action.payload.data.pagination.total;
-        state.pagination.pages = action.payload.data.pagination.pages;
-        state.pagination.page = action.payload.data.pagination.page;
-      })
-      .addCase(getAllCompanies.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+            // GET ALL
+            .addCase(getAllCompanies.pending, (state) => {
+                state.fetching = true;
+                state.error = "";
+            })
+            .addCase(getAllCompanies.fulfilled, (state, action: PayloadAction<Company[]>) => {
+                state.fetching = false;
+                state.loaded = true;
+                state.items = action.payload;
+            })
+            .addCase(getAllCompanies.rejected, (state, action) => {
+                state.fetching = false;
+                state.error = action.payload || action.error.message || "Failed to load companies";
+            })
 
-      // GET BY ID
-      .addCase(getCompanyById.pending, (state) => { state.loading = true; })
-      .addCase(getCompanyById.fulfilled, (state, action: PayloadAction<Company>) => {
-        state.loading = false;
-        state.selectedCompany = action.payload;
-      })
-      .addCase(getCompanyById.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+            // GET BY ID
+            .addCase(getCompanyById.fulfilled, (state, action) => {
+                state.selected = action.payload;
+            })
+            .addCase(getCompanyById.rejected, (state, action) => {
+                state.error = action.payload || action.error.message || "Could not load company details";
+            })
 
-      // UPDATE
-      .addCase(updateCompany.pending, (state) => { state.loading = true; })
-      .addCase(updateCompany.fulfilled, (state, action: PayloadAction<Company>) => {
-        state.loading = false;
-        state.CompanyList = state.CompanyList.map((item) => (item.id === action.payload.id ? action.payload : item));
-      })
-      .addCase(updateCompany.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
+            // ASSIGN
+            .addCase(assignCompanies.pending, (state) => {
+                state.assigning = true;
+            })
+            .addCase(assignCompanies.fulfilled, (state) => {
+                state.assigning = false;
+            })
+            .addCase(assignCompanies.rejected, (state) => {
+                state.assigning = false;
+            })
 
-      // DELETE
-      .addCase(deleteCompany.pending, (state) => { state.loading = true; })
-      .addCase(deleteCompany.fulfilled, (state, action: PayloadAction<number>) => {
-        state.loading = false;
-        state.CompanyList = state.CompanyList.filter((item) => item.id !== action.payload);
-      })
-      .addCase(deleteCompany.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      });
-  },
+            // CREATE
+            .addCase(createCompany.pending, (state) => {
+                state.saving = true;
+            })
+            .addCase(createCompany.fulfilled, (state) => {
+                state.saving = false;
+            })
+            .addCase(createCompany.rejected, (state) => {
+                state.saving = false;
+            })
+
+            // UPDATE
+            .addCase(updateCompany.pending, (state) => {
+                state.saving = true;
+            })
+            .addCase(updateCompany.fulfilled, (state) => {
+                state.saving = false;
+            })
+            .addCase(updateCompany.rejected, (state) => {
+                state.saving = false;
+            })
+
+            // DELETE
+            .addCase(deleteCompany.pending, (state, { meta }) => {
+                state.busyId = meta.arg;
+            })
+            .addCase(deleteCompany.fulfilled, (state) => {
+                state.busyId = null;
+            })
+            .addCase(deleteCompany.rejected, (state) => {
+                state.busyId = null;
+            });
+    },
 });
 
+export const { clearSelectedCompany, clearCompanyError } = CompanySlice.actions;
 export default CompanySlice.reducer;

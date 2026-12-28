@@ -1,8 +1,11 @@
+import { branchLabel } from "../../redux/stores/useEmployee";
+import { useBranchRows } from "../../redux/stores/branchStore";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Eye, Trash2, UsersRound, UserRound, UserCheck, UserX } from "lucide-react";
+import { Plus, Pencil, Eye, Trash2, Building2, UsersRound, UserRound, UserCheck, UserX } from "lucide-react";
 import { toast } from "../../components/Toast";
 import ConfirmDialog from "../components/Modal/ConfirmDialog";
+import AssignCompanyModal from "../components/Modal/AssignCompanyModal";
 import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
@@ -17,11 +20,13 @@ const typeTone = (t) => (t === "Driver" ? "st-blue" : t === "Admin" ? "st-teal" 
 
 export default function ManageProfiles() {
   const nav = useNavigate();
+  const branchRows: any[] = useBranchRows(); // every Master Data -> Branch
   const [tab, setTab] = useState<any>(0);
   const [q, setQ] = useState<any>("");
   const [fv, setFv] = useState<any>({});
   const [fMode, setFMode] = useState<any>("all");
   const [confirm, setConfirm] = useState<any>(null);
+  const [assignTo, setAssignTo] = useState<any>(null); // supervisor whose companies are being assigned
 
   const dispatch = useAppDispatch();
   const { items: all, fetching: loading } = useAppSelector((st) => st.employee);
@@ -40,13 +45,14 @@ export default function ManageProfiles() {
   const optionsOf = (k) => [...new Set(all.map((r) => r[k]).filter(Boolean))].map(String);
   const filterDefs = [["userType", "User Type"], ["designationName", "Designation"], ["status", "Status"]]
     .map(([key, label]) => ({ key, label, kind: "select", options: optionsOf(key) }));
+  filterDefs.unshift({ key: "branch", label: "Branch", kind: "select", options: branchRows.map((b) => b.name) });
   const activeFilters = countFilters(filterDefs, fv); // eslint-disable-line no-unused-vars
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return applyFilters(all.filter(tabs[tab].test), filterDefs, fv, fMode)
+    return applyFilters(all.filter(tabs[tab].test).map((r) => ({ ...r, branch: branchLabel(r) })), filterDefs, fv, fMode)
       .filter((r) => !t || [r.employeeId, r.name, r.mobileNumber, r.email, r.designationName, r.userType].some((v) => String(v || "").toLowerCase().includes(t))); // eslint-disable-line
-  }, [all, tab, q, fv, fMode]); // eslint-disable-line
+  }, [all, tab, q, fv, fMode, branchRows]); // eslint-disable-line
 
   const { rows: pageRows, pager } = usePagination(list);
 
@@ -103,7 +109,7 @@ export default function ManageProfiles() {
                   <td>{r.mobileNumber || <span className="zmuted">N/A</span>}</td>
                   <td>{r.email || <span className="zmuted">N/A</span>}</td>
                   <td>{r.designationName || <span className="zmuted">N/A</span>}</td>
-                  <td>{r.branchName || <span className="zmuted">N/A</span>}</td>
+                  <td>{branchLabel(r) || <span className="zmuted">N/A</span>}</td>
                   <td>{r.siteLocationName || <span className="zmuted">N/A</span>}</td>
                   <td>{r.isFixed == null ? <span className="zmuted">N/A</span> : r.isFixed ? "True" : "False"}</td>
                   <td>{showDate(r.dateOfJoining) || <span className="zmuted">N/A</span>}</td>
@@ -112,6 +118,7 @@ export default function ManageProfiles() {
                     {/* users without employee details have no employee id */}
 
                     <span className="zacts">
+                      {r.userType === "Supervisor" && <button onClick={() => setAssignTo(r)} title="Assign Companies" aria-label="Assign Companies"><Building2 size={16} /></button>}
                       <button onClick={() => nav(`/profiles/${r.authId}`)} title="View" aria-label="View"><Eye size={16} /></button>
                       <button onClick={() => nav(`/profiles/${r.authId}/edit`)} title="Edit" aria-label="Edit"><Pencil size={16} /></button>
                       <button className="del" onClick={() => remove(r)} title="Delete" aria-label="Delete"><Trash2 size={16} /></button>
@@ -128,6 +135,7 @@ export default function ManageProfiles() {
         {pager}
       </div>
       <ConfirmDialog cfg={confirm} onClose={() => setConfirm(null)} />
+      {assignTo && <AssignCompanyModal user={assignTo} onClose={() => setAssignTo(null)} />}
     </div>
   );
 }

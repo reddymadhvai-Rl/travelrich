@@ -4,9 +4,11 @@ import DataPage from "../../components/DataPage";
 import { toast } from "../../components/Toast";
 import { vText, vMobile, vSelectReq } from "../../common/validation";
 import { useMasterRows } from "../../redux/stores/masterHooks";
+import { useBranches, useBranchRows } from "../../redux/stores/branchStore";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getAllEmployees } from "../../redux/slices/employeeSlice";
-import { spareDriverApi, spareLookups } from "../../redux/api/spareDriverApi";
+import { getSpareDriverById } from "../../redux/slices/master/spareDriverSlice";
+import { spareLookups } from "../../redux/api/spareDriverApi";
 
 const YES_NO = ["True", "False"];
 const unique = (list: any[]) => [...new Set(list.filter(Boolean))] as string[];
@@ -19,12 +21,13 @@ export default function SpareDriversPage() {
   const sites: any[] = useMasterRows("siteLocation");
   useEffect(() => { dispatch(getAllEmployees()).unwrap().catch((m) => toast.error(m)); }, [dispatch]);
 
-  /* there is no designation / branch list API yet: take them from the server records */
+  /* branches: Master Data -> Branches (same list as Site Locations) */
+  const masterBranches: string[] = useBranches();
+  const allBranches: any[] = useBranchRows();
+  const branchOf = (r: any) => (r.branchId ? allBranches.find((b) => String(b.id) === String(r.branchId))?.name || r.branchName || `Branch #${r.branchId}` : "");
+  const branches = [...new Set(masterBranches)];
+  /* there is no designation list API yet: take them from the server records */
   const known = [...employees, ...spares];
-  const branchNames: Record<string, string> = {};
-  [...sites, ...known].forEach((r) => { if (r.branchId && r.branchName) branchNames[r.branchId] = r.branchName; });
-  const branchOf = (r: any) => (r.branchId ? branchNames[r.branchId] || r.branchName || `Branch #${r.branchId}` : "");
-  const branches = unique([...sites, ...known].map(branchOf));
   const designations = unique(known.map((r) => r.designationName));
 
   spareLookups.designation = Object.fromEntries(known.filter((r) => r.designationName).map((r) => [r.designationName, r.designationId]));
@@ -41,8 +44,8 @@ export default function SpareDriversPage() {
 
   return (
     <DataPage
-      title="Spare Drivers" singular="Spare Driver" idPrefix="SD" master="spareDrivers" validate={validate}
-      loadRow={(r) => spareDriverApi.getById(r.id)}
+      title="Spare Drivers" singular="Spare Driver" idPrefix="SD" master="spareDrivers" validate={validate} noDuplicate noFilter
+      loadRow={(r) => dispatch(getSpareDriverById(r.id)).unwrap().catch((message) => { throw { response: { data: { message } } }; })}
       subtitle="Spare drivers by branch and site location"
       tabs={[{ label: "All Spare Drivers", icon: UserRound }]}
       listKeys={["id", "name", "mobile", "designation", "branch", "siteLocation", "login", "payslip"]}

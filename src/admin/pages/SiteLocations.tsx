@@ -1,7 +1,7 @@
 import { MapPin, Building2, Crosshair, Ruler, Activity } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { vText, vOneOf, vSelectReq, vLatitude, vLongitude, vRadius } from "../../common/validation";
-import { useBranches, branchStore } from "../../redux/stores/masterStore";
+import { useBranches, branchStore } from "../../redux/stores/branchStore";
 
 /* Site Locations – Master Data. Used for attendance geo-fencing:
    a branch, the GPS point of the site and the allowed radius in meters. */

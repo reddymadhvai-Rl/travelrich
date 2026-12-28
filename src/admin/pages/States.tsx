@@ -1,7 +1,6 @@
 import { MapPin, Activity } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { firstError, vStateName, vUnique } from "../../common/validation";
-import { stateStore } from "../../redux/stores/masterStore";
 
 export default function StatesPage() {
   const validate = (form, editId, all) => ({
@@ -10,7 +9,7 @@ export default function StatesPage() {
 
   return (
     <DataPage
-      title="States" singular="State" idPrefix="ST" store={stateStore} validate={validate} noDuplicate noFilter statusFilter={["Active", "Inactive"]}
+      title="States" singular="State" idPrefix="ST" master="states" validate={validate} noDuplicate noFilter statusFilter={["Active", "Inactive"]}
       subtitle="States used for branches, bookings and addresses"
       tabs={[{ label: "All States", icon: MapPin }]}
       columns={[

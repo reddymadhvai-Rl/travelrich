@@ -44,6 +44,17 @@ export const getAllSpareDrivers = createAsyncThunk<SpareDriver[], void, ThunkCon
     }
 );
 
+export const getSpareDriverById = createAsyncThunk<SpareDriver, number | string, ThunkConfig>(
+    "spareDrivers/getById",
+    async (id, { rejectWithValue }) => {
+        try {
+            return await spareDriverApi.getById(id);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not load spare driver details"));
+        }
+    }
+);
+
 export const createSpareDriver = createAsyncThunk<any, Partial<SpareDriver>, ThunkConfig>(
     "spareDrivers/create",
     async (form, { dispatch, rejectWithValue }) => {
@@ -111,6 +122,11 @@ const SpareDriverSlice = createSlice({
             .addCase(getAllSpareDrivers.rejected, (state, action) => {
                 state.fetching = false;
                 state.error = action.payload || action.error.message || "Failed to load spare drivers";
+            })
+
+            // GET BY ID
+            .addCase(getSpareDriverById.fulfilled, (state, action) => {
+                state.selected = action.payload;
             })
 
             // CREATE

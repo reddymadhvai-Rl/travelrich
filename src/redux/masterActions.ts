@@ -18,13 +18,18 @@ import { getAllChallanTypes, createChallanType, updateChallanType, deleteChallan
 import { getAllVehicleModels, createVehicleModel, updateVehicleModel, deleteVehicleModel } from "./slices/master/vehicleModelSlice";
 import { getAllExpenseSubCategories, createExpenseSubCategory, updateExpenseSubCategory, deleteExpenseSubCategory } from "./slices/master/expenseSubCategorySlice";
 import { getAllExpenseHeads, createExpenseHead, updateExpenseHead, deleteExpenseHead } from "./slices/master/expenseHeadSlice";
+import { getAllCompanies, createCompany, updateCompany, deleteCompany } from "./slices/companySlice";
 import { getAllUsers } from "./slices/userSlice";
 import { getAllLeaves } from "./slices/leaveSlice";
 import { getAllExpenses, createExpense, updateExpense, deleteExpense } from "./slices/expenseSlice";
 import { getAllChallans, createChallan, updateChallan, deleteChallan } from "./slices/challanSlice";
+import { getAllBranches, createBranch, updateBranch, deleteBranch } from "./slices/master/branchSlice";
+import { getAllStates, createState, updateState, deleteState } from "./slices/master/stateSlice";
 
 /* <DataPage master="name" /> uses this map to call the right slice. The name = the key in store.ts */
 export const masterActions: Record<string, any> = {
+  states: { fetchAll: getAllStates, create: createState, update: updateState, remove: deleteState },
+  branches: { fetchAll: getAllBranches, create: createBranch, update: updateBranch, remove: deleteBranch },
   fuelTypes: { fetchAll: getAllFuelTypes, create: createFuelType, update: updateFuelType, remove: deleteFuelType },
   vehicleCategory: { fetchAll: getAllVehicleCategories, create: createVehicleCategory, update: updateVehicleCategory, remove: deleteVehicleCategory },
   vehicleMake: { fetchAll: getAllVehicleMakes, create: createVehicleMake, update: updateVehicleMake, remove: deleteVehicleMake },
@@ -45,6 +50,7 @@ export const masterActions: Record<string, any> = {
   vehicleModels: { fetchAll: getAllVehicleModels, create: createVehicleModel, update: updateVehicleModel, remove: deleteVehicleModel },
   expenseSubCategories: { fetchAll: getAllExpenseSubCategories, create: createExpenseSubCategory, update: updateExpenseSubCategory, remove: deleteExpenseSubCategory },
   expenseHeads: { fetchAll: getAllExpenseHeads, create: createExpenseHead, update: updateExpenseHead, remove: deleteExpenseHead },
+  companies: { fetchAll: getAllCompanies, create: createCompany, update: updateCompany, remove: deleteCompany },
   users: { fetchAll: getAllUsers },
   leaves: { fetchAll: getAllLeaves },
   expenses: { fetchAll: getAllExpenses, create: createExpense, update: updateExpense, remove: deleteExpense },

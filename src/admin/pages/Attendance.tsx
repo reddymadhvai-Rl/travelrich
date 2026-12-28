@@ -10,8 +10,9 @@ import { vTimeText, timeToMin, vMaxLen } from "../../common/validation";
 import {
   STATUSES, CODE, todayIso, getRecord, setRecord, monthDates, nowTime, useAttendanceVersion, useStaff,
 } from "../../redux/stores/attendanceStore";
-import { attendanceApi, ATT_ROLES, attRoleId } from "../../redux/api/attendanceApi";
-import { apiError } from "../../redux/api/masterApi";
+import { ATT_ROLES, attRoleId } from "../../redux/api/attendanceApi";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { getDailyAttendance, getMonthlyAttendance, getEmployeeAttendance, clearSelectedAttendance } from "../../redux/slices/attendanceSlice";
 
 const initials = (n) => String(n).split(" ").map((s) => s[0]).slice(0, 2).join("").toUpperCase();
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -48,20 +49,16 @@ const showIso = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("
 export function TodayAttendance() {
   const [filter, setFilter] = useState<any>("All");
   const [date, setDate] = useState<any>(todayIso());
-  const [rows, setRows] = useState<any[]>([]);
-  const [sum, setSum] = useState<any>({ total: 0, present: 0, onLeave: 0, absent: 0 });
-  const [loading, setLoading] = useState<any>(true);
+  const dispatch = useAppDispatch();
+  const { items: rows, summary: sum, fetching, loaded } = useAppSelector((st) => st.attendance);
+  const loading = fetching || !loaded;
   const [q, setQ] = useState<any>("");
 
   useEffect(() => {
     let live = true;
-    setLoading(true);
-    attendanceApi.daily(date)
-      .then((r) => { if (live) { setRows(r.rows); setSum(r.summary); } })
-      .catch((e) => { if (live) { setRows([]); toast.error(apiError(e, "Could not load attendance")); } })
-      .finally(() => live && setLoading(false));
+    dispatch(getDailyAttendance(date)).unwrap().catch((m) => live && toast.error(m));
     return () => { live = false; };
-  }, [date]);
+  }, [date, dispatch]);
 
   const count = (st) => rows.filter((r) => r.status === st).length;
   const leaveAbsent = sum.onLeave + sum.absent;
@@ -216,30 +213,22 @@ export function MonthAttendance() {
   const [m, setM] = useState<any>(now.getMonth() + 1);
   const [y, setY] = useState<any>(now.getFullYear());
   const [role, setRole] = useState<any>("Driver");
-  const [rows, setRows] = useState<any[]>([]);
-  const [loading, setLoading] = useState<any>(true);
+  const dispatch = useAppDispatch();
+  const { monthly: rows, monthlyFetching: loading, selected: detail, selectedFetching: dLoading } = useAppSelector((st) => st.attendance);
   const [q, setQ] = useState<any>("");
   const [sel, setSel] = useState<any>(null);          // employee whose day-by-day detail is open
-  const [detail, setDetail] = useState<any>(null);
-  const [dLoading, setDLoading] = useState<any>(false);
   const years = Array.from({ length: 7 }, (_, i) => now.getFullYear() - 5 + i);
 
   useEffect(() => {
     let live = true;
-    setLoading(true); setSel(null); setDetail(null);
-    attendanceApi.monthlySummary(m, y, attRoleId(role))
-      .then((r) => live && setRows(r))
-      .catch((e) => { if (live) { setRows([]); toast.error(apiError(e, "Could not load monthly attendance")); } })
-      .finally(() => live && setLoading(false));
+    setSel(null); dispatch(clearSelectedAttendance());
+    dispatch(getMonthlyAttendance({ month: m, year: y, roleId: attRoleId(role) })).unwrap().catch((msg) => live && toast.error(msg));
     return () => { live = false; };
-  }, [m, y, role]);
+  }, [m, y, role, dispatch]);
 
   const open = (r) => {
-    setSel(r); setDetail(null); setDLoading(true);
-    attendanceApi.employeeMonthly(r.authId, m, y)
-      .then(setDetail)
-      .catch((e) => toast.error(apiError(e, "Could not load employee attendance")))
-      .finally(() => setDLoading(false));
+    setSel(r); dispatch(clearSelectedAttendance());
+    dispatch(getEmployeeAttendance({ authId: r.authId, month: m, year: y })).unwrap().catch((msg) => toast.error(msg));
     setTimeout(() => document.getElementById("att-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   };
 
@@ -285,7 +274,7 @@ export function MonthAttendance() {
             {detail && <span className="badge b-amber">Leave {detail.leave}</span>}
             {detail && <span className="badge b-red">Absent {detail.absent}</span>}
             {detail && <span className="badge b-gray">Worked {detail.hours}</span>}
-            <button className="btn outline" type="button" onClick={() => { setSel(null); setDetail(null); }} style={{ marginLeft: "auto" }}>Close</button>
+            <button className="btn outline" type="button" onClick={() => { setSel(null); dispatch(clearSelectedAttendance()); }} style={{ marginLeft: "auto" }}>Close</button>
           </div>
           <div className="table-wrap">
             <table>

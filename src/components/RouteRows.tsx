@@ -130,12 +130,12 @@ export default function RouteRows({ value, onChange }: any) {
                             {COLS.map(([k, label]) => (
                                 k === "mode" ? (
                                     <div key={k} style={field}>
-                                        {label} *
+                                        {label} <span className="zreq">*</span>
                                         <AcDropdown selected={packages.map((p) => p.type)} onSelect={(types) => select(i, types)} />
                                     </div>
                                 ) : (
                                     <label key={k} style={field}>
-                                        {label} *
+                                        {label} <span className="zreq">*</span>
                                         {k === "routeName" ? (
                                             <select style={box} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
                                                 <option value="">Select route</option>
@@ -158,11 +158,11 @@ export default function RouteRows({ value, onChange }: any) {
                         {packages.map((p) => (
                             <div key={p.type} style={{ ...grid, marginTop: 12 }}>
                                 <label style={field}>
-                                    {p.type} Package Amount (₹) *
+                                    {p.type} Package Amount (₹) <span className="zreq">*</span>
                                     <input style={box} inputMode="decimal" value={p.amount} placeholder={`Enter ${p.type} package amount`} onChange={(e) => editPackage(i, p.type, "amount", e.target.value)} />
                                 </label>
                                 <label style={field}>
-                                    {p.type} KMPL *
+                                    {p.type} KMPL <span className="zreq">*</span>
                                     <input style={box} inputMode="decimal" value={p.kmpl} placeholder={`Enter ${p.type} KMPL`} onChange={(e) => editPackage(i, p.type, "kmpl", e.target.value)} />
                                 </label>
                             </div>

@@ -1,25 +1,24 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { apiError, vehicleChecklistsApi } from "../../api/masterApi";
-import { sameName, ensureLoaded } from "../helpers";
-import { getAllResponseTypes } from "./responseTypeSlice";
+import { vehicleChecklistApi, toChecklistBody } from "../../api/vehicleChecklistApi";
+import { apiError } from "../../api/masterApi";
 
-/* Vehicle checklist slice (state.vehicleChecklists). API: redux/api/masterApi.ts */
+/* Vehicle checklist slice (state.vehicleChecklists). API: redux/api/vehicleChecklistApi.ts */
 
 // MODEL
 export interface VehicleChecklist {
     id: number | string;
-    particulars: string;
-    details: string;               // API: checklistDetails
-    responseType?: string;         // API: responseTypeTitle
-    responseTypeId?: number | string;
-    remarks?: string;
-    displayOrder?: number | string;
-    status: "Active" | "Inactive";
+    title: string;
+    status: number;            // 1 active, 0 inactive
+    [key: string]: any;
 }
 
 interface VehicleChecklistState {
     items: VehicleChecklist[];
     selected: VehicleChecklist | null;
+    options: { roleTypes: any[]; frequencies: any[]; checklistTimes: any[]; statuses: any[] };
+    history: { data: any[]; total: number };   // submissions
+    historyFetching: boolean;
+    historyRequestId: string | null;           // latest call, so a slow old reply is ignored
     loaded: boolean;       // list has been loaded at least once
     fetching: boolean;     // list is loading
     saving: boolean;       // add / update in progress
@@ -30,6 +29,10 @@ interface VehicleChecklistState {
 const initialState: VehicleChecklistState = {
     items: [],
     selected: null,
+    options: { roleTypes: [], frequencies: [], checklistTimes: [], statuses: [] },
+    history: { data: [], total: 0 },
+    historyFetching: false,
+    historyRequestId: null,
     loaded: false,
     fetching: false,
     saving: false,
@@ -39,22 +42,25 @@ const initialState: VehicleChecklistState = {
 
 type ThunkConfig = { rejectValue: string };
 
-/* the form holds the Response Type TITLE, the API wants responseTypeId */
-const ensureLookups = (dispatch: any, getState: any) => ensureLoaded(dispatch, getState, { responseTypes: getAllResponseTypes });
-const toIds = (state: any, form: Partial<VehicleChecklist>) => {
-    const type = state.responseTypes.items.find((x: any) => sameName(x.title, form.responseType));
-    if (type?.id === undefined) throw new Error("Selected response type was not found");
-    return { ...form, responseTypeId: type.id };
-};
-
 // THUNKS
 export const getAllVehicleChecklists = createAsyncThunk<VehicleChecklist[], void, ThunkConfig>(
     "vehicleChecklists/getAll",
     async (_, { rejectWithValue }) => {
         try {
-            return await vehicleChecklistsApi.list();
+            return await vehicleChecklistApi.list();
         } catch (error: any) {
-            return rejectWithValue(apiError(error, "Failed to load checklist items"));
+            return rejectWithValue(apiError(error, "Failed to load checklists"));
+        }
+    }
+);
+
+export const getVehicleChecklistOptions = createAsyncThunk<any, void, ThunkConfig>(
+    "vehicleChecklists/getOptions",
+    async (_, { rejectWithValue }) => {
+        try {
+            return await vehicleChecklistApi.options();
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Failed to load options"));
         }
     }
 );
@@ -63,37 +69,49 @@ export const getVehicleChecklistById = createAsyncThunk<VehicleChecklist, number
     "vehicleChecklists/getById",
     async (id, { rejectWithValue }) => {
         try {
-            return await vehicleChecklistsApi.getById(id);
+            return await vehicleChecklistApi.getById(id);
         } catch (error: any) {
-            return rejectWithValue(apiError(error, "Could not load checklist item details"));
+            return rejectWithValue(apiError(error, "Could not load checklist"));
         }
     }
 );
 
-export const createVehicleChecklist = createAsyncThunk<any, Partial<VehicleChecklist>, ThunkConfig>(
+export const createVehicleChecklist = createAsyncThunk<any, any, ThunkConfig>(
     "vehicleChecklists/create",
-    async (form, { dispatch, getState, rejectWithValue }) => {
+    async (form, { dispatch, rejectWithValue }) => {
         try {
-            await ensureLookups(dispatch, getState);
-            const res = await vehicleChecklistsApi.create(toIds(getState(), form));
+            const res = await vehicleChecklistApi.create(toChecklistBody(form));
             await dispatch(getAllVehicleChecklists());
             return res;
         } catch (error: any) {
-            return rejectWithValue(error?.response ? apiError(error, "Could not save") : error?.message || "Could not save");
+            return rejectWithValue(apiError(error, "Could not save"));
         }
     }
 );
 
-export const updateVehicleChecklist = createAsyncThunk<any, { id: number | string; form: Partial<VehicleChecklist> }, ThunkConfig>(
+export const updateVehicleChecklist = createAsyncThunk<any, { id: number | string; form: any }, ThunkConfig>(
     "vehicleChecklists/update",
-    async ({ id, form }, { dispatch, getState, rejectWithValue }) => {
+    async ({ id, form }, { dispatch, rejectWithValue }) => {
         try {
-            await ensureLookups(dispatch, getState);
-            const res = await vehicleChecklistsApi.update(id, toIds(getState(), form));
+            const res = await vehicleChecklistApi.update(id, toChecklistBody(form));
             await dispatch(getAllVehicleChecklists());
             return res;
         } catch (error: any) {
-            return rejectWithValue(error?.response ? apiError(error, "Could not update") : error?.message || "Could not update");
+            return rejectWithValue(apiError(error, "Could not save"));
+        }
+    }
+);
+
+export const toggleVehicleChecklistStatus = createAsyncThunk<any, number | string, ThunkConfig>(
+    "vehicleChecklists/toggleStatus",
+    async (id, { dispatch, rejectWithValue }) => {
+        try {
+            const full = await vehicleChecklistApi.getById(id);
+            const res = await vehicleChecklistApi.update(id, toChecklistBody({ ...full, status: Number(full.status) === 1 ? 0 : 1 }));
+            await dispatch(getAllVehicleChecklists());
+            return res;
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not change status"));
         }
     }
 );
@@ -102,11 +120,33 @@ export const deleteVehicleChecklist = createAsyncThunk<any, number | string, Thu
     "vehicleChecklists/delete",
     async (id, { dispatch, rejectWithValue }) => {
         try {
-            const res = await vehicleChecklistsApi.remove(id);
+            const res = await vehicleChecklistApi.remove(id);
             await dispatch(getAllVehicleChecklists());
             return res;
         } catch (error: any) {
             return rejectWithValue(apiError(error, "Could not delete"));
+        }
+    }
+);
+
+export const getChecklistHistory = createAsyncThunk<any, Record<string, any>, ThunkConfig>(
+    "vehicleChecklists/getHistory",
+    async (body, { rejectWithValue }) => {
+        try {
+            return await vehicleChecklistApi.history(body);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not load history"));
+        }
+    }
+);
+
+export const getChecklistHistoryDetail = createAsyncThunk<any, { empId: any; date: string }, ThunkConfig>(
+    "vehicleChecklists/getHistoryDetail",
+    async ({ empId, date }, { rejectWithValue }) => {
+        try {
+            return await vehicleChecklistApi.historyDetail(empId, date);
+        } catch (error: any) {
+            return rejectWithValue(apiError(error, "Could not load details"));
         }
     }
 );
@@ -138,15 +178,17 @@ const VehicleChecklistSlice = createSlice({
             })
             .addCase(getAllVehicleChecklists.rejected, (state, action) => {
                 state.fetching = false;
-                state.error = action.payload || action.error.message || "Failed to load checklist items";
+                state.error = action.payload || action.error.message || "Failed to load checklists";
+            })
+
+            // OPTIONS
+            .addCase(getVehicleChecklistOptions.fulfilled, (state, action) => {
+                state.options = action.payload;
             })
 
             // GET BY ID
             .addCase(getVehicleChecklistById.fulfilled, (state, action) => {
                 state.selected = action.payload;
-            })
-            .addCase(getVehicleChecklistById.rejected, (state, action) => {
-                state.error = action.payload || action.error.message || "Could not load checklist item details";
             })
 
             // CREATE
@@ -171,6 +213,17 @@ const VehicleChecklistSlice = createSlice({
                 state.saving = false;
             })
 
+            // CHANGE STATUS
+            .addCase(toggleVehicleChecklistStatus.pending, (state, { meta }) => {
+                state.busyId = meta.arg;
+            })
+            .addCase(toggleVehicleChecklistStatus.fulfilled, (state) => {
+                state.busyId = null;
+            })
+            .addCase(toggleVehicleChecklistStatus.rejected, (state) => {
+                state.busyId = null;
+            })
+
             // DELETE
             .addCase(deleteVehicleChecklist.pending, (state, { meta }) => {
                 state.busyId = meta.arg;
@@ -180,6 +233,24 @@ const VehicleChecklistSlice = createSlice({
             })
             .addCase(deleteVehicleChecklist.rejected, (state) => {
                 state.busyId = null;
+            })
+
+            // HISTORY
+            .addCase(getChecklistHistory.pending, (state, { meta }) => {
+                state.historyFetching = true;
+                state.historyRequestId = meta.requestId;
+                state.error = "";
+            })
+            .addCase(getChecklistHistory.fulfilled, (state, action) => {
+                if (state.historyRequestId !== action.meta.requestId) return; // a slow old reply
+                state.historyFetching = false;
+                state.history = action.payload;
+            })
+            .addCase(getChecklistHistory.rejected, (state, action) => {
+                if (state.historyRequestId !== action.meta.requestId) return;
+                state.historyFetching = false;
+                state.history = { data: [], total: 0 };
+                state.error = action.payload || "Something went wrong";
             });
     },
 });

@@ -15,7 +15,7 @@ const toRows = (value: any): any[] => {
 export const cleanPenalties = (value: any) =>
     toRows(value)
         .filter((r) => r.clause?.trim() || r.amount)
-        .map((r) => ({ clause: String(r.clause || "").trim(), amount: r.amount || "" }));
+        .map((r) => ({ ...(r.id ? { id: r.id } : {}), clause: String(r.clause || "").trim(), amount: r.amount || "" }));
 
 export const penaltyText = (value: any) =>
     toRows(value).map((r, i) => `${i + 1}. ${r.clause}${r.amount ? ` (₹${r.amount})` : ""}`).join(" | ") || "N/A";
@@ -40,11 +40,11 @@ export default function PenaltyRows({ value, onChange }: any) {
             {rows.map((r, i) => (
                 <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
                     <label style={{ ...field, flex: "2 1 240px" }}>
-                        Penalty Clause {i + 1} *
+                        Penalty Clause {i + 1} <span className="zreq">*</span>
                         <input style={box} value={r.clause || ""} placeholder="Enter penalty clause" onChange={(e) => edit(i, "clause", e.target.value)} />
                     </label>
                     <label style={{ ...field, flex: "1 1 160px" }}>
-                        Amount (₹) *
+                        Amount (₹) <span className="zreq">*</span>
                         <input style={box} inputMode="decimal" value={r.amount || ""} placeholder="Enter amount" onChange={(e) => edit(i, "amount", e.target.value)} />
                     </label>
                     <button type="button" className="zbtn ghost" style={{ height: 40 }} disabled={rows.length === 1}

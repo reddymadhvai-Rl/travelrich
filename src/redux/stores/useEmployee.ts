@@ -3,9 +3,10 @@ import { useAppDispatch, useAppSelector } from "../hooks";
 import { getEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice";
 import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "./masterHooks";
 import { ageOf } from "../../utils/driverShared";
+import { branchStore, useBranchRows } from "./branchStore";
 
-/* the server name of a branch, or its id when the response has no name */
-export const branchLabel = (r: any) => r?.branchName || (r?.branchId ? `Branch #${r.branchId}` : "");
+/* the Master Data name of a branch; else the server name, else its id */
+export const branchLabel = (r: any) => branchStore.get().find((b) => String(b.id) === String(r?.branchId))?.name || r?.branchName || (r?.branchId ? `Branch #${r.branchId}` : "");
 
 const MASTERS = ["siteLocation", "licenseTypes", "bloodGroups", "maritalStatuses"];
 
@@ -14,7 +15,7 @@ const MASTERS = ["siteLocation", "licenseTypes", "bloodGroups", "maritalStatuses
 export function useEmployee(id: string | null) {
   const dispatch = useAppDispatch();
   const { selected, selectedId, selectedError } = useAppSelector((st) => st.employee);
-  useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); // loads the lists
+  useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); useBranchRows(); // loads the lists
   const masters = useAppSelector((st: any) => st);
 
   useEffect(() => {

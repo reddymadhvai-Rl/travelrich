@@ -72,7 +72,7 @@ export const menu: any[] = [
 
   { label: "Invoices", icon: FileSpreadsheet, children: manageAdd({ label: "Invoices", to: "/invoices" }, "Invoice", "/invoices/add") },
   { label: "Payslips", icon: ReceiptText, children: manageAdd({ label: "Payslips", to: "/payslips" }, "Payslip", "/payslips/add") },
-  { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company")] },
+  { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company", "/companies/new")] },
   { label: "Purchases", icon: ShoppingCart, children: manageAdd({ label: "Purchases", to: "/purchases" }, "Purchase") },
   { label: "Bookings", icon: CalendarCheck, children: manageAdd({ label: "Bookings", to: "/bookings" }, "Booking") },
   {

@@ -27,11 +27,18 @@ import challansReducer from "./slices/challanSlice";
 import vehiclesReducer from "./slices/vehicleSlice";
 import driversReducer from "./slices/driverSlice";
 import employeeReducer from "./slices/employeeSlice";
+import companiesReducer from "./slices/companySlice";
+import attendanceReducer from "./slices/attendanceSlice";
+import branchesReducer from "./slices/master/branchSlice";
+import statesReducer from "./slices/master/stateSlice";
+import vehicleChecklistsReducer from "./slices/master/vehicleChecklistSlice";
 
 /* every API page has its own slice, listed here */
 export const store = configureStore({
   reducer: {
     admin: adminReducer,
+    branches: branchesReducer,
+    states: statesReducer,
     fuelTypes: fuelTypesReducer,
     vehicleCategory: vehicleCategoryReducer,
     vehicleMake: vehicleMakeReducer,
@@ -59,6 +66,9 @@ export const store = configureStore({
     vehicles: vehiclesReducer,
     drivers: driversReducer,
     employee: employeeReducer,
+    attendance: attendanceReducer,
+    companies: companiesReducer,
+    vehicleChecklists: vehicleChecklistsReducer,
   },
 });
 

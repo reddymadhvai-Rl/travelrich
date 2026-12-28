@@ -10,6 +10,7 @@ import { getAllEmployees, createEmployee, updateEmployee } from "../../redux/sli
 import { ROLES, DUTY_TYPES } from "../../redux/api/employeeApi";
 import { employeeRules, vEmployeeId, nameTypingError } from "../../common/validation";
 import { useEmployee, branchLabel } from "../../redux/stores/useEmployee";
+import { useBranchRows } from "../../redux/stores/branchStore";
 
 /* a saved value stays selectable even if it was later removed from the master */
 const keep = (list, v) => (v && !list.includes(v) ? [...list, v] : list);
@@ -203,12 +204,12 @@ export default function ProfileForm() {
   const masters = useAppSelector((st: any) => st);
   const idOf = (master, key, name) => masters[master].items.find((r) => String(r[key]) === String(name))?.id ?? "";
 
-  /* branches come from the server data: the site locations, plus the saved profile (there is no branch list API in the app yet) */
-  const branchMap = new Map<string, string>();
-  [...siteRows, ...employees, raw || {}].forEach((r: any) => {
-    if (r.branchId && (r.branchName || !branchMap.has(String(r.branchId)))) branchMap.set(String(r.branchId), branchLabel(r));
-  });
-  const branches = [...branchMap.values()];
+  /* branches: only what Master Data -> Branches returns (plus the edited profile's saved branch) */
+  const masterBranches: any[] = useBranchRows();
+  const branchMap = new Map<string, string>(masterBranches.map((b) => [String(b.id), b.name]));
+  const saved: any = raw || {}; // keep the saved profile's branch selectable, even if it is inactive
+  if (saved.branchId && !branchMap.has(String(saved.branchId))) branchMap.set(String(saved.branchId), branchLabel(saved));
+  const branches = [...new Set(branchMap.values())];
   const inBranch = (r: any, name: string) => branchMap.get(String(r.branchId)) === name;
   const branchIdOf = (name: string) => [...branchMap].find(([, n]) => n === name)?.[0];
 

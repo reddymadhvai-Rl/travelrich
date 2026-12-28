@@ -47,6 +47,8 @@ export const ENDPOINTS = {
     getById: (id) => `/admin/employees/getById/${id}`,
     update: (id) => `/admin/employees/update/${id}`,
     remove: (id) => `/admin/employees/delete/${id}`,
+    assignCompany: "/admin/employees/assignCompany", // POST { userId, companyIds }
+    assignedCompany: (userId) => `/admin/employees/getAssignedCompany/${userId}`,
   },
   /* Vehicles: create (POST), update/:id (PUT), list (POST), getById/:id (GET) */
   vehicles: {
@@ -56,6 +58,9 @@ export const ENDPOINTS = {
     update: (id) => `/admin/vehicles/update/${id}`,
     remove: (id) => `/admin/vehicles/delete/${id}`,
   },
+  /* Branches: create (POST), list (POST), getById/:id (GET), update/:id (PUT), delete/:id */
+  branches: { ...crud("/admin/branches"), getById: (id) => `/admin/branches/getById/${id}` },
+  states: crud("/admin/states"), // Master Data -> States; Branches use stateId
   /* Master Data – same 4 calls each: create, list, update/:id, delete/:id */
   fuelTypes: crud("/admin/fuelTypes"),
   responseTypes: { ...crud("/admin/responseTypes"), getById: (id) => `/admin/responseTypes/getById/${id}` },
@@ -110,6 +115,8 @@ export const ENDPOINTS = {
   },
   bloodGroups: { list: "/admin/bloodGroups/list" }, // view only – no create / update / delete
   companyTypes: crud("/admin/companyTypes"),
+  /* Companies: getById is GET /companies/:id */
+  companies: { ...crud("/companies"), getById: (id) => `/companies/${id}` },
   licenseTypes: crud("/admin/licenseTypes"),
   salaryTypes: crud("/admin/salaryTypes"),
 };

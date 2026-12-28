@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import DateField, { dateToIso } from "../../components/DateField";
 import { toast } from "../../components/Toast";
-import { vehicleChecklistApi as service } from "../../redux/api/vehicleChecklistApi";
-import { apiError } from "../../redux/api/masterApi";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { getChecklistHistory, getChecklistHistoryDetail } from "../../redux/slices/master/vehicleChecklistSlice";
 
 const dmy = (iso) => iso.split("-").reverse().join("-"); // API dates are dd-MM-yyyy
 const LIMIT = 10;
@@ -13,28 +13,24 @@ export default function ChecklistHistory() {
   const today = dateToIso(new Date());
   const [f, setF] = useState({ fromDate: today, toDate: today, roleId: "", status: "" });
   const [page, setPage] = useState(1);
-  const [res, setRes] = useState<any>({ data: [], total: 0 });
+  const dispatch = useAppDispatch();
+  const { history: res, historyFetching: loading } = useAppSelector((st) => st.vehicleChecklists);
   const [detail, setDetail] = useState<any>(null);
-  const [loading, setLoading] = useState(false);
   const set = (k, v) => { setF((p) => ({ ...p, [k]: v })); setPage(1); };
 
   useEffect(() => {
     if (!f.fromDate || !f.toDate) return;
     let live = true;
-    setLoading(true);
-    service.history({
+    dispatch(getChecklistHistory({
       roleId: f.roleId && Number(f.roleId), empId: "", status: f.status && Number(f.status),
       fromDate: dmy(f.fromDate), toDate: dmy(f.toDate), page, limit: LIMIT, pagination: true,
-    })
-      .then((r) => live && setRes(r))
-      .catch((e) => { if (live) { setRes({ data: [], total: 0 }); toast.error(apiError(e, "Could not load history")); } })
-      .finally(() => live && setLoading(false));
+    })).unwrap().catch((m) => live && toast.error(m));
     return () => { live = false; };
-  }, [f, page]);
+  }, [f, page, dispatch]);
 
   const view = async (r) => {
-    try { setDetail(await service.historyDetail(r.empId, r.date)); }
-    catch (e) { toast.error(apiError(e, "Could not load details")); }
+    try { setDetail(await dispatch(getChecklistHistoryDetail({ empId: r.empId, date: r.date })).unwrap()); }
+    catch (e) { toast.error(typeof e === "string" ? e : "Could not load details"); }
   };
   const pages = Math.max(1, Math.ceil(res.total / LIMIT));
   const yes = (v) => (v ? "Yes" : "No");

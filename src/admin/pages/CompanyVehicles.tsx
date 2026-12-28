@@ -1,8 +1,7 @@
 import { Car, Building2, CalendarDays, Activity, Hash } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { assignStore } from "../../redux/stores/companyPortal";
-import { companyStore } from "../../redux/stores/fleetStore";
-import { useStore } from "../../redux/stores/masterStore";
+import { useMasterRows } from "../../redux/stores/masterHooks";
 import { useVehicles } from "../../redux/stores/vehicleStore";
 
 const STATUS = ["Active", "Inactive"];
@@ -16,7 +15,7 @@ const validateAssign = (f, editId, all) => ({
 /* ADMIN page – assign vehicles to a company (Companies → Assign Vehicles). The company sees these in its own portal. */
 export default function CompanyVehiclesPage() {
   const vehicles = useVehicles();
-  const companies = useStore(companyStore).map((c) => c.name);
+  const companies: string[] = useMasterRows("companies").map((c: any) => c.name);
   const nos = vehicles.map((v) => v.regNo);
   const byNo = Object.fromEntries(vehicles.map((v) => [v.regNo, v]));
   return (

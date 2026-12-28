@@ -1,7 +1,7 @@
 import { Route as RouteIcon, Building2, Crosshair, Activity } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import { vText, vSelectReq, vLatitude, vLongitude, vOneOf } from "../../common/validation";
-import { useBranches, branchStore } from "../../redux/stores/masterStore";
+import { useBranches, branchStore } from "../../redux/stores/branchStore";
 
 /* Master Data → Routes: route locations (API /admin/routeLocation) – branch, location name (picked from Google Places) and its GPS point.
    The Trips page picks its From / To location from here. */

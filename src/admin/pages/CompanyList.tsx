@@ -3,8 +3,9 @@ import DataPage from "../../components/DataPage";
 import RouteRows, { routeText } from "../../components/RouteRows";
 import PenaltyRows, { penaltyText, validatePenalties, cleanPenalties } from "../../components/PenaltyRows";
 import LocationPicker, { locationText } from "../../components/LocationPicker";
-import { vText, vPerson, vMobileReq, vOptEmail, vGst, vUnique } from "../../common/validation";
-import { companyStore } from "../../redux/stores/fleetStore";
+import { vText, vPerson, vMobileReq, vEmailList, vGst, vUnique } from "../../common/validation";
+import { useAppDispatch } from "../../redux/hooks";
+import { getCompanyById } from "../../redux/slices/companySlice";
 
 const box = { width: "100%", height: 40, padding: "0 10px", border: "1px solid #d8dee9", borderRadius: 8, background: "#fff", color: "#1f2937" };
 
@@ -65,7 +66,7 @@ export function useCompanyConfig() {
     { key: "name", label: "Client Name", half: true },
     { key: "contactPerson", label: "Company POC Name", half: true },
     { key: "contactNumber", label: "POC Contact Details", type: "tel", placeholder: "Enter 10 digit contact number", half: true },
-    { key: "email", label: "POC Mail IDs", type: "email", placeholder: "company@example.com", half: true },
+    { key: "email", label: "POC Mail IDs", placeholder: "a@company.com, b@company.com", half: true },
     { key: "gstNumber", label: "GST Details", placeholder: "36AABCT1234F1Z5", half: true, autofill: (v) => ({ gstNumber: String(v).toUpperCase() }) },
     { key: "address", label: "Company Address (Service Location)", type: "textarea" },
     { key: "location", label: "Company Location ", type: "custom", render: (v, set) => <LocationPicker value={v} onChange={set} />, display: locationText },
@@ -90,7 +91,9 @@ export function useCompanyConfig() {
       || vUnique(f.name, all.filter((x) => x.id !== editId).map((x) => x.name), "Company"));
     check("contactPerson", () => vPerson(f.contactPerson, "Contact person"));
     check("contactNumber", () => vMobileReq(f.contactNumber, "Contact number"));
-    check("email", () => vOptEmail(f.email));
+    check("email", () => vEmailList(f.email, "POC Mail IDs"));
+    check("serviceSince", () => (/^(19|20)\d{2}$/.test(String(f.serviceSince).trim()) ? "" : "Enter a year, e.g. 2013"));
+    check("location", () => (f.location?.lat === "" || f.location?.lat == null ? "Pick the location from the suggestions" : ""));
     check("gstNumber", () => vGst(f.gstNumber));
     check("address", () => vText(f.address, "Address", { min: 5, max: 250 }));
     check("dieselRate", () => (/^\d+(\.\d{1,2})?$/.test(String(f.dieselRate).trim()) ? "" : "Enter a valid number"));
@@ -113,10 +116,12 @@ export const cleanRoutes = (d: any) => ({
 /* Companies list */
 export default function CompaniesPage() {
   const { fields, validate } = useCompanyConfig();
+  const dispatch = useAppDispatch();
   return (
     <DataPage
-      title="Companies" singular="Company" idPrefix="CO" store={companyStore} validate={validate} noDuplicate listKeys={["id", "name", "codeLocation", "contactPerson", "contactNumber", "serviceSince"]}
-      transform={cleanRoutes}
+      title="Companies" singular="Company" idPrefix="CO" master="companies" validate={validate} noDuplicate onlyFilters={["name", "codeLocation"]}
+      listKeys={["id", "name", "codeLocation", "contactPerson", "contactNumber", "serviceSince", "routeCount"]}
+      loadRow={(r) => dispatch(getCompanyById(r.id)).unwrap().catch((message) => { throw { response: { data: { message } } }; })}
       subtitle="Company details – contact person, GST / PAN and address"
       tabs={[{ label: "All Companies", icon: Building2 }]}
       columns={[
@@ -129,7 +134,7 @@ export default function CompaniesPage() {
         { key: "email", label: "POC Mail ID", icon: Mail },
         { key: "gstNumber", label: "GST Details", icon: Landmark },
         { key: "serviceSince", label: "Service Since", icon: Activity },
-        { key: "routeNames", label: "Routes", icon: MapPin },
+        { key: "routeCount", label: "Routes", icon: MapPin },
       ]}
       fields={fields}
       newPath="/companies/new" editPath={(r) => `/companies/${r.id}/edit`}

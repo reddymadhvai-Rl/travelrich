@@ -18,15 +18,8 @@ export function useStore(store: any): any {
 
 /* ---------- Master data ---------- */
 /* Master data shared by the dropdowns across the app */
-export const branchStore = createStore([
-  { id: 1, name: "Hyderabad Head Office", code: "HYD", city: "Hyderabad", state: "Telangana", contactName: "Madhavi", contactMobile: "9848011122", email: "hyd@dineshtravels.in", address: "Plot 12, Banjara Hills, Hyderabad", status: "Active" },
-  { id: 2, name: "Vijayawada Branch", code: "VJA", city: "Vijayawada", state: "Andhra Pradesh", contactName: "Suresh Reddy", contactMobile: "9989022334", email: "vja@dineshtravels.in", address: "MG Road, Vijayawada", status: "Active" },
-  { id: 3, name: "Bengaluru Branch", code: "BLR", city: "Bengaluru", state: "Karnataka", contactName: "Kiran Kumar", contactMobile: "9603066778", email: "blr@dineshtravels.in", address: "Indiranagar, Bengaluru", status: "Inactive" },
-]);
-
 /* active names only – used by dropdowns elsewhere in the app */
 const activeNames = (rows, key = "name") => rows.filter((r) => r.status !== "Inactive").map((r) => r[key]);
-export const useBranches = () => activeNames(useStore(branchStore));
 /* NOTE: the API-backed masters (fuel types, vehicle category / make, expense heads, leave types,
    support titles, site locations) live in Redux – see redux/masterActions.ts and redux/stores/masterHooks.ts */
 
@@ -42,13 +35,6 @@ export function createCrudStore(seed = []) {
     remove: (id) => store.set((p) => p.filter((r) => !same(r.id, id))),
   };
 }
-export const stateStore = createStore([
-  { id: 1, name: "Telangana", status: "Active" },
-  { id: 2, name: "Andhra Pradesh", status: "Active" },
-  { id: 3, name: "Karnataka", status: "Active" },
-  { id: 4, name: "Tamil Nadu", status: "Active" },
-  { id: 5, name: "Maharashtra", status: "Inactive" },
-]);
 const sampleDriver = (id, name, mobile, gender, location, joined, salary, status = "Active") => ({
   id, name, gender, mobileNumber: mobile, workLocation: location, dateOfJoining: joined, salary, status,
   maritalStatus: "Married", bloodGroup: "O+", dateOfBirth: "1988-05-14", email: "", nationality: "Indian", workingDays: "26 days",
@@ -60,4 +46,3 @@ export const driverStore = createCrudStore([
   sampleDriver(3, "Mahesh Goud", "9000033445", "Male", "Vijayawada", "2019-09-10", 22000),
   sampleDriver(4, "Anil Yadav", "9866044556", "Male", "Hyderabad", "2022-01-20", 16000, "Inactive"),
 ]);
-export const useStates = () => activeNames(useStore(stateStore));

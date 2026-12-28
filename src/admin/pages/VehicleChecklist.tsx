@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { Search, Plus, Pencil, Trash2, Eye, X, RefreshCw } from "lucide-react";
 import { useMasterRows } from "../../redux/stores/masterHooks";
-import { vehicleChecklistApi as service, toChecklistBody } from "../../redux/api/vehicleChecklistApi";
-import { apiError } from "../../redux/api/masterApi";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import {
+  getAllVehicleChecklists, getVehicleChecklistOptions, getVehicleChecklistById, createVehicleChecklist,
+  updateVehicleChecklist, toggleVehicleChecklistStatus, deleteVehicleChecklist,
+} from "../../redux/slices/master/vehicleChecklistSlice";
 import { toast } from "../../components/Toast";
 import ChecklistHistory from "../components/ChecklistHistory";
 
@@ -11,49 +14,42 @@ const NEW = { title: "", roleType: "", frequency: "", checklistTime: "", respons
 
 export default function VehicleChecklistPage() {
   const types = useMasterRows("responseTypes"); // from Master Data > Response Types
-  const [rows, setRows] = useState<any[]>([]);
-  const [options, setOptions] = useState<any>({ roleTypes: [], frequencies: [], checklistTimes: [], statuses: [] });
+  const dispatch = useAppDispatch();
+  const { items: rows, options, loaded, error: loadError } = useAppSelector((st) => st.vehicleChecklists);
+  const loading = !loaded && !loadError;
   const [tab, setTab] = useState(0);
   const [q, setQ] = useState("");
   const [form, setForm] = useState<any>(null); // record being added / edited
   const [viewing, setViewing] = useState<any>(null);
   const [toDelete, setToDelete] = useState<any>(null);
   const [busy, setBusy] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   /* runs one API action at a time and shows its error */
   const run = async (fn, fallback) => {
     setBusy(true);
     try { await fn(); }
-    catch (e) { toast.error(apiError(e, fallback)); }
+    catch (e) { toast.error(typeof e === "string" ? e : fallback); }
     finally { setBusy(false); }
   };
-  const reload = async () => {
-    try { setRows(await service.list()); }
-    catch (e) { toast.error(apiError(e, "Failed to load checklists")); }
-    finally { setLoading(false); }
-  };
+  const reload = () => { dispatch(getAllVehicleChecklists()).unwrap().catch((m) => toast.error(m)); };
   useEffect(() => {
     reload();
-    service.options().then(setOptions).catch((e) => toast.error(apiError(e, "Failed to load options")));
+    dispatch(getVehicleChecklistOptions()).unwrap().catch((m) => toast.error(m));
   }, []);
 
   const byTab = (r, i) => i === 0 || Number(r.status) === (i === 1 ? 1 : 0);
   const filtered = rows.filter((r) => byTab(r, tab) &&
     [r.title, r.roleTypeLabel, r.frequencyLabel, r.checklistTimeLabel, r.remarks].join(" ").toLowerCase().includes(q.trim().toLowerCase()));
 
-  const edit = (r) => run(async () => setForm(await service.getById(r.id)), "Could not load checklist");
-  const view = (r) => run(async () => setViewing(await service.getById(r.id)), "Could not load checklist");
+  const edit = (r) => run(async () => setForm(await dispatch(getVehicleChecklistById(r.id)).unwrap()), "Could not load checklist");
+  const view = (r) => run(async () => setViewing(await dispatch(getVehicleChecklistById(r.id)).unwrap()), "Could not load checklist");
   const toggle = (r) => run(async () => {
-    const full = await service.getById(r.id);
-    await service.update(r.id, toChecklistBody({ ...full, status: Number(r.status) === 1 ? 0 : 1 }));
-    await reload();
+    await dispatch(toggleVehicleChecklistStatus(r.id)).unwrap();
   }, "Could not change status");
   const remove = () => run(async () => {
-    const res = await service.remove(toDelete.id);
+    const res = await dispatch(deleteVehicleChecklist(toDelete.id)).unwrap();
     toast.success(res.message);
     setToDelete(null);
-    await reload();
   }, "Could not delete");
 
   return (
@@ -112,7 +108,7 @@ export default function VehicleChecklistPage() {
         )}
       </div>
 
-      {form && <ChecklistDrawer initial={form} options={options} types={types} onClose={() => setForm(null)} onSaved={() => { setForm(null); reload(); }} />}
+      {form && <ChecklistDrawer initial={form} options={options} types={types} onClose={() => setForm(null)} onSaved={() => setForm(null)} />}
 
       {viewing && (
         <div className="vc-overlay" onClick={() => setViewing(null)}>
@@ -157,6 +153,7 @@ export default function VehicleChecklistPage() {
 }
 
 function ChecklistDrawer({ initial, options, types, onClose, onSaved }) {
+  const dispatch = useAppDispatch();
   const [d, setD] = useState<any>({ ...initial, remarks: initial.remarks || "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -177,24 +174,22 @@ function ChecklistDrawer({ initial, options, types, onClose, onSaved }) {
 
   const submit = async (ev) => {
     ev.preventDefault();
-    const names = d.items.map((i) => i.title.trim().toLowerCase());
+    const names = d.items.map((i) => i.title.trim());
     const msg = d.title.trim().length < 2 ? "Enter a title"
       : [d.roleType, d.frequency, d.checklistTime].some((v) => v === "") ? "Select role, frequency and checklist time"
         : !(Number(count) >= 1) ? "Enter a response count of 1 or more"
           : d.responseTypeIds.some((v) => !v) ? "Select every response type"
             : new Set(d.responseTypeIds).size !== d.responseTypeIds.length ? "Response types must be different"
-              : names.some((n) => !n) ? "Fill in every checklist item"
-                : new Set(names).size !== names.length ? "Checklist items must be unique" : "";
+              : names.some((n) => !n) ? "Fill in every checklist item" : "";
     setError(msg);
     if (msg) return;
     setSaving(true);
     try {
-      const body = toChecklistBody(d);
-      const res = d.id ? await service.update(d.id, body) : await service.create(body);
+      const res = d.id ? await dispatch(updateVehicleChecklist({ id: d.id, form: d })).unwrap() : await dispatch(createVehicleChecklist(d)).unwrap();
       toast.success(res.message);
       onSaved();
     } catch (e) {
-      setError(apiError(e, "Could not save"));
+      setError(typeof e === "string" ? e : "Could not save");
       setSaving(false);
     }
   };

@@ -1,10 +1,10 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Building2, UserRound, Landmark, MapPin, FileText, Route } from "lucide-react";
 import EntryForm from "../../components/EntryForm";
 import { toast } from "../../components/Toast";
-import { companyStore } from "../../redux/stores/fleetStore";
-import { useStore } from "../../redux/stores/masterStore";
-import { nextId, toInput, fromInput } from "../../components/DataPage";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { getAllCompanies, getCompanyById, createCompany, updateCompany } from "../../redux/slices/companySlice";
 import { useCompanyConfig, cleanRoutes } from "./CompanyList";
 
 const SECTIONS: [any, string, string[]][] = [
@@ -19,11 +19,22 @@ const SECTIONS: [any, string, string[]][] = [
 export default function CompanyFormPage() {
   const { id } = useParams();
   const nav = useNavigate();
-  const rows: any[] = useStore(companyStore);
-  const current = id ? rows.find((r) => String(r.id) === id) : null;
+  const dispatch = useAppDispatch();
+  const { items: rows, loaded } = useAppSelector((st) => st.companies);
+  const [current, setCurrent] = useState<any>(null);
+  const [loadError, setLoadError] = useState("");
   const { fields, validate } = useCompanyConfig();
 
-  if (id && !current) return <div className="zpage"><p>Company not found.</p></div>;
+  useEffect(() => { if (!loaded) dispatch(getAllCompanies()); }, []); // eslint-disable-line  (duplicate name check)
+  useEffect(() => {
+    let live = true;
+    setCurrent(null); setLoadError("");
+    if (id) dispatch(getCompanyById(id)).unwrap().then((r) => live && setCurrent(r)).catch((m) => live && setLoadError(m));
+    return () => { live = false; };
+  }, [id, dispatch]);
+
+  if (id && loadError) return <div className="zpage"><p>{loadError}</p></div>;
+  if (id && String(current?.id) !== id) return <div className="zpage"><p><span className="zspinner" /> Loading company…</p></div>;
 
   const toField = (f: any) => ({
     ...f,
@@ -40,19 +51,19 @@ export default function CompanyFormPage() {
 
   const initial = Object.fromEntries(fields.map((f) => {
     const v = current?.[f.key];
-    if (f.key === "sez") return [f.key, v ?? { isSez: current?.lutNo ? "Yes" : "", lutNo: current?.lutNo || "" }];
-    if (f.type === "date") return [f.key, v ? toInput(v) : ""];
-    return [f.key, v ?? (f.type === "file" || f.type === "custom" ? [] : f.default ?? "")];
+    if (f.key === "sez") return [f.key, v ?? { isSez: "", lutNo: "" }];
+    return [f.key, v ?? (f.type === "custom" ? [] : "")];
   }));
 
   const save = async (data: any) => {
-    fields.forEach((f) => { if (f.type === "date" && data[f.key]) data[f.key] = fromInput(data[f.key]); });
-    Object.assign(data, cleanRoutes(data));
-    companyStore.set((p: any[]) => (current
-      ? p.map((r) => (r.id === current.id ? { ...r, ...data } : r))
-      : [{ ...data, id: nextId(p, "CO") }, ...p]));
-    toast.success(current ? "Company updated" : "Company added");
-    nav("/companies");
+    const form = { ...data, ...cleanRoutes(data) };
+    try {
+      const res = await dispatch(current ? updateCompany({ id: current.id, form }) : createCompany(form)).unwrap();
+      toast.success(res?.message || (current ? "Company updated" : "Company added"));
+      nav("/companies");
+    } catch (m) {
+      toast.error(String(m)); // stay on the form so nothing is lost
+    }
   };
 
   return (

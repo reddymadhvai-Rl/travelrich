@@ -29,18 +29,22 @@ export function createMasterApi(module, keys, opts: any = {}) {
   return {
     /* every record (loops through the server pages) – the screens filter / page on the client */
     list: async () => {
+      if (opts.before) await opts.before();
       const out = [];
       let page = 1;
-      let totalPages = 1;
+      let more = false;
       do {
         const body: any = { page, limit: PAGE, search: "", pagination: true, status: "", ...(opts.listParams || {}) };
         (opts.omitKeys || []).forEach((k) => delete body[k]); // keys this list API does not accept (Trips: search)
         const { data } = await api.post(ep.list, body);
-        out.push(...(data.data || []));
-        totalPages = data.totalPages || 1;
+        /* [..] | { data: [..] } | { data: { data: [..] } } */
+        const meta: any = Array.isArray(data?.data) || Array.isArray(data) ? data : data?.data || {};
+        const rows: any[] = Array.isArray(meta) ? meta : meta.data || meta.items || [];
+        out.push(...rows);
+        more = meta.totalPages ? page < meta.totalPages : rows.length > 0 && out.length < (meta.total || 0);
         page += 1;
-      } while (page <= totalPages);
-      return out.map(toUi);
+      } while (more);
+      return [...new Map(out.map((r, i) => [r.id ?? `row-${i}`, r])).values()].map(toUi);
     },
     /* only for modules whose ENDPOINTS entry has getById */
     getById: async (id) => { const { data } = await api.get(ep.getById(id)); return toUi(data?.data || data); },
@@ -50,6 +54,7 @@ export function createMasterApi(module, keys, opts: any = {}) {
   };
 }
 
+export const statesApi = createMasterApi("states", ["name"], { listParams: { pagination: false } });
 export const fuelTypesApi = createMasterApi("fuelTypes", ["name", "description"]);
 export const vehicleCategoryApi = createMasterApi("vehicleCategory", ["name", "description"]);
 /* Expense Head: the form shows category / sub category NAMES, the API wants expenseCategoryId / expenseSubCategoryId

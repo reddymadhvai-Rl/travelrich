@@ -32,7 +32,7 @@ function SezFields({ value, onChange }: any) {
         <div style={{ position: "relative" }}>
           {/* label sits above the input, level with the other field labels */}
           <label htmlFor="lutNo" style={{ position: "absolute", bottom: "calc(100% + 6px)", left: 0, fontSize: 14, whiteSpace: "nowrap" }}>
-            LUT No (SEZ companies only)<span style={{ color: "#e11d48" }}>*</span>
+            <span>LUT No (SEZ companies only)<span style={{ color: "#e11d48" }}>*</span></span>
           </label>
           <input id="lutNo" style={box} value={lutNo} placeholder="Enter LUT number"
             onChange={(e) => onChange({ isSez, lutNo: e.target.value })} />

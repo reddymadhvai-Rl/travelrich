@@ -57,20 +57,27 @@ export default function BookingForm() {
     </div>
   );
   const text = (label, key, opts: any = {}) => field(label, key,
-    <input id={`b_${key}`} type={opts.type || "text"} min={opts.type === "number" ? 0 : undefined}
-      placeholder={opts.placeholder || `Enter ${label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`} value={f[key] ?? ""}
+    <input id={`b_${key}`} type={opts.type || "text"} min={opts.type === "number" ? 0 : undefined} placeholder={opts.placeholder || `Enter ${label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`} value={f[key] ?? ""}
       onChange={(e) => set({ [key]: key === "customerPhone" ? toMobile(e.target.value) : e.target.value })} />, opts.required);
   const money = (label, key, required = false) => text(label, key, { type: "number", required });
-  const select = (label, key, options) => field(label, key,
-    <SearchSelect id={`b_${key}`} value={f[key]} options={options} placeholder={`Select ${label.toLowerCase()}`} onChange={(v) => set({ [key]: v })} />);
+  const select = (label, key, options, required = false) => field(label, key,
+    <SearchSelect id={`b_${key}`} value={f[key]} options={options} placeholder={`Select ${label.toLowerCase()}`} onChange={(v) => set({ [key]: v })} />, required);
   const date = (label, key, required = false) => field(label, key, <DateField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
-  const time = (label, key) => field(label, key, <TimeField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />);
+  const time = (label, key, required = false) => field(label, key, <TimeField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
 
   const save = (e) => {
     e.preventDefault();
     const err: any = {};
-    [["customer", "Bill to name"], ["from", "From location"], ["to", "To location"], ["date", "Start date"], ["amount", "Package amount"]]
-      .forEach(([k, l]) => { if (!String(f[k] ?? "").trim()) err[k] = `${l} is required`; });
+    /* mandatory fields, in the order they appear on the page */
+    const need = (key, label, value) => { if (!String(value ?? "").trim()) err[key] = `${label} is required`; };
+    [["invoiceNo", "Invoice number"], ["invoiceDate", "Date of invoice"], ["customer", "Bill to name"], ["customerAddress", "Address"],
+    ["customerPhone", "Contact number"], ["date", "Start date"], ["startTime", "Start time"], ["endDate", "End date"], ["from", "From location"], ["to", "To location"], ["seatingCapacity", "Seating capacity"], ["operationMode", "Operation mode"],
+    ["packageType", "Package type"], ["amount", "Package amount"]].forEach(([k, l]) => need(k, l, f[k]));
+    f.vehicles.forEach((v, i) => {
+      need(`v${i}_date`, "Travel date", v.date);
+      need(`v${i}_vehicle`, "Vehicle number", v.vehicle);
+      need(`v${i}_driver`, "Assigned driver", v.driver);
+    });
     MONEY.forEach((k) => { if (Number(f[k] || 0) < 0) err[k] = "Must be 0 or more"; });
     if (f.customerPhone && f.customerPhone.length !== 10) err.customerPhone = "Enter a valid 10 digit number";
     if (f.endDate && f.endDate < f.date) err.endDate = "End date cannot be before start date";
@@ -95,8 +102,8 @@ export default function BookingForm() {
       </div>
 
       <section className="zcard"><h3>Invoice</h3><div className="bk-grid">
-        {text("Proforma Invoice No.", "invoiceNo")}
-        {date("Date of Invoice", "invoiceDate")}
+        {text("Proforma Invoice No.", "invoiceNo", { required: true })}
+        {date("Date of Invoice", "invoiceDate", true)}
       </div></section>
 
       <section className="zcard"><h3>Bill To</h3>
@@ -109,17 +116,17 @@ export default function BookingForm() {
           {f.billMode === "existing"
             ? field("Client", "customer", <SearchSelect id="b_customer" value={f.customer} options={clients.map((c) => c.name)} placeholder="Search client" onChange={pickClient} />, true)
             : text("Company / Customer Name", "customer", { required: true })}
-          {text("Address", "customerAddress")}
+          {text("Address", "customerAddress", { required: true })}
           {text("GST Number", "customerGst")}
-          {text("Contact Number", "customerPhone", { type: "tel" })}
+          {text("Contact Number", "customerPhone", { type: "tel", required: true })}
           {text("Email", "customerEmail", { type: "email" })}
         </div>
       </section>
 
       <section className="zcard"><h3>Travel Duration</h3>
         <div className="bk-grid">
-          <div className="bk-pair">{date("Start Date", "date", true)}{time("Start Time", "startTime")}</div>
-          <div className="bk-pair">{date("End Date", "endDate")}{time("End Time", "endTime")}</div>
+          <div className="bk-pair">{date("Start Date", "date", true)}{time("Start Time", "startTime", true)}</div>
+          <div className="bk-pair">{date("End Date", "endDate", true)}{time("End Time", "endTime")}</div>
         </div>
         {travelDays(f) && <p className="bk-note">Booking duration: <b>{travelDays(f)}</b></p>}
       </section>
@@ -127,9 +134,9 @@ export default function BookingForm() {
       <section className="zcard"><h3>Package Details</h3><div className="bk-grid">
         {text("From Location", "from", { required: true })}
         {text("To Location", "to", { required: true })}
-        {select("Seating Capacity", "seatingCapacity", SEATS)}
-        {select("Operation Mode", "operationMode", ["AC", "Non - AC"])}
-        <div>{select("Package Type", "packageType", packages)}<Link className="bk-link" to="/master/packages">Manage packages</Link></div>
+        {select("Seating Capacity", "seatingCapacity", SEATS, true)}
+        {select("Operation Mode", "operationMode", ["AC", "Non - AC"], true)}
+        <div>{select("Package Type", "packageType", packages, true)}<Link className="bk-link" to="/master/packages">Manage packages</Link></div>
         {money("Package Amount (₹)", "amount", true)}
         {money("Extra Km Charges (₹)", "extraKmCharges")}
         {money("Extra Hr Charges (₹)", "extraHourCharges")}
@@ -139,9 +146,9 @@ export default function BookingForm() {
       <section className="zcard"><h3>Vehicle Details</h3>
         {f.vehicles.map((v, i) => (
           <div className="bk-veh" key={i}>
-            <div className="zf"><label>Travel Date / DOJ</label><DateField value={v.date} onChange={(x) => setVehicle(i, { date: x })} /></div>
+            {field("Travel Date / DOJ", `v${i}_date`, <DateField id={`b_v${i}_date`} value={v.date} onChange={(x) => setVehicle(i, { date: x })} />, true)}
             {[["Seating Capacity", "seats", SEATS], ["Vehicle No", "vehicle", VEHICLES], ["Assigned Driver", "driver", drivers]].map(([l, k, o]: any) => (
-              <div className="zf" key={k}><label>{l}</label><SearchSelect value={v[k]} options={o} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [k]: x })} /></div>
+              <div key={k}>{field(l, `v${i}_${k}`, <SearchSelect id={`b_v${i}_${k}`} value={v[k]} options={o} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [k]: x })} />, k !== "seats")}</div>
             ))}
             <button type="button" className="bk-del" aria-label="Remove vehicle" disabled={f.vehicles.length === 1} onClick={() => set({ vehicles: f.vehicles.filter((_, x) => x !== i) })}><Trash2 size={16} /></button>
           </div>

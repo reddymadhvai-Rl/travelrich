@@ -40,11 +40,11 @@ export default function PenaltyRows({ value, onChange }: any) {
             {rows.map((r, i) => (
                 <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
                     <label style={{ ...field, flex: "2 1 240px" }}>
-                        Penalty Clause {i + 1} <span className="zreq">*</span>
+                        <span>Penalty Clause {i + 1} <span className="zreq">*</span></span>
                         <input style={box} value={r.clause || ""} placeholder="Enter penalty clause" onChange={(e) => edit(i, "clause", e.target.value)} />
                     </label>
                     <label style={{ ...field, flex: "1 1 160px" }}>
-                        Amount (₹) <span className="zreq">*</span>
+                        <span>Amount (₹) <span className="zreq">*</span></span>
                         <input style={box} inputMode="decimal" value={r.amount || ""} placeholder="Enter amount" onChange={(e) => edit(i, "amount", e.target.value)} />
                     </label>
                     <button type="button" className="zbtn ghost" style={{ height: 40 }} disabled={rows.length === 1}

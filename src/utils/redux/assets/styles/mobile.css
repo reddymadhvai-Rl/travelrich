@@ -1,0 +1,496 @@
+/* =====================================================================
+   MOBILE LAYOUT (phones / small tablets). Loaded last, so it only overrides the desktop rules.
+   - Tables keep their columns and scroll sideways (swipe); ID and Actions stay pinned
+   - New / Edit drawer: full screen, one field per row, buttons pinned at the bottom
+   - Header, tabs, search / filter bar and pager stack and fit the screen width
+   ===================================================================== */
+
+@media (max-width: 768px) {
+
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    .content {
+        padding: 12px;
+    }
+
+    /* ---------- page header: title on top, buttons below ---------- */
+    .zhead {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .zhead>div:first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .zhead-r {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .zhead-r .zbtn,
+    .zhead>.zbtn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .zhead h1,
+    .zhead h2 {
+        font-size: 20px;
+    }
+
+    /* ---------- tabs scroll sideways ---------- */
+    .ztabs {
+        padding: 0 6px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .ztabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .ztabs button {
+        padding: 11px 8px;
+        font-size: 13.5px;
+    }
+
+    /* ---------- view bar + search / filters ---------- */
+    .zbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px;
+    }
+
+    .zbar-l {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* search bar + the "..." menu share one row; the "..." menu stays at the top right */
+    .zbar-r {
+        width: 100%;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .zbar-r>.zmenu {
+        flex: 0 0 auto;
+    }
+
+    .zsb {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    /* ROW 1: [ search box ............ ][Search][Refresh]  (always one row) */
+    .zsb .zsearch {
+        order: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+    }
+
+    .zsb .zsearch input,
+    .zsearch input {
+        width: 100%;
+        height: 38px;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+
+    .zsb .zbtn.zsb-go {
+        order: 2;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .zsb .zbtn.zsb-refresh {
+        order: 3;
+    }
+
+    /* ROW 2+: filters, two per row (everything else is pushed after the buttons) */
+    .zsb>.zfi,
+    .zsb>.zsb-status {
+        order: 4;
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+    }
+
+    .zsb>.zfi-date {
+        flex-basis: 100%;
+    }
+
+    .zsb>.zicon {
+        order: 5;
+        flex: 0 0 auto;
+        height: 38px;
+    }
+
+    .zsb>*:not(.zsearch):not(.zbtn):not(.zfi):not(.zicon):not(.zsb-status) {
+        order: 4;
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+    }
+
+    .zsb .zfi.inline select,
+    .zsb .zfi.inline input,
+    .zsb .zsb-status,
+    .zsb select {
+        width: 100%;
+        min-width: 0;
+        height: 38px;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+
+    /* ---------- tables: keep the real table and scroll it sideways (swipe) ---------- */
+    .zscroll,
+    .zscroll.zscroll-fit,
+    .table-wrap {
+        overflow-x: auto !important;
+        overflow-y: visible;
+        width: 100%;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    /* columns keep their natural width instead of being squeezed (header + cells on one line) */
+    .zscroll .ztable,
+    .zscroll-fit .ztable,
+    .zpage .ztable {
+        width: max-content;
+        min-width: 100%;
+        table-layout: auto;
+    }
+
+    .zscroll-fit .ztable th,
+    .zscroll-fit .ztable td,
+    .zpage .ztable th,
+    .zpage .ztable td {
+        white-space: nowrap;
+        word-break: normal;
+    }
+
+    .zpage .ztable td {
+        height: 40px;
+    }
+
+    .zpage .ztable td .zclip {
+        max-width: 220px;
+    }
+
+    /* tables that have no scroll wrapper: the table itself scrolls */
+    .content table:not(.ztable) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .zcard,
+    .panel {
+        max-width: 100%;
+    }
+
+    /* ID and Actions columns stay visible while swiping */
+    .zpage .ztable th:first-child,
+    .zpage .ztable td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+    }
+
+    .zpage .ztable td.actcol,
+    .zpage .ztable th.actcol {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        background: #fff;
+        box-shadow: -6px 0 8px -6px rgba(16, 24, 64, .18);
+    }
+
+    .zpage .ztable tbody tr:hover td.actcol {
+        background: #f3f7fd;
+    }
+
+    /* ---------- pager ---------- */
+    .zpager {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        padding: 10px;
+    }
+
+    .zpager-ctl {
+        justify-content: center;
+    }
+
+    .zpager-ctl label {
+        margin-right: 0;
+    }
+
+    .zfoot {
+        text-align: center;
+    }
+
+    /* ---------- New / Edit drawer: full screen ---------- */
+    .zdrawer {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .zdh {
+        padding: 14px 16px;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+
+    .zdb {
+        padding: 14px 16px;
+        gap: 14px;
+    }
+
+    .zrow2,
+    .zdb .zrow2,
+    .zdb .zrow3,
+    .vf-grid,
+    .ef .vf-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .zf input:not([type="checkbox"]),
+    .zf select,
+    .zf textarea {
+        font-size: 16px;
+        /* stops iOS zooming into the field */
+    }
+
+    .zdf {
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+        flex-wrap: wrap;
+        gap: 8px;
+        background: #fff;
+    }
+
+    .zdf .zbtn {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .zlink-b {
+        display: none;
+    }
+
+    /* ---------- popups (view / confirm / review) ---------- */
+    .zmodal {
+        width: calc(100vw - 24px) !important;
+        max-width: 520px;
+        max-height: 88vh;
+    }
+
+    .zconfirm {
+        width: calc(100vw - 24px);
+        max-width: 420px;
+    }
+
+    /* ---------- date / time pickers must not overflow ---------- */
+    .react-datepicker-popper {
+        max-width: calc(100vw - 16px);
+    }
+
+    .vf-dp,
+    .vf-dp .react-datepicker-wrapper {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .zsb>.zfi,
+    .zsb>.zsb-status {
+        flex: 1 1 100%;
+    }
+
+    .zsb>*:not(.zsearch):not(.zbtn):not(.zfi):not(.zicon):not(.zsb-status) {
+        flex: 1 1 100%;
+    }
+
+    .zsb .zbtn.zsb-go,
+    .zsb .zbtn.zsb-refresh {
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .content {
+        padding: 10px;
+    }
+
+    .ztabs button {
+        font-size: 13px;
+    }
+
+    .zhead h1,
+    .zhead h2 {
+        font-size: 18px;
+    }
+
+    .zpager-ctl {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .zhead-r .zbtn,
+    .zhead>.zbtn {
+        flex: 1 1 100%;
+    }
+}
+
+/* =====================================================================
+   TABLET (769px - 1024px): sidebar is already a slide-in menu at <= 900px.
+   Search box + Search + Refresh stay together on one row, filters follow.
+   ===================================================================== */
+@media (min-width: 481px) and (max-width: 1024px) {
+    .content {
+        padding: 14px;
+    }
+
+    .zbar {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .zbar-l {
+        flex: 0 1 auto;
+    }
+
+    .zbar-r {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .zsb {
+        flex: 1 1 auto;
+        min-width: 0;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .zsb .zsearch {
+        order: 1;
+        flex: 1 1 240px;
+        min-width: 0;
+    }
+
+    .zsb .zsearch input {
+        width: 100%;
+        height: 36px;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+
+    .zsb .zbtn.zsb-go,
+    .zsb .zbtn.zsb-refresh {
+        height: 36px;
+        flex: 0 0 auto;
+    }
+
+    .zsb .zbtn.zsb-go {
+        order: 2;
+    }
+
+    .zsb .zbtn.zsb-refresh {
+        order: 3;
+    }
+
+    .zsb>.zfi,
+    .zsb>.zsb-status {
+        order: 4;
+        flex: 1 1 150px;
+        min-width: 0;
+    }
+
+    .zsb>.zfi-date {
+        flex: 1 1 280px;
+    }
+
+    .zsb>.zicon {
+        order: 5;
+    }
+
+    .zsb .zfi.inline select,
+    .zsb .zfi.inline input,
+    .zsb .zsb-status {
+        width: 100%;
+        height: 36px;
+        box-sizing: border-box;
+    }
+
+    /* tables swipe sideways instead of squashing */
+    .zscroll,
+    .zscroll.zscroll-fit,
+    .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    .zpage {
+        padding: 12px;
+    }
+
+    .zcard,
+    .panel {
+        max-width: 100%;
+    }
+
+    .zhead {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .zpager {
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+    }
+}
+
+/* tablet portrait / small laptops: drawer and popups never wider than the screen */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .zdrawer {
+        width: min(560px, 100vw);
+    }
+
+    .zmodal {
+        max-width: calc(100vw - 32px);
+    }
+
+    .zdb .zrow3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

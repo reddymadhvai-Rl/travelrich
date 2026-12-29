@@ -1,8 +1,8 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
-import { companyApi } from "../api/companyApi";
-import { apiError } from "../api/masterApi";
-import { getAllRouteLocations } from "./master/routeLocationSlice";
-import { ensureLoaded, nameById } from "./helpers";
+import { companyApi } from "../../api/companyApi";
+import { apiError } from "../../api/masterApi";
+import { getAllRouteLocations } from "./routeLocationSlice";
+import { ensureLoaded, nameById } from "../helpers";
 
 /* Companies slice (state.companies). API: redux/api/companyApi.ts */
 

@@ -21,6 +21,7 @@ export const menu: any[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   {
     label: "Master Data", icon: Database, children: [
+      { label: "Packages", to: "/master/packages", icon: Layers },
       { label: "States", to: "/master/states", icon: MapPin },
       { label: "Branches", to: "/master/branches", icon: Building2 },
       { label: "Site Locations", to: "/master/site-locations", icon: MapPinned },

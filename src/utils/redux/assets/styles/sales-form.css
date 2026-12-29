@@ -1,0 +1,552 @@
+/* Create Quotation / Create Invoice – full page form (cards, navy item table, totals, terms) */
+.sf{
+  --sf-navy: #12185e;
+  --sf-line: #e6e9f2;
+  --sf-ink: #1c2340;
+  --sf-mut: #6b7390;
+  --sf-green: #0f8a5f;
+  --sf-red: #e0314b;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-bottom: 20px;
+  color: var(--sf-ink);
+  font-size: 14px;
+}
+
+.sf .sf-card{
+  background: #fff;
+  border: 1px solid var(--sf-line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(18, 24, 94, .04);
+}
+
+.sf .sf-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.sf .sf-head h2{
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--sf-navy);
+}
+
+.sf .sf-manage{
+  background: #fff;
+  color: var(--sf-navy);
+  border: 1px solid var(--sf-navy);
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sf .sf-manage:hover{
+  background: #f4f6fb;
+}
+
+.sf h3{
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--sf-navy);
+}
+
+/* fields */
+.sf .sf-grid{
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px 20px;
+}
+
+.sf .sf-f label{
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sf-ink);
+}
+
+.sf .sf-f label i{
+  color: var(--sf-red);
+  font-style: normal;
+  margin-left: 3px;
+}
+
+.sf .sf-in{
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sf .sf-in>svg.lead{
+  position: absolute;
+  left: 12px;
+  color: #6b7390;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sf .sf-in input,
+.sf .sf-in .ss input{
+  width: 100%;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 12px 0 40px;
+  border: 1px solid #dfe3ee;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  color: var(--sf-ink);
+  outline: none;
+}
+
+.sf .sf-in input::placeholder{
+  color: #8a91ab;
+}
+
+.sf .sf-in input:focus{
+  border-color: var(--sf-navy);
+  box-shadow: 0 0 0 3px rgba(18, 24, 94, .1);
+}
+
+.sf .sf-in .ss,
+.sf .sf-in .df-wrap,
+.sf .sf-in .vf-dp{
+  width: 100%;
+}
+
+.sf .sf-in .ss-chev,
+.sf .sf-in .ss-x{
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sf .sf-in .ss-x{
+  right: 8px;
+}
+
+.sf .sf-in .ss-chev{
+  right: 12px;
+}
+
+.sf .sf-err input{
+  border-color: var(--sf-red);
+}
+
+.sf .sf-errmsg{
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--sf-red);
+}
+
+/* Attach File(s) – the .sf-f label rule (display:block; margin-bottom) was beating .sf-file, so it is scoped under .sf-f here */
+.sf .sf-f label.sf-file{
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 42px;
+  margin: 0;
+  padding: 0 6px 0 12px;
+  border: 1px dashed #b4bcd6;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+  transition: border-color .15s, background .15s;
+}
+
+.sf .sf-f label.sf-file:hover,
+.sf .sf-f label.sf-file:focus-within{
+  border-color: var(--sf-navy);
+  background: #f8f9fd;
+}
+
+.sf .sf-f label.sf-file input{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sf .sf-f label.sf-file .clip{
+  color: var(--sf-navy);
+  display: flex;
+  flex: none;
+}
+
+/* plain text button (not the app's global .btn, which paints it blue) */
+.sf .sf-f label.sf-file .pick{
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--sf-navy);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--sf-navy);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.sf .sf-f label.sf-file:hover .pick{
+  background: var(--sf-navy);
+  color: #fff;
+}
+
+.sf .sf-f label.sf-file .nm{
+  flex: 1;
+  min-width: 0;
+  color: var(--sf-mut);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sf .sf-f label.sf-file .nm.has{
+  color: var(--sf-ink);
+}
+
+.sf .sf-f label.sf-file .cnt{
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eef0fa;
+  color: var(--sf-navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sf .sf-gear{
+  position: absolute;
+  right: 10px;
+  border: 0;
+  background: transparent;
+  color: #6b7390;
+  display: flex;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.sf .sf-gear:hover{
+  color: var(--sf-navy);
+}
+
+/* item table */
+.sf .sf-table{
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sf .sf-table thead th{
+  background: var(--sf-navy);
+  color: #fff;
+  text-align: left;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sf .sf-table thead th:first-child{
+  border-radius: 4px 0 0 4px;
+}
+
+.sf .sf-table thead th:last-child{
+  border-radius: 0 4px 4px 0;
+}
+
+.sf .sf-table thead th span{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sf .sf-table td{
+  padding: 8px 6px;
+  background: #f6f7fb;
+  vertical-align: middle;
+}
+
+.sf .sf-table tr+tr td{
+  border-top: 6px solid #fff;
+}
+
+.sf .sf-table td:first-child{
+  padding-left: 12px;
+  border-radius: 4px 0 0 4px;
+}
+
+.sf .sf-table td:last-child{
+  border-radius: 0 4px 4px 0;
+  text-align: right;
+  padding-right: 12px;
+}
+
+.sf .sf-table td input{
+  width: 100%;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dfe3ee;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  color: var(--sf-ink);
+  outline: none;
+}
+
+.sf .sf-table td input:focus{
+  border-color: var(--sf-navy);
+}
+
+.sf .sf-table td .ss input{
+  padding-right: 30px;
+}
+
+.sf .sf-table td .ss-chev,
+.sf .sf-table td .ss-x{
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sf .sf-amt{
+  font-weight: 600;
+}
+
+.sf .sf-del{
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid #f1b4bd;
+  background: #fff;
+  color: var(--sf-red);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sf .sf-del:hover{
+  background: #fdecef;
+}
+
+.sf .sf-add{
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px dashed var(--sf-navy);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sf-navy);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sf .sf-add:hover{
+  background: #f4f6fb;
+}
+
+/* totals */
+.sf .sf-totwrap{
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sf .sf-tot{
+  width: 380px;
+  max-width: 100%;
+}
+
+.sf .sf-tot .row{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 15px;
+  gap: 10px;
+}
+
+.sf .sf-tot .row .lbl{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sf .sf-tot .row input{
+  width: 110px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #dfe3ee;
+  border-radius: 6px;
+  font: inherit;
+  text-align: left;
+  outline: none;
+}
+
+.sf .sf-tot .row input:focus{
+  border-color: var(--sf-navy);
+}
+
+.sf .sf-tot .grand{
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sf-line);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--sf-green);
+}
+
+/* terms */
+.sf .sf-two{
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.sf .sf-termrow{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sf .sf-termrow input{
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe3ee;
+  border-radius: 6px;
+  font: inherit;
+  outline: none;
+}
+
+.sf .sf-termrow input:focus{
+  border-color: var(--sf-navy);
+}
+
+.sf .sf-more{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--sf-navy);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--sf-navy);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sf .sf-more:hover{
+  background: #f4f6fb;
+}
+
+/* actions */
+.sf .sf-actions{
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.sf .sf-btn{
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--sf-navy);
+}
+
+.sf .sf-btn.ghost{
+  background: #fff;
+  color: var(--sf-navy);
+}
+
+.sf .sf-btn.ghost:hover{
+  background: #f4f6fb;
+}
+
+.sf .sf-btn.solid{
+  background: var(--sf-navy);
+  color: #fff;
+  font-weight: 600;
+}
+
+.sf .sf-btn.solid:hover{
+  background: #0c1247;
+}
+
+.sf .sf-btn:disabled{
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1100px) {
+  .sf .sf-grid{
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+
+  .sf .sf-grid,
+.sf .sf-two{
+    grid-template-columns: 1fr;
+  }
+
+  .sf .sf-itemswrap{
+    overflow-x: auto;
+  }
+
+  .sf .sf-table{
+    min-width: 720px;
+  }
+
+  .sf .sf-tot{
+    width: 100%;
+  }
+}
+.sf .sf-defaults{
+  margin: 0 0 14px;
+  padding-left: 22px;
+  line-height: 1.5;
+  color: #1f2437;
+}
+
+.sf .sf-defaults li{
+  margin-bottom: 2px;
+}

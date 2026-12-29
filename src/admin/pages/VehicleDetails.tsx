@@ -5,6 +5,7 @@ import {
   LayoutList, CalendarCheck, Receipt, CreditCard, TriangleAlert,
 } from "lucide-react";
 import { useVehicles, useVehiclesLoaded, docState, showDate } from "../../redux/stores/vehicleStore";
+import VehicleSections, { useVehicleSections } from "../../components/VehicleSections";
 import VehicleMap from "../../components/VehicleMap";
 import { addDays, isoDay, fmtDate, statusText } from "../../utils/helpers";
 import rcptFuel6 from "../../assets/images/receipts/fuel-6.png";
@@ -146,6 +147,7 @@ export default function VehicleDetails() {
   const loaded = useVehiclesLoaded();
   const v = vehicles.find((x) => x.id === id);
   const [tab, setTab] = useState<any>(0);
+  const sections = useVehicleSections(v ? id : undefined);
 
   /* everything related to this vehicle, matched on registration number */
   const rel = useMemo(() => {
@@ -188,7 +190,7 @@ export default function VehicleDetails() {
     );
   }
 
-  const d = docState({ ...v });
+  const d = docState({ ...v, ...sections.docs?.values });
   const expired = d.expired;
   const soon = d.soon;
   const expenseTotal = rel.vExpenses.reduce((s, e) => s + e.amount, 0);
@@ -242,6 +244,7 @@ export default function VehicleDetails() {
 
       {/* ───────── Overview ───────── */}
       {tab === 0 && (
+        <>
         <Block icon={Car} title="Basic Vehicle Information">
           <Info label="Vehicle Number" value={v.regNo} />
           <Info label="Vehicle Make / Maker's Name" value={v.make} />
@@ -254,6 +257,8 @@ export default function VehicleDetails() {
           <Info label="Engine Number" value={v.engineNo} />
           <Info label="Vehicle Status" value={v.status === "Inactive" ? "In-active" : "Active"} />
         </Block>
+        <VehicleSections vehicleId={id!} sections={sections} />
+        </>
       )}
 
       {/* ───────── Drivers ───────── */}

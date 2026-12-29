@@ -57,6 +57,13 @@ export const ENDPOINTS = {
     getById: (id) => `/admin/vehicles/getById/${id}`,
     update: (id) => `/admin/vehicles/update/${id}`,
     remove: (id) => `/admin/vehicles/delete/${id}`,
+    /* GET / PUT one section: ownership | finance | documents | maintenance | photos | office-use | first-aid | tools */
+    section: (id, name) => `/admin/vehicles/${id}/${name}`,
+    fuel: {
+      create: (vid) => `/admin/vehicles/${vid}/fuel-logs`, // POST
+      list: (vid) => `/admin/vehicles/${vid}/fuel-logs/list`, // POST
+      byId: (vid, id) => `/admin/vehicles/${vid}/fuel-logs/${id}`, // GET | PUT | DELETE
+    },
   },
   /* Branches: create (POST), list (POST), getById/:id (GET), update/:id (PUT), delete/:id */
   branches: { ...crud("/admin/branches"), getById: (id) => `/admin/branches/getById/${id}` },

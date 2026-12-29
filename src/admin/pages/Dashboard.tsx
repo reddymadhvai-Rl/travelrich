@@ -220,7 +220,7 @@ export default function Dashboard() {
             </p>
           </div>
           <div className="banner-actions">
-            <button className="btn light" onClick={() => nav("/bookings", { state: { openNew: true } })}><Plus size={15} /> New Booking</button>
+            <button className="btn light" onClick={() => nav("/bookings/add")}><Plus size={15} /> New Booking</button>
             <button className="btn outline" onClick={() => nav("/tracking")}><MapPin size={15} /> Live Tracking</button>
           </div>
         </div>

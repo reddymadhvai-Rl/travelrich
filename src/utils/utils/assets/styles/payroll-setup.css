@@ -1,0 +1,38 @@
+/* Attendance → Payroll Setup (Add / Edit / View) */
+.pu-card{ background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+.pu-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:18px 22px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,#f8fafc,#fff); }
+.pu-head h3{ font-size:17px; color:var(--navy); margin:0; }
+.pu-head p{ font-size:13px; color:var(--muted); margin-top:2px; }
+.pu-count{ font-size:12px; font-weight:700; color:var(--btn); background:#e8eefc; padding:5px 12px; border-radius:999px; }
+
+.pu-cols,.pu-row{ display:grid; grid-template-columns:minmax(220px,1.6fr) minmax(160px,1fr) minmax(200px,1fr) minmax(160px,1fr); gap:18px; align-items:center; padding:14px 22px; }
+.pu-add .pu-cols,.pu-add .pu-row{ grid-template-columns:minmax(220px,1.6fr) minmax(160px,1fr) minmax(200px,1fr); }
+.pu-cols{ background:#f1f5f9; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); padding-top:10px; padding-bottom:10px; }
+.pu-cols .zreq{ color:var(--red); margin-left:2px; }
+.pu-row{ border-bottom:1px solid var(--line); transition:background .15s; }
+.pu-row:last-child{ border-bottom:0; }
+.pu-row:hover{ background:#fafbfe; }
+
+.pu-emp{ display:flex; align-items:center; gap:12px; min-width:0; }
+.pu-av{ width:38px; height:38px; border-radius:50%; background:var(--btn); color:#fff; font-size:13px; font-weight:700; display:grid; place-items:center; flex:none; }
+.pu-emp b{ display:block; font-size:14px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pu-emp small{ display:block; font-size:12px; color:var(--muted); }
+
+.pu-field{ position:relative; }
+.pu-field input{ width:100%; height:42px; padding:0 12px; border:1px solid #d0d5dd; border-radius:10px; font:inherit; font-size:14px; background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; }
+.pu-field input:focus{ border-color:var(--btn); box-shadow:0 0 0 3px rgba(0,29,81,.12); }
+.pu-field.pre input{ padding-left:30px; }
+.pu-field .pre-sym{ position:absolute; left:12px; top:11px; color:var(--muted); font-size:14px; pointer-events:none; }
+.pu-field .suf{ position:absolute; right:12px; top:12px; color:var(--muted); font-size:12px; pointer-events:none; }
+.pu-field.bad input{ border-color:var(--red); }
+.pu-field small{ display:block; margin-top:4px; font-size:12px; color:var(--red); }
+.pu-val{ font-size:14px; color:var(--text); font-weight:600; }
+
+.pu-foot{ display:flex; gap:10px; padding:16px 22px; border-top:1px solid var(--line); background:#f8fafc; }
+.pu-empty{ padding:40px 22px; text-align:center; color:var(--muted); }
+
+@media (max-width:760px){
+  .pu-cols{ display:none; }
+  .pu-row,.pu-view .pu-row{ grid-template-columns:1fr; gap:10px; padding:16px; }
+  .pu-foot .zbtn{ flex:1; justify-content:center; }
+}

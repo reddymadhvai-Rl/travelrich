@@ -1,0 +1,536 @@
+/* =====================================================================
+   View popup redesign (DataPage) — popup only
+   Loaded after styles.css and ui-redesign.css so it overrides them.
+   Brand: navy #001d51 / blue #0a3d8f, accent orange #f26b00.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1. VIEW POPUP  (.zmodal)
+   --------------------------------------------------------------------- */
+
+@keyframes zm-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* header */
+
+/* body */
+
+/* footer */
+
+/* three fields on one row in the New / Edit drawer (e.g. Branch: Contact, Mobile, Status) */
+.zdb .zrow3{
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .zdb .zrow3{
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- textarea (Address, Description, Narration …) in New / Edit popups ---------- */
+.zf textarea{
+  min-height: 96px;
+  max-height: 240px;
+  padding: 11px 14px;
+  border: 1px solid #d5dae6;
+  border-radius: 6px;
+  background: #fff;
+  color: #001848;
+  font-size: 14px;
+  line-height: 1.55;
+  resize: vertical;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.zf textarea:hover:not(:disabled){
+  border-color: #b3bfd8;
+}
+
+.zf textarea:focus{
+  outline: 0;
+  border-color: #0a3d8f;
+  box-shadow: 0 0 0 3px rgba(10, 61, 143, .12);
+}
+
+.zf textarea::placeholder{
+  color: #a3adc2;
+}
+
+.zf textarea[aria-invalid="true"]{
+  border-color: #e0314b;
+  box-shadow: 0 0 0 3px rgba(224, 49, 75, .1);
+}
+
+.zf textarea::-webkit-scrollbar{
+  width: 8px;
+}
+
+.zf textarea::-webkit-scrollbar-thumb{
+  background: #d5dae6;
+  border-radius: 8px;
+  border: 2px solid #fff;
+}
+
+/* =====================================================================
+   View popup = same layout as the New / Edit popup (side panel, same header / body / footer)
+   ===================================================================== */
+
+/* =====================================================================
+   Master tables show only the key columns – no sideways scroll bar
+   ===================================================================== */
+.zscroll.zscroll-fit{
+  overflow-x: visible;
+}
+
+.zscroll-fit .ztable{
+  table-layout: auto;
+  width: 100%;
+}
+
+.zscroll-fit .ztable th,
+.zscroll-fit .ztable td{
+  white-space: normal;
+  word-break: break-word;
+}
+
+.zscroll-fit .ztable th.actcol,
+.zscroll-fit .ztable td.actcol{
+  white-space: nowrap;
+}
+
+.zscroll-fit .ztable th.idcol,
+.zscroll-fit .ztable td.idcol{
+  white-space: nowrap;
+}
+
+/* =====================================================================
+   NEW view popup (DataPage) — read-only detail card, not a form
+   ===================================================================== */
+.vw-modal{
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 81;
+  width: min(760px, 94vw);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(8, 20, 48, .38);
+  animation: vw-in .18s ease-out;
+  font-family: var(--font);
+}
+
+@keyframes vw-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -47%) scale(.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.vw-banner{
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 64px 20px 26px;
+  background: #fff;
+  border-bottom: 1px solid #e6ebf4;
+}
+
+.vw-av{
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0a3d8f;
+  background: #eaf0fc;
+}
+
+.vw-ttl{
+  min-width: 0;
+  flex: 1;
+}
+
+.vw-ttl small{
+  display: block;
+  font-size: 11px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #8190aa;
+}
+
+.vw-ttl h4{
+  margin: 3px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #001848;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vw-ttl p{
+  margin: 6px 0 0;
+}
+
+.vw-id{
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #f1f4fa;
+  color: #51607d;
+}
+
+.vw-tags{
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.vw-tag.bad{
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fde8e8;
+  color: #b42318;
+}
+
+.vw-x{
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f4fa;
+  color: #51607d;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.vw-x:hover{
+  background: #e3e9f5;
+  color: #001848;
+}
+
+.vw-body{
+  margin: 0;
+  padding: 8px 26px 12px;
+  overflow-y: auto;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 36px;
+}
+
+.vw-item{
+  padding: 14px 0;
+  border-bottom: 1px solid #eef1f6;
+  min-width: 0;
+}
+
+.vw-item.wide{
+  grid-column: 1 / -1;
+}
+
+.vw-item dt{
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #8190aa;
+}
+
+.vw-item dd{
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: #0b1b3f;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.vw-item dd .zmuted{
+  color: #b6bece;
+  font-weight: 400;
+}
+
+.vw-item dd .zfiles{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vw-item dd .zfiles a{
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eef3fc;
+  color: #0a3d8f;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.vw-item dd .zfiles a:hover{
+  background: #dce8fa;
+}
+
+.vw-foot{
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 26px;
+  background: #f7f9fd;
+  border-top: 1px solid #e6ebf4;
+}
+
+.vw-foot .zbtn{
+  padding: 10px 22px;
+  border-radius: 8px;
+}
+
+@media (max-width: 600px) {
+  .vw-body{
+    grid-template-columns: 1fr;
+    padding: 4px 18px 10px;
+  }
+
+  .vw-banner{
+    padding: 18px 56px 18px 18px;
+  }
+
+  .vw-tags{
+    display: none;
+  }
+
+  .vw-foot{
+    padding: 12px 18px;
+  }
+
+  .vw-foot .zbtn{
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ================= Attendance pages: padding fixes =================
+   ui-redesign.css makes .panel padding:0 + overflow:hidden (built for panels
+   that start with a .panel-head). Attendance panels have no panel-head, so
+   they need their own inner spacing. Loaded last, so these win. */
+.panel:has(> .att-head-row, > .att-month-top, > .att-h, > .att-form-btns),
+.att-add-grid>.panel{
+  padding: 18px 20px 20px;
+  overflow: visible;
+  /* lets Employee / Date dropdowns open outside the panel */
+}
+
+/* summary cards */
+.att-cards{
+  gap: 16px;
+  margin: 0 0 18px;
+}
+
+.att-cards .fin-card{
+  padding: 18px 20px 16px;
+}
+
+/* tabs + Add Attendance button row */
+.att-head-row{
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.att-head-row .tabs{
+  margin-bottom: 0;
+  padding: 4px;
+}
+
+.att-head-row .tabs button{
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+.att-add-btn.btn,
+.att-form-btns .btn{
+  padding: 0 18px;
+  height: 38px;
+}
+
+/* tables inside attendance panels: keep the bleed-to-edge look, but add
+   breathing room around the table and a clean rounded border */
+.panel .att-head-row+.table-wrap,
+.att-add-grid .table-wrap{
+  border: 1px solid #e8eef6;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.att-add-grid .panel th:first-child,
+.att-head-row+.table-wrap th:first-child{
+  padding-left: 16px;
+}
+
+.att-add-grid .panel td:first-child,
+.att-head-row+.table-wrap td:first-child{
+  padding-left: 16px;
+}
+
+.att-acts button{
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.att-pic{
+  flex: 0 0 30px;
+}
+
+.cell-flex b{
+  color: #0B2341;
+  font-weight: 600;
+}
+
+/* Add Attendance form */
+.att-add-grid{
+  gap: 20px;
+  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+}
+
+.att-h{
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rd-ink);
+}
+
+.att-f{
+  margin-bottom: 16px;
+}
+
+.att-f.zrow2{
+  gap: 16px;
+}
+
+.att-form-btns{
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #e8eef6;
+}
+
+.att-add-grid .att-h+.table-wrap{
+  margin-top: 0;
+}
+
+.att-sub{
+  margin-top: 2px;
+}
+
+/* Month page */
+.att-month-top{
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.att-month-top h3{
+  margin: 0 auto 0 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rd-ink);
+}
+
+.att-legend{
+  margin-left: 0;
+}
+
+.att-scroll{
+  border: 1px solid #e8eef6;
+  border-radius: 8px;
+}
+
+/* .panel td/th (12px 14px, nowrap) was overriding the compact day cells,
+   making 31 day columns far too wide */
+.panel .att-table th,
+.panel .att-table td{
+  padding: 8px 3px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.panel .att-table th{
+  font-size: 12px;
+  background: var(--rd-soft);
+}
+
+.panel .att-table .sticky{
+  padding: 8px 14px;
+  text-align: left;
+  min-width: 170px;
+  background: #fff;
+  border-right: 1px solid #e8eef6;
+}
+
+.panel .att-table th.sticky{
+  background: var(--rd-soft);
+}
+
+.panel .att-table .tot{
+  padding: 8px 10px;
+}
+
+.att-cell{
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .att-add-grid{
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+
+  .panel:has(> .att-head-row, > .att-month-top, > .att-h, > .att-form-btns),
+.att-add-grid>.panel{
+    padding: 14px;
+  }
+
+  .att-f.zrow2{
+    grid-template-columns: 1fr;
+  }
+}

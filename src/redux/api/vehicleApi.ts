@@ -31,6 +31,28 @@ export const vehicleApi = {
     } while (page <= totalPages);
     return out;
   },
+  /* create returns no id, so look the new vehicle up by its number. Several list requests are tried, because
+     the server may treat `status` / `search` differently. Returns undefined when none of them finds it. */
+  findIdByNumber: async (vehicleNumber: string) => {
+    const plain = (x: any) => String(x ?? "").replace(/[\s-]/g, "").toLowerCase();
+    const tries = [{ search: vehicleNumber, status: true }, { search: vehicleNumber, status: "" }, { search: "", status: true }];
+    for (const t of tries) {
+      try {
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const { data } = await api.post(ENDPOINTS.vehicles.list, {
+            page, limit: "", pagination: true, vehicleMakeId: "", vehicleModelId: "", vehicleTypeId: "", ...t,
+          });
+          const row = (data.data || []).find((r: any) => plain(r.vehicleNumber) === plain(vehicleNumber));
+          if (row) return row.id;
+          totalPages = data.totalPages || 1;
+          page += 1;
+        } while (page <= totalPages);
+      } catch { /* try the next one */ }
+    }
+    return undefined;
+  },
   getById: (id: number | string) => api.get(ENDPOINTS.vehicles.getById(id)),
   update: (id: number | string, body: Record<string, unknown>) => api.put(ENDPOINTS.vehicles.update(id), body),
   remove: (id: number | string) => api.delete(ENDPOINTS.vehicles.remove(id)),

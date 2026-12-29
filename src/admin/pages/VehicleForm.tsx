@@ -1,10 +1,10 @@
-import { Fragment, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import {
   Car, UserRound, Landmark, FileCheck2, Camera, ClipboardList, Wrench,
-  HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock, MoreHorizontal,
+  HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock,
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
 import { toMobile, validateVehicle } from "../../common/validation";
@@ -15,13 +15,19 @@ import { apiError } from "../../redux/api/masterApi";
 import {
   useVehicles, useVehiclesLoaded, saveVehicle, daysLeft,
 } from "../../redux/stores/vehicleStore";
+import { vehicleSectionApi, SECTION_DEFS, TOOL_KEYS, AID_KEYS } from "../../redux/api/vehicleSectionApi";
+import FuelLogs from "../../components/FuelLogs";
+import FilePreview from "../../components/FilePreview";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { getVehicleById } from "../../redux/slices/vehicleSlice";
+import { vehicleApi } from "../../redux/api/vehicleApi";
 
 /* Wire this to your auth/role check. Sections marked "Top Management only" are hidden when false. */
 const IS_TOP_MANAGEMENT = true;
 
 const MAX_IMAGE_KB = 500;
 
-/* Form sections. Those listed in TAB_IDS are real tabs; the rest sit under the More menu. */
+/* Form tabs, in the order they are filled */
 const SECTIONS: any[] = [
   ["basic", "Basic Vehicle Information", Car],
   ["ownership", "Ownership Details", UserRound],
@@ -34,13 +40,7 @@ const SECTIONS: any[] = [
   ["aid", "First Aid Kit Essentials & Validity", HeartPulse],
   ["fuel", "Fuel", Fuel],
 ];
-const TAB_IDS = ["basic", "ownership", "finance", "docs", "maint"];
-/* Every tab can be opened. Only the tabs in VALIDATED_TABS are validated and saved –
-   add an id there when that tab's API is ready. */
-const ENABLED_TABS = SECTIONS.map(([id]) => id);
-const VALIDATED_TABS = ["basic"];
-
-const OWNERSHIP = ["Company-owned", "Individual-owned", "Hired"];
+const OWNERSHIP = ["Company-owned", "Leased", "Attached"];
 const YN = ["Yes", "No"];
 const AC_TYPES = ["AC", "Non-AC"];
 const HYPO_STATUS = ["Loan active", "Loan closed"];
@@ -48,24 +48,18 @@ const HYPO_STATUS = ["Loan active", "Loan closed"];
 /* keeps an already-saved value visible even if it is not in the list */
 const withCurrent = (list, v) => (v && !list.includes(v) ? [v, ...list] : list);
 
-/* Tools & equipment (Yes/No + date of handover) */
-const TOOLS = [
-  ["stepney", "Stepney / Spare Tyre"], ["stepneyRod", "Stepney Rod"], ["jack", "Jack"],
-  ["jackRod", "Jack Rod"], ["spanner", "Wheel Spanner"], ["towRod", "Tow Rod"],
-  ["toolKit", "Tool Kit"], ["torch", "Torch"], ["triangle", "Reflective Warning Triangle"],
-  ["extinguisher", "Fire Extinguisher"], ["hammer", "Safety Hammer"], ["umbrella", "Umbrella"],
-];
+/* Tools & equipment (Yes/No) – labels in the same order as TOOL_KEYS */
+const TOOL_LABELS = ["Stepney / Spare Tyre", "Stepney Rod", "Jack", "Jack Rod", "Wheel Spanner", "Tow Rod",
+  "Tool Kit", "Torch", "Reflective Warning Triangle", "Fire Extinguisher", "Safety Hammer", "Umbrella"];
+const TOOLS = TOOL_KEYS.map((k, i) => [k, TOOL_LABELS[i]]);
 
 /* Tool keys that are NOT mandatory */
 const OPTIONAL_TOOLS = ["umbrella"];
 
-/* First aid kit items (Yes/No + validity) */
-const FIRST_AID = [
-  ["bandages", "Adhesive Bandages (Band-Aids)"], ["gauze", "Sterile Gauze Pads"], ["cotton", "Cotton Roll"],
-  ["roller", "Roller Bandage"], ["crepe", "Crepe Bandage"], ["antisepticSol", "Antiseptic Solution"],
-  ["tape", "Medical Adhesive Tape"], ["scissors", "Scissors"], ["burn", "Burn Dressing / Burn Gel"],
-  ["antisepticCream", "Antiseptic Cream"],
-];
+/* First aid kit items (Yes/No) – labels in the same order as AID_KEYS */
+const AID_LABELS = ["Adhesive Bandages (Band-Aids)", "Sterile Gauze Pads", "Cotton Roll", "Roller Bandage", "Crepe Bandage",
+  "Antiseptic Solution", "Medical Adhesive Tape", "Scissors", "Burn Dressing / Burn Gel", "Antiseptic Cream"];
+const FIRST_AID = AID_KEYS.map((k, i) => [k, AID_LABELS[i]]);
 
 /* Maintenance items – date of provision */
 const MAINT_PROVIDED = [
@@ -89,8 +83,8 @@ const DOC_EXPIRIES = [
   ["tempPermitExpiry", "Temporary Permit"], ["labourLicenceExpiry", "Labour Licence"],
 ];
 
-const toolBlank = Object.fromEntries(TOOLS.flatMap(([k]) => [[`tool_${k}`, ""], [`tool_${k}_date`, ""]]));
-const aidBlank = Object.fromEntries(FIRST_AID.flatMap(([k]) => [[`fa_${k}`, ""], [`fa_${k}_valid`, ""]]));
+const toolBlank = Object.fromEntries(TOOLS.map(([k]) => [`tool_${k}`, ""]));
+const aidBlank = Object.fromEntries(FIRST_AID.map(([k]) => [`fa_${k}`, ""]));
 const provBlank = Object.fromEntries(MAINT_PROVIDED.map(([k]) => [`m_${k}`, ""]));
 const washBlank = Object.fromEntries(MAINT_WASH.map(([k]) => [`m_${k}`, ""]));
 
@@ -102,7 +96,7 @@ const BLANK = {
   ownership: "Company-owned", ownerName: "", ownerContact: "", ownerAddress: "",
   /* Finance & hypothecation (Top Management only) */
   financier: "", loanAccountNo: "", loanAmount: "", emiSchedule: "", emiTenure: "", balanceMonths: "",
-  emiAmount: "", emiDeductionDate: "", outstandingPrincipal: "", hypothecationStatus: "", loanClosureDate: "",
+  emiAmount: "", emiDeductionDate: "", outstandingPrincipal: "", hypothecationStatus: "",
   assetValue: "",
   /* Vehicle documents & validity */
   rcNo: "", rcDoc: "",
@@ -128,15 +122,11 @@ const BLANK = {
   ...aidBlank, aidInspectionDate: "", aidRemarks: "",
   /* Maintenance */
   ...provBlank, ...washBlank,
-  /* Fuel */
-  fuelDate: "", fuelLitres: "", fuelRate: "", odometer: "", mileage: "",
-  adblueDate: "", adblueLitres: "", adblueRate: "",
 };
 
 const NUM = [
   "loanAmount", "emiTenure", "balanceMonths", "emiAmount", "emiDeductionDate", "outstandingPrincipal",
-  "assetValue", "insurancePremium", "monthlyRental", "fuelLitres", "fuelRate", "odometer", "mileage",
-  "adblueLitres", "adblueRate",
+  "assetValue", "insurancePremium", "monthlyRental",
 ];
 
 /* ISO yyyy-mm-dd <-> local Date (avoids timezone shifts) */
@@ -163,28 +153,43 @@ const ageText = (ym) => {
 };
 
 /* Only the active tab's section is visible. Inactive ones stay mounted (hidden) so every field is still validated. */
-function Section({ active, children }: any) {
+function Section({ active, locked = false, children }: any) {
   return (
     <section className="vf-sec" style={active ? undefined : { display: "none" }}>
-      <div className="vf-grid">{children}</div>
+      <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
+        <div className="vf-grid">{children}</div>
+      </fieldset>
     </section>
   );
 }
 
-/* waits for the vehicle list, so Edit opens already filled in */
+/* waits for the vehicle, so Edit opens already filled in. A vehicle missing from the list is loaded by id. */
 export default function VehicleForm() {
   const { id } = useParams();
-  useVehicles();
-  const loaded = useVehiclesLoaded();
-  if (id && !loaded) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
-  return <VehicleFormInner key={id || "new"} />;
+  const { key: visit } = useLocation();
+  const dispatch = useAppDispatch();
+  const vehicles = useVehicles();
+  const { loaded, error, selected } = useAppSelector((st) => st.vehicles);
+  const inList = id ? vehicles.find((v) => v.id === id) : null;
+  const vehicle = inList || (id && selected?.id === id ? selected : null);
+  const [tried, setTried] = useState("");
+
+  useEffect(() => {
+    if (id && !vehicle && (loaded || error)) dispatch(getVehicleById(id)).finally(() => setTried(id));
+  }, [id, !!vehicle, loaded, error]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (id && !vehicle && tried !== id) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
+  return <VehicleFormInner key={id || visit} vehicle={vehicle} />;
 }
 
-function VehicleFormInner() {
+function VehicleFormInner({ vehicle }: any) {
   const { id } = useParams();
   const nav = useNavigate();
   const vehicles = useVehicles();
-  const existing = id ? vehicles.find((v) => v.id === id) : null;
+  /* Add stays on this page: once Basic is saved, `added` holds the new vehicle and the form works like Edit */
+  const [added, setAdded] = useState<any>(null);
+  const existing = id ? vehicle : added;
+  const [createdNoId, setCreatedNoId] = useState(false); // saved, but the server did not give us its id
   const [form, setForm] = useState<any>(() => {
     if (!existing) return BLANK;
     const f = { ...BLANK, ...existing };
@@ -195,13 +200,32 @@ function VehicleFormInner() {
     return f;
   });
   const [errors, setErrors] = useState<any>({});
+  /* section tabs: "loading" | "ok" | "error". A tab that did not load is locked so blanks never overwrite saved data. */
+  const [status, setStatus] = useState<any>(() => Object.fromEntries(Object.keys(SECTION_DEFS).map((k) => [k, "loading"])));
+  const [loadErrors, setLoadErrors] = useState<any>({});
+  const [saveError, setSaveError] = useState<any>(null); // { tab, message }
+  const [saved, setSaved] = useState<string[]>([]); // section tabs that already have data on the server
+  const location = useLocation();
+
+  const loadSection = async (section) => {
+    setStatus((p) => ({ ...p, [section]: "loading" }));
+    try {
+      const values = await vehicleSectionApi.get(id!, section);
+      setForm((p) => ({ ...p, ...values }));
+      setStatus((p) => ({ ...p, [section]: "ok" }));
+      if (Object.keys(values).length) setSaved((p) => (p.includes(section) ? p : [...p, section]));
+    } catch (err) {
+      setLoadErrors((p) => ({ ...p, [section]: apiError(err, "No response from the server") }));
+      setStatus((p) => ({ ...p, [section]: "error" }));
+    }
+  };
+  useEffect(() => { if (id) Object.keys(SECTION_DEFS).forEach(loadSection); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   /* Master Data: Vehicle Make, Vehicle Model (under the make) and Vehicle Type = Vehicle Category */
   const makeRows = useMasterRows("vehicleMake");
   const modelRows = useMasterRows("vehicleModels");
   const typeRows = useMasterRows("vehicleCategory");
   const [saving, setSaving] = useState<any>(false);
-  const [tab, setTab] = useState<any>("basic");
-  const [filtersOpen, setFiltersOpen] = useState<any>(false);
+  const [tab, setTab] = useState<any>(() => (id && location.state?.tab) || "basic");
 
   /* expired / expiring-soon documents, computed from this form's own expiry fields.
      Must stay above the early return (Rules of Hooks). */
@@ -234,7 +258,6 @@ function VehicleFormInner() {
   };
 
   const isCompany = form.ownership === "Company-owned";
-  const loanClosed = form.hypothecationStatus === "Loan closed";
   /* makes come from the Vehicle Make master; the built-in list is only a fallback while it is empty */
   const same = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
   const makeOptions = withCurrent(makeRows.map((r) => r.title), form.make);
@@ -243,16 +266,14 @@ function VehicleFormInner() {
 
   const onFile = (k) => (e) => {
     const f = e.target.files?.[0];
-    if (f) set(k, f.name);
+    if (f) set(k, f);
   };
   const onImage = (k) => (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
     if (!f.type.startsWith("image/")) { setErrors((p) => ({ ...p, [k]: "Please choose an image file" })); return; }
     if (f.size > MAX_IMAGE_KB * 1024) { setErrors((p) => ({ ...p, [k]: `Image must be under ${MAX_IMAGE_KB} KB` })); return; }
-    const r = new FileReader();
-    r.onload = () => set(k, r.result);
-    r.readAsDataURL(f);
+    set(k, f);
   };
 
   /* every field rendered in this pass is mandatory unless marked optional
@@ -263,36 +284,39 @@ function VehicleFormInner() {
   let curSec = "basic";
   const mark = (id) => { curSec = id; return null; };
   const visibleSections = SECTIONS.filter(([id]) => id !== "finance" || IS_TOP_MANAGEMENT);
-  const tabSections = visibleSections.filter(([id]) => TAB_IDS.includes(id));
-  const filterSections = visibleSections.filter(([id]) => !TAB_IDS.includes(id));
+  /* Tabs open one after another: a tab is open when it already has data, or every tab before it has.
+     A section that failed to load does not hold back the ones after it. */
+  const done = (sid) => (sid === "basic" ? !!existing : saved.includes(sid) || status[sid] === "error");
+  const locked = (sid) => {
+    if (sid === "basic") return false;
+    if (!existing) return true;
+    const at = visibleSections.findIndex(([x]) => x === sid);
+    return !saved.includes(sid) && !visibleSections.slice(0, at).every(([x]) => done(x));
+  };
 
-  const validate = () => {
+  const validate = (tabs: string[]) => {
     const e: any = {};
-    shown.filter(([k]) => VALIDATED_TABS.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
+    shown.filter(([k]) => tabs.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
     if (form.ownerContact && !/^\d{10}$/.test(form.ownerContact.replace(/\D/g, "").slice(-10)))
       e.ownerContact = "Enter a valid 10-digit contact number";
     if (form.insuranceStart && form.insuranceExpiry && form.insuranceExpiry < form.insuranceStart) e.insuranceExpiry = "Expiry is before start date";
     if (form.emiTenure !== "" && form.balanceMonths !== "" && Number(form.balanceMonths) > Number(form.emiTenure)) e.balanceMonths = "Cannot exceed EMI tenure";
     if (form.emiDeductionDate !== "" && (Number(form.emiDeductionDate) < 1 || Number(form.emiDeductionDate) > 31)) e.emiDeductionDate = "Enter a day between 1 and 31";
     NUM.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "Must be 0 or more"; });
+    if (isCompany && Number(form.assetValue) > 9999999999) e.assetValue = "Cannot be more than 9999999999";
     /* Basic Vehicle Information: one set of rules (common/validation.ts) */
-    Object.entries(validateVehicle(form, vehicles.filter((v) => v.id !== existing?.id))).forEach(([k, m]) => {
-      if (m) e[k] = m; else delete e[k];
-    });
+    if (tabs.includes("basic")) {
+      Object.entries(validateVehicle(form, vehicles.filter((v) => v.id !== existing?.id))).forEach(([k, m]) => {
+        if (m) e[k] = m; else delete e[k];
+      });
+    }
+    /* only report problems on the tabs being saved */
+    Object.keys(e).forEach((k) => { if (!tabs.includes(fieldSec[k] || "basic")) delete e[k]; });
     return e;
   };
 
-  const submit = async (ev) => {
-    ev.preventDefault();
-    const e = validate();
-    setErrors(e);
-    if (Object.keys(e).length) {
-      const errSecs = new Set(Object.keys(e).filter((k) => e[k]).map((k) => fieldSec[k] || "basic"));
-      const first = visibleSections.find(([sid]) => errSecs.has(sid));
-      if (first) { setTab(first[0]); setFiltersOpen(false); }
-      setTimeout(() => document.querySelector(".vf-err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
-      return;
-    }
+  /* request body of the Basic tab; null when a master record cannot be matched */
+  const basicBody = () => {
     /* the form holds NAMES, the API wants the master ids */
     const make = makeRows.find((r) => same(r.title, form.make));
     const model = modelRows.find((r) => same(r.name, form.model) && same(r.vehicleMake, form.make));
@@ -301,8 +325,8 @@ function VehicleFormInner() {
     if (make?.id === undefined) idErr.make = "Selected vehicle make was not found in Master Data";
     if (model?.id === undefined) idErr.model = "Selected vehicle model was not found under this make";
     if (type?.id === undefined) idErr.type = "Selected vehicle type was not found in Vehicle Category";
-    if (Object.keys(idErr).length) { setErrors(idErr); return; }
-    const body = {
+    if (Object.keys(idErr).length) { setErrors(idErr); setTab("basic"); return null; }
+    return {
       vehicleNumber: form.regNo.trim().toUpperCase(),
       vehicleMakeId: Number(make.id),
       vehicleModelId: Number(model.id),
@@ -314,14 +338,58 @@ function VehicleFormInner() {
       engineNumber: form.engineNo.replace(/\s/g, "").toUpperCase(),
       status: form.status !== "Inactive",
     };
-    setSaving(true);
-    try {
-      const res: any = await saveVehicle(body, existing?.id);
-      nav("/vehicles", { state: { toast: res?.message || (existing ? "Vehicle updated successfully" : "Vehicle added successfully") } });
-    } catch (err) {
-      toast.error(apiError(err, "Could not save the vehicle")); // stay on the form so nothing is lost
-      setSaving(false);
+  };
+
+  const titleOf = (sid) => SECTIONS.find(([x]) => x === sid)?.[1];
+
+  /* each tab saves only its own data, then opens the next tab */
+  const submit = async (ev) => {
+    ev.preventDefault();
+    const current = tab;
+    const e = validate([current]);
+    setErrors(e);
+    if (Object.keys(e).length) {
+      setTimeout(() => document.querySelector(".vf-err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+      return;
     }
+    const body = current === "basic" ? basicBody() : null;
+    if (current === "basic" && !body) return;
+
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res: any = current === "basic" ? await saveVehicle(body!, existing?.id) : await vehicleSectionApi.save(existing!.id, current, form);
+      toast.success(res?.message || "Saved successfully");
+      if (!existing) {
+        /* create returns no id, so find the new vehicle by its number and continue with the other tabs */
+        const newId = res?.id ?? res?.data?.id ?? (await vehicleApi.findIdByNumber(body!.vehicleNumber));
+        if (newId) {
+          setAdded({ id: String(newId) });
+          setStatus(Object.fromEntries(Object.keys(SECTION_DEFS).map((k) => [k, "ok"]))); // a new vehicle has nothing to load
+          setTab("ownership");
+          setSaving(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        else {
+          setCreatedNoId(true); // stay here; saving again would create a duplicate
+          setSaveError({ tab: "basic", message: "" });
+          setSaving(false);
+        }
+        return;
+      }
+      if (current !== "basic") {
+        setSaved((p) => (p.includes(current) ? p : [...p, current]));
+        /* swap the chosen files for the saved file links, so they are not uploaded twice */
+        vehicleSectionApi.get(existing.id, current).then((values) => setForm((p) => ({ ...p, ...values }))).catch(() => {});
+      }
+      const next = visibleSections[visibleSections.findIndex(([x]) => x === current) + 1];
+      if (next) { setTab(next[0]); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    } catch (err) {
+      const message = apiError(err, "Could not save");
+      setSaveError({ tab: current, message }); // stay on the tab so nothing is lost
+      toast.error(`${titleOf(current)}: ${message}`);
+    }
+    setSaving(false);
   };
 
   /* field helper
@@ -334,7 +402,7 @@ function VehicleFormInner() {
     const noPh = props.type === "date" || props.type === "month" || props.type === "time";
     const ph = props.placeholder ?? (noPh ? undefined : `Enter ${nm}`);
     return (
-      <div className={`zf ${errors[k] ? "vf-err" : ""}`} style={props.wide ? { gridColumn: "1 / -1" } : undefined}>
+      <div key={k} className={`zf ${errors[k] ? "vf-err" : ""}`} style={props.wide ? { gridColumn: "1 / -1" } : undefined}>
         <label htmlFor={`v_${k}`}>{label}{!props.optional && <span className="zreq">*</span>}</label>
         {props.type === "month" ? (
           <DatePicker
@@ -385,14 +453,14 @@ function VehicleFormInner() {
 
   const YNF = (k, label, optional = false) => F(k, label, { options: YN, native: true, optional });
 
-  /* file upload field – stores the file name */
+  /* file upload field – holds a new File, or the URL of the saved file */
   const fileBox = (k, accept, onChange, clear) => (
     <label className={`vf-file ${form[k] ? "has" : ""}`} htmlFor={`v_${k}`}>
       <input id={`v_${k}`} className="vf-file-input" type="file" accept={accept} onChange={onChange}
         onClick={(e: any) => { e.target.value = ""; }} />
       <span className="vf-file-btn">Choose file</span>
-      <span className="vf-file-name">{form[k] ? (form[k].startsWith("data:") ? "Image selected" : form[k]) : "No file chosen"}</span>
-      {form[k] && (
+      <span className="vf-file-name">{form[k] ? (form[k] instanceof File ? form[k].name : "Saved file") : "No file chosen"}</span>
+      {form[k] instanceof File && (
         <button type="button" className="vf-file-clear" aria-label="Remove file" title="Remove"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); clear(); }}>×</button>
       )}
@@ -404,6 +472,7 @@ function VehicleFormInner() {
     <div className={`zf ${errors[k] ? "vf-err" : ""}`}>
       <label htmlFor={`v_${k}`}>{label}{!optional && <span className="zreq">*</span>}</label>
       {fileBox(k, accept, onFile(k), () => set(k, ""))}
+      {typeof form[k] === "string" && form[k] && <a href={form[k]} target="_blank" rel="noreferrer">View saved file</a>}
       {errors[k] && <small className="zerr">{errors[k]}</small>}
     </div>
   );
@@ -418,7 +487,7 @@ function VehicleFormInner() {
 
       <div className="vf-top">
         <div>
-          <h2>{existing ? "Edit Vehicle" : "Add New Vehicle"}</h2>
+          <h2>{id ? "Edit Vehicle" : "Add New Vehicle"}</h2>
           {existing && <p>Vehicle ID: <b>{existing.id}</b></p>}
           <p><span className="zreq">*</span> Fields marked with * are mandatory.</p>
         </div>
@@ -426,37 +495,16 @@ function VehicleFormInner() {
       </div>
 
       <div className="vf-tabbar">
-        <div className="ztabs">
-          {tabSections.map(([id, title, Icon]) => (
-            <button type="button" key={id} className={tab === id ? "on" : ""} disabled={!ENABLED_TABS.includes(id)}
-              title={ENABLED_TABS.includes(id) ? undefined : "Not available yet"}
-              onClick={() => { setTab(id); setFiltersOpen(false); }}>
+        <div className="ztabs" style={{ flexWrap: "wrap" }}>
+          {visibleSections.map(([id, title, Icon]) => (
+            <button type="button" key={id} className={tab === id ? "on" : ""} disabled={locked(id)}
+              style={locked(id) ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+              title={locked(id) ? "Save the previous tab first" : undefined}
+              onClick={() => setTab(id)}>
               <Icon size={16} />{title}
             </button>
           ))}
         </div>
-        {filterSections.length > 0 && (
-          <div className="vf-filt">
-            <button type="button" className={`vf-filt-btn ${filterSections.some(([id]) => id === tab) ? "on" : ""}`}
-              onClick={() => setFiltersOpen((o) => !o)} disabled={!filterSections.some(([id]) => ENABLED_TABS.includes(id))} title={filterSections.some(([id]) => ENABLED_TABS.includes(id)) ? undefined : "Not available yet"} aria-haspopup="menu" aria-expanded={filtersOpen}>
-              <MoreHorizontal size={18} />
-              {filterSections.find(([id]) => id === tab)?.[1] || "More"}
-            </button>
-            {filtersOpen && (
-              <>
-                <div className="vf-filt-back" onClick={() => setFiltersOpen(false)} />
-                <div className="vf-filt-menu" role="menu">
-                  {filterSections.map(([id, title, Icon]) => (
-                    <button type="button" role="menuitem" key={id} className={tab === id ? "on" : ""} disabled={!ENABLED_TABS.includes(id)}
-                      onClick={() => { setTab(id); setFiltersOpen(false); }}>
-                      <Icon size={15} />{title}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
       </div>
 
       <form onSubmit={submit} noValidate>
@@ -479,7 +527,7 @@ function VehicleFormInner() {
         </Section>
 
         {/* 10–13 */}
-        <Section active={tab === "ownership"}>
+        <Section active={tab === "ownership"} locked={status.ownership !== "ok"}>
           {mark("ownership")}
           {F("ownership", "Vehicle Ownership", { required: true, options: OWNERSHIP, native: true })}
           {F("ownerName", "Registered Owner Name")}
@@ -489,7 +537,7 @@ function VehicleFormInner() {
 
         {/* 14–22 */}
         {IS_TOP_MANAGEMENT && (
-          <Section active={tab === "finance"}>
+          <Section active={tab === "finance"} locked={status.finance !== "ok"}>
             {mark("finance")}
             {F("financier", "Financier / Bank Name")}
             {F("loanAccountNo", "Loan Account Number")}
@@ -501,7 +549,6 @@ function VehicleFormInner() {
             {F("emiDeductionDate", "EMI Deduction Date (day of month)", { type: "number", placeholder: "e.g. 5" })}
             {F("outstandingPrincipal", "Outstanding Principal Amount (₹)", { type: "number", step: "0.01", hint: "Update after each EMI payment" })}
             {F("hypothecationStatus", "Hypothecation Status", { options: HYPO_STATUS, native: true })}
-            {loanClosed && F("loanClosureDate", "Loan Closure Date", { type: "date" })}
             {isCompany && F("assetValue", "Asset Value (₹)", {
               type: "number", step: "0.01",
               hint: "Depreciates 30% per year (financial year) – company-owned fleet only",
@@ -510,7 +557,7 @@ function VehicleFormInner() {
         )}
 
         {/* 23–35 */}
-        <Section active={tab === "docs"}>
+        <Section active={tab === "docs"} locked={status.docs !== "ok"}>
           {mark("docs")}
           <p className="vf-sub">Attach a document for every entry.</p>
           {F("rcNo", "Registration Certificate (RC) Number")}
@@ -562,7 +609,7 @@ function VehicleFormInner() {
         </Section>
 
         {/* 36–38 */}
-        <Section active={tab === "photos"}>
+        <Section active={tab === "photos"} locked={status.photos !== "ok"}>
           {mark("photos")}
           {[
             ["photoFront", "Front-side"], ["photoRear", "Rear-side"],
@@ -575,7 +622,7 @@ function VehicleFormInner() {
               <label htmlFor={`v_${k}`}>{l} Photograph<span className="zreq">*</span></label>
               {fileBox(k, "image/*", onImage(k), () => set(k, ""))}
               <small className="vf-hint">JPG / PNG, max {MAX_IMAGE_KB} KB</small>
-              {form[k] && <img src={form[k]} alt={`${l} view`} style={{ marginTop: 6, maxHeight: 90, borderRadius: 6, objectFit: "cover" }} />}
+              {form[k] && <FilePreview file={form[k]} alt={`${l} view`} />}
               {errors[k] && <small className="zerr">{errors[k]}</small>}
             </div>
           ))}
@@ -584,7 +631,7 @@ function VehicleFormInner() {
         </Section>
 
         {/* 39–45 */}
-        <Section active={tab === "office"}>
+        <Section active={tab === "office"} locked={status.office !== "ok"}>
           {mark("office")}
           {F("inductionDate", "Vehicle Induction Date", { type: "date" })}
           {F("client", "Assigned Client / Location")}
@@ -614,36 +661,23 @@ function VehicleFormInner() {
         </Section>
 
         {/* 46–59 */}
-        <Section active={tab === "tools"}>
+        <Section active={tab === "tools"} locked={status.tools !== "ok"}>
           {mark("tools")}
-          {TOOLS.map(([k, l]) => {
-            const opt = OPTIONAL_TOOLS.includes(k);
-            return (
-              <Fragment key={k}>
-                {YNF(`tool_${k}`, l, opt)}
-                {form[`tool_${k}`] === "Yes" && F(`tool_${k}_date`, `${l} – Handover Date`, { type: "date", optional: opt })}
-              </Fragment>
-            );
-          })}
+          {TOOLS.map(([k, l]) => YNF(`tool_${k}`, l, OPTIONAL_TOOLS.includes(k)))}
           {F("toolsInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("toolsRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>
 
         {/* 60–71 */}
-        <Section active={tab === "aid"}>
+        <Section active={tab === "aid"} locked={status.aid !== "ok"}>
           {mark("aid")}
-          {FIRST_AID.map(([k, l]) => (
-            <Fragment key={k}>
-              {YNF(`fa_${k}`, l)}
-              {form[`fa_${k}`] === "Yes" && F(`fa_${k}_valid`, `${l} – Valid Until`, { type: "date", hint: exp(`fa_${k}_valid`) })}
-            </Fragment>
-          ))}
+          {FIRST_AID.map(([k, l]) => YNF(`fa_${k}`, l))}
           {F("aidInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("aidRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>
 
         {/* 72–79 */}
-        <Section active={tab === "maint"}>
+        <Section active={tab === "maint"} locked={status.maint !== "ok"}>
           {mark("maint")}
           <p className="vf-sub">Date of provision</p>
           {MAINT_PROVIDED.map(([k, l]) =>
@@ -653,24 +687,37 @@ function VehicleFormInner() {
           {MAINT_WASH.map(([k, l, freq]) => F(`m_${k}`, `${l} – Last Done`, { type: "date", hint: `Frequency: ${freq}` }))}
         </Section>
 
-        {/* 80–87 */}
-        <Section active={tab === "fuel"}>
-          {mark("fuel")}
-          {F("fuelDate", "Fuel Top-up Date", { type: "date" })}
-          {F("fuelLitres", "Fuel in Litres", { type: "number", step: "0.01" })}
-          {F("fuelRate", "Fuel Rate that Day (₹/litre)", { type: "number", step: "0.01" })}
-          {F("odometer", "Odometer Reading at Fuel Top-up (km)", { type: "number" })}
-          {F("mileage", "Mileage / KMPL", { type: "number", step: "0.01", hint: form.rentalType ? `For ${form.rentalType} operation` : "Record separately for AC / Non-AC" })}
-          {F("adblueDate", "AdBlue (DEF) Top-up Date", { type: "date" })}
-          {F("adblueLitres", "AdBlue in Litres", { type: "number", step: "0.01" })}
-          {F("adblueRate", "AdBlue Rate that Day (₹/litre)", { type: "number", step: "0.01" })}
-        </Section>
+        {status[tab] === "loading" && existing && <p className="vf-hint">Loading saved details…</p>}
+        {status[tab] === "error" && existing && (
+          <div className="vf-alert">
+            <TriangleAlert size={16} />
+            <span>Saved details could not be loaded, so this tab is locked. {loadErrors[tab]}</span>
+            <button type="button" className="zbtn" onClick={() => loadSection(tab)}>Retry</button>
+          </div>
+        )}
 
-        <div className="vf-actions">
-          <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : existing ? "Update Vehicle" : "Save Vehicle"}</button>
-          <button className="zbtn ghost" type="button" onClick={() => nav("/vehicles")}>Cancel</button>
-        </div>
+        {saveError?.tab === tab && (
+          <div className="vf-alert">
+            <TriangleAlert size={16} />
+            <span>{createdNoId
+              ? "The vehicle was saved, but the server's vehicle list did not return it, so the next tabs cannot be opened."
+              : `Not saved – ${saveError.message}`}</span>
+          </div>
+        )}
+
+        {tab !== "fuel" && (
+          <div className="vf-actions">
+            <button className="zbtn" type="submit" disabled={saving || createdNoId || (!!existing && tab !== "basic" && status[tab] !== "ok")}>
+              {saving ? "Saving…" : "Save & Next"}
+            </button>
+            <button className="zbtn ghost" type="button" onClick={() => nav("/vehicles")}>Cancel</button>
+          </div>
+        )}
       </form>
+
+      {tab === "fuel" && existing && (
+        <FuelLogs vehicleId={String(existing.id)} onDone={() => nav("/vehicles", { state: { toast: "Vehicle details submitted" } })} />
+      )}
     </div>
   );
 }

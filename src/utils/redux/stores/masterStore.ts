@@ -1,0 +1,48 @@
+import { useSyncExternalStore } from "react";
+
+/* Tiny external store factory – lets a DataPage (Master Data screens) and other
+   forms (e.g. the Vehicle form) share the same list of records. */
+export function createStore(seed: any) {
+  let state: any = seed;
+  const subs = new Set<any>();
+  return {
+    get: () => state,
+    set: (next) => { state = typeof next === "function" ? next(state) : next; subs.forEach((f) => f()); },
+    subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+  };
+}
+
+export function useStore(store: any): any {
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/* ---------- Master data ---------- */
+/* Master data shared by the dropdowns across the app */
+/* active names only – used by dropdowns elsewhere in the app */
+const activeNames = (rows, key = "name") => rows.filter((r) => r.status !== "Inactive").map((r) => r[key]);
+/* NOTE: the API-backed masters (fuel types, vehicle category / make, expense heads, leave types,
+   support titles, site locations) live in Redux – see redux/masterActions.ts and redux/stores/masterHooks.ts */
+
+/* store with add / update / remove helpers (used by Drivers, which have their own add/edit pages) */
+export function createCrudStore(seed = []) {
+  const store = createStore(seed);
+  let seq = seed.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1;
+  const same = (a, b) => String(a) === String(b);
+  return {
+    ...store,
+    add: (body) => { const row = { ...body, id: seq++ }; store.set((p) => [...p, row]); return row; },
+    update: (id, body) => store.set((p) => p.map((r) => (same(r.id, id) ? { ...r, ...body } : r))),
+    remove: (id) => store.set((p) => p.filter((r) => !same(r.id, id))),
+  };
+}
+const sampleDriver = (id, name, mobile, gender, location, joined, salary, status = "Active") => ({
+  id, name, gender, mobileNumber: mobile, workLocation: location, dateOfJoining: joined, salary, status,
+  maritalStatus: "Married", bloodGroup: "O+", dateOfBirth: "1988-05-14", email: "", nationality: "Indian", workingDays: "26 days",
+  drivingLicenceType: "Transport", drivingLicenceNumber: `TS0920${id}0012345`, drivingLicenceExpiry: "2028-03-31",
+});
+export const driverStore = createCrudStore([
+  sampleDriver(1, "Ramesh Kumar", "9848011122", "Male", "Hyderabad", "2021-06-01", 18000),
+  sampleDriver(2, "Suresh Reddy", "9989022334", "Male", "Hyderabad", "2020-02-15", 17000),
+  sampleDriver(3, "Mahesh Goud", "9000033445", "Male", "Vijayawada", "2019-09-10", 22000),
+  sampleDriver(4, "Anil Yadav", "9866044556", "Male", "Hyderabad", "2022-01-20", 16000, "Inactive"),
+]);

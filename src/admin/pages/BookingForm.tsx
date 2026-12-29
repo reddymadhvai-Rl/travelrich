@@ -147,7 +147,7 @@ export default function BookingForm() {
         {f.vehicles.map((v, i) => (
           <div className="bk-veh" key={i}>
             {field("Travel Date / DOJ", `v${i}_date`, <DateField id={`b_v${i}_date`} value={v.date} onChange={(x) => setVehicle(i, { date: x })} />, true)}
-            {[["Seating Capacity", "seats", SEATS], ["Vehicle No", "vehicle", VEHICLES], ["Assigned Driver", "driver", drivers]].map(([l, k, o]: any) => (
+            {[["Vehicle No", "vehicle", VEHICLES], ["Assigned Driver", "driver", drivers]].map(([l, k, o]: any) => (
               <div key={k}>{field(l, `v${i}_${k}`, <SearchSelect id={`b_v${i}_${k}`} value={v[k]} options={o} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [k]: x })} />, k !== "seats")}</div>
             ))}
             <button type="button" className="bk-del" aria-label="Remove vehicle" disabled={f.vehicles.length === 1} onClick={() => set({ vehicles: f.vehicles.filter((_, x) => x !== i) })}><Trash2 size={16} /></button>

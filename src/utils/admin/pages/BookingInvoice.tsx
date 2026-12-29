@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Pencil, Printer } from "lucide-react";
 import { useStore } from "../../redux/stores/masterStore";
-import { bookingStore, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, travelPeriod, showDate, inWords } from "../../redux/stores/bookingStore";
+import { bookingStore, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, travelPeriod, showDate, inWords, TERMS } from "../../redux/stores/bookingStore";
 import logo from "../../assets/images/dinesh-logo.png";
 import "../../assets/styles/booking.css";
 
@@ -15,7 +15,6 @@ export default function BookingInvoice() {
   const r = useStore(bookingStore).find((x) => x.id === id);
   if (!r) return <div className="zpage"><p>Booking not found.</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
   const vehicles = r.vehicles || [{ date: r.date, seats: r.seatingCapacity, vehicle: r.vehicle, driver: r.driver }];
-  const terms = String(r.terms || "").split("\n").filter((t) => t.trim());
   const table = (heads, rows, cls = "") => (
     <div className="pi-scroll"><table className={cls}>
       <thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead>
@@ -52,7 +51,7 @@ export default function BookingInvoice() {
         <h3>Amount in Words</h3>
         <div className="pi-words">{inWords(bookingGrandTotal(r))}</div>
         <h3>Terms &amp; Conditions</h3>
-        {terms.length ? <ol>{terms.map((t, i) => <li key={i}>{t}</li>)}</ol> : <p>NIL</p>}
+        <ol>{TERMS.map((t) => <li key={t}>{t}</li>)}</ol>
         <p className="pi-sign">Dinesh Travels</p>
         <footer>SEDANS • SUVs • INNOVA • URBANIA • TEMPO TRAVELLER • 12–50 SEATER HITECH BUSES<br />AC &amp; NON-AC | PAN-INDIA TRANSPORTATION SERVICES</footer>
       </div>

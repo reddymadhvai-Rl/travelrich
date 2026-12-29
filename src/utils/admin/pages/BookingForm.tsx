@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import DateField from "../../components/DateField";
 import TimeField from "../../components/TimeField";
@@ -8,7 +8,7 @@ import { useStore } from "../../redux/stores/masterStore";
 import { useDrivers } from "../../redux/stores/useDrivers";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getAllCompanies } from "../../redux/slices/companySlice";
-import { bookingStore, packageStore, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, bookingBalance, travelDays, inWords } from "../../redux/stores/bookingStore";
+import { bookingStore, packageStore, activePackages, TERMS, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, bookingBalance, travelDays, inWords } from "../../redux/stores/bookingStore";
 import { nextId } from "../../components/DataPage";
 import { isoDay } from "../../utils/helpers";
 import { toMobile } from "../../common/validation";
@@ -17,14 +17,6 @@ import "../../assets/styles/booking.css";
 
 const VEHICLES = ["TS 09 UA 1234", "TS 08 UB 4521", "AP 28 TC 7788", "TS 10 UC 3344", "TS 07 UD 9012", "TS 09 UE 5566", "AP 09 TF 2210"];
 const SEATS = ["4 Seater", "6 Seater", "7 Seater", "12 Seater", "17 Seater", "22 Seater", "24 Seater", "45 Seater"];
-const TERMS = `Per day, a minimum of 300 km is chargeable.
-The Package is inclusive of vehicle & fuel charges.
-For operations exceeding 12 hours per day, additional driver batta shall be applicable.
-GST @ 18% extra, if applicable.
-Toll, parking and state border taxes (if any) will be billed at actuals.
-Extra kilometre and extra hour charges will be applicable as per the above rates.
-The vehicle will be provided only after 50 % payment as per agreed terms.
-Cancellation as per company policy (48 hrs before - 50%, same day - 100%).`;
 const MONEY = ["amount", "extraKmCharges", "extraHourCharges", "driverBatta", "tollCharges", "parkingCharges", "borderTax", "discount", "advance", "paid"];
 const rs = (v) => "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
@@ -33,8 +25,8 @@ export default function BookingForm() {
   const nav = useNavigate();
   const dispatch = useAppDispatch();
   const rows = useStore(bookingStore);
-  const packages = useStore(packageStore);
-  const clients = useAppSelector((s) => (s as any).company.items);
+  const packages = activePackages(useStore(packageStore));
+  const clients = useAppSelector((s) => s.companies.items);
   const drivers = useDrivers().filter((d) => d.status !== "Inactive").map((d) => d.name);
   const old = rows.find((r) => r.id === id);
 
@@ -42,12 +34,11 @@ export default function BookingForm() {
     const n = Math.max(1020, ...rows.map((r) => Number(String(r.id).replace(/\D/g, "")) || 0)) + 1;
     const base = old || { invoiceNo: `DT-PI-${n}`, invoiceDate: isoDay(0), status: "Confirmed" };
     return {
-      billMode: "existing", terms: TERMS, ...base,
+      billMode: "existing", ...base,
       vehicles: base.vehicles || [{ date: base.date || "", seats: base.seatingCapacity || "", vehicle: base.vehicle || "", driver: base.driver || "" }],
     };
   });
   const [errors, setErrors] = useState<any>({});
-  const [newPack, setNewPack] = useState("");
   useEffect(() => { dispatch(getAllCompanies()); }, [dispatch]);
 
   if (id && !old) return <div className="zpage"><p>Booking not found.</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
@@ -58,15 +49,6 @@ export default function BookingForm() {
     const c = clients.find((x) => x.name === name);
     set({ customer: name, customerAddress: c?.address || "", customerGst: c?.gstNumber || "", customerPhone: toMobile(c?.contactNumber || ""), customerEmail: c?.email || "" });
   };
-  const addPackage = () => {
-    const name = newPack.trim();
-    if (!name) return;
-    const found = packages.find((p) => p.toLowerCase() === name.toLowerCase());
-    if (!found) packageStore.set([...packages, name]);
-    set({ packageType: found || name });
-    setNewPack("");
-  };
-
   const field = (label, key, control, required = false) => (
     <div className="zf">
       <label htmlFor={`b_${key}`}>{label}{required && <span className="zreq">*</span>}</label>
@@ -146,13 +128,7 @@ export default function BookingForm() {
         {text("To Location", "to", { required: true })}
         {select("Seating Capacity", "seatingCapacity", SEATS)}
         {select("Operation Mode", "operationMode", ["AC", "Non - AC"])}
-        {select("Package Type", "packageType", packages)}
-        <div className="zf"><label htmlFor="b_newpack">Add a new package</label>
-          <div className="bk-add">
-            <input id="b_newpack" placeholder="e.g. 24 hrs 300 kms" value={newPack} onChange={(e) => setNewPack(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPackage(); } }} />
-            <button type="button" className="zbtn" onClick={addPackage}><Plus size={14} /> Add</button>
-          </div>
-        </div>
+        <div>{select("Package Type", "packageType", packages)}<Link className="bk-link" to="/master/packages">Manage packages</Link></div>
         {money("Package Amount (₹)", "amount", true)}
         {money("Extra Km Charges (₹)", "extraKmCharges")}
         {money("Extra Hr Charges (₹)", "extraHourCharges")}
@@ -196,7 +172,7 @@ export default function BookingForm() {
       </div><p className="bk-note">Balance: <b>{rs(bookingBalance(f))}</b></p></section>
 
       <section className="zcard"><h3>Terms &amp; Conditions</h3>
-        <div className="zf"><textarea aria-label="Terms and conditions, one per line" rows={9} value={f.terms} onChange={(e) => set({ terms: e.target.value })} /></div>
+        <ol className="bk-terms">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol>
       </section>
 
       <div className="bk-actions">

@@ -79,11 +79,13 @@ export const SECTION_DEFS: Record<string, { path: string; multipart?: boolean; f
   tools: {
     path: "tools",
     fields: [...TOOL_KEYS.map((k): Field => [`tool_${k}`, k, "bool"]),
+      ...TOOL_KEYS.map((k): Field => [`toolDate_${k}`, `${k}HandoverDate`, "date"]),
       ["toolsInspectionDate", "lastInspectionDate", "date"], ["toolsRemarks", "remarks"]],
   },
   aid: {
     path: "first-aid",
     fields: [...AID_KEYS.map((k): Field => [`fa_${k}`, k, "bool"]),
+      ...AID_KEYS.map((k): Field => [`faValid_${k}`, `${k}ValidUntil`, "date"]),
       ["aidInspectionDate", "lastInspectionDate", "date"], ["aidRemarks", "remarks"]],
   },
 };
@@ -92,6 +94,9 @@ export const SECTION_DEFS: Record<string, { path: string; multipart?: boolean; f
 const DEVICE_OF: Record<string, string> = { gpsDeviceNo: "gps", cctvDeviceNo: "cctv", rfidNo: "rfid" };
 
 export const fileUrl = (p: string) => (/^https?:\/\//i.test(p) ? p : `${FILE_BASE_URL}/${p.replace(/^\/+/, "")}`);
+
+/* item date field -> its Yes / No field */
+export const dateOwner = (key: string) => (/^(toolDate|faValid)_/.test(key) ? key.replace("toolDate_", "tool_").replace("faValid_", "fa_") : "");
 
 /* API object -> form values */
 const toForm = (fields: Field[], r: any) => {
@@ -105,6 +110,8 @@ const toForm = (fields: Field[], r: any) => {
     else if (kind === "file") out[key] = fileUrl(String(v));
     else out[key] = String(v);
   });
+  /* the server can return a date for an item marked No - don't show it */
+  Object.keys(out).forEach((k) => { const o = dateOwner(k); if (o && out[o] !== "Yes") out[k] = ""; });
   return out;
 };
 
@@ -119,8 +126,15 @@ const value = (v: any, kind: Kind) => {
 
 const toBody = (section: string, form: any) => {
   const { fields, multipart } = SECTION_DEFS[section];
-  const get = (key: string) => (DEVICE_OF[key] && form[DEVICE_OF[key]] !== "Yes" ? "" : form[key]);
-  if (!multipart) return Object.fromEntries(fields.map(([key, name, kind = "text"]) => [name, value(get(key), kind)]));
+  const get = (key: string) => {
+    if (key === "assetValue" && form.ownership !== "Company-owned") return 0; // hidden field, but the server requires a number
+    return DEVICE_OF[key] && form[DEVICE_OF[key]] !== "Yes" ? "" : form[key];
+  };
+  if (!multipart) /* item dates are sent as "" when empty or when the item is No, as in the API sample */
+  if (!multipart) return Object.fromEntries(fields.map(([key, name, kind = "text"]) => {
+    const owner = dateOwner(key);
+    return [name, owner ? (form[owner] === "Yes" && form[key]) || "" : value(get(key), kind)];
+  }));
   const fd = new FormData();
   fields.forEach(([key, name, kind = "text"]) => {
     if (kind === "file") { if (form[key] instanceof File) fd.append(name, form[key]); return; } // a saved URL is not uploaded again

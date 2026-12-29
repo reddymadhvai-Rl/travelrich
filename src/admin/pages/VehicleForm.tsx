@@ -85,6 +85,8 @@ const DOC_EXPIRIES = [
 
 const toolBlank = Object.fromEntries(TOOLS.map(([k]) => [`tool_${k}`, ""]));
 const aidBlank = Object.fromEntries(FIRST_AID.map(([k]) => [`fa_${k}`, ""]));
+const toolDateBlank = Object.fromEntries(TOOLS.map(([k]) => [`toolDate_${k}`, ""]));
+const aidDateBlank = Object.fromEntries(FIRST_AID.map(([k]) => [`faValid_${k}`, ""]));
 const provBlank = Object.fromEntries(MAINT_PROVIDED.map(([k]) => [`m_${k}`, ""]));
 const washBlank = Object.fromEntries(MAINT_WASH.map(([k]) => [`m_${k}`, ""]));
 
@@ -117,9 +119,9 @@ const BLANK = {
   rentalType: "", monthlyRental: "", rentalDuration: "",
   gps: "", gpsDeviceNo: "", cctv: "", cctvDeviceNo: "", rfid: "", rfidNo: "",
   /* Tools & equipment */
-  ...toolBlank, toolsInspectionDate: "", toolsRemarks: "",
+  ...toolBlank, ...toolDateBlank, toolsInspectionDate: "", toolsRemarks: "",
   /* First aid kit */
-  ...aidBlank, aidInspectionDate: "", aidRemarks: "",
+  ...aidBlank, ...aidDateBlank, aidInspectionDate: "", aidRemarks: "",
   /* Maintenance */
   ...provBlank, ...washBlank,
 };
@@ -253,6 +255,9 @@ function VehicleFormInner({ vehicle }: any) {
       [k]: v,
       /* changing Make clears the old Model */
       ...(k === "make" && v !== p.make ? { model: "" } : {}),
+      /* choosing No clears that item's date */
+      ...(k.startsWith("tool_") && v !== "Yes" ? { [k.replace("tool_", "toolDate_")]: "" } : {}),
+      ...(k.startsWith("fa_") && v !== "Yes" ? { [k.replace("fa_", "faValid_")]: "" } : {}),
     }));
     setErrors((p) => ({ ...p, [k]: undefined }));
   };
@@ -424,7 +429,7 @@ function VehicleFormInner({ vehicle }: any) {
         ) : props.type === "date" ? (
           <DatePicker
             id={`v_${k}`} selected={toDate(form[k])} onChange={(d: any) => set(k, toIso(d))}
-            dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
+            dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable={!props.disabled} disabled={props.disabled} autoComplete="off"
             showIcon toggleCalendarOnIconClick
             showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
             wrapperClassName="vf-dp" />
@@ -663,7 +668,10 @@ function VehicleFormInner({ vehicle }: any) {
         {/* 46–59 */}
         <Section active={tab === "tools"} locked={status.tools !== "ok"}>
           {mark("tools")}
-          {TOOLS.map(([k, l]) => YNF(`tool_${k}`, l, OPTIONAL_TOOLS.includes(k)))}
+          {TOOLS.map(([k, l]) => [
+            YNF(`tool_${k}`, l, OPTIONAL_TOOLS.includes(k)),
+            F(`toolDate_${k}`, `${l} – Handover Date`, { type: "date", disabled: form[`tool_${k}`] !== "Yes", optional: OPTIONAL_TOOLS.includes(k) || form[`tool_${k}`] !== "Yes" }),
+          ])}
           {F("toolsInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("toolsRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>
@@ -671,7 +679,10 @@ function VehicleFormInner({ vehicle }: any) {
         {/* 60–71 */}
         <Section active={tab === "aid"} locked={status.aid !== "ok"}>
           {mark("aid")}
-          {FIRST_AID.map(([k, l]) => YNF(`fa_${k}`, l))}
+          {FIRST_AID.map(([k, l]) => [
+            YNF(`fa_${k}`, l),
+            F(`faValid_${k}`, `${l} – Valid Until`, { type: "date", disabled: form[`fa_${k}`] !== "Yes", optional: form[`fa_${k}`] !== "Yes", hint: exp(`faValid_${k}`) }),
+          ])}
           {F("aidInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("aidRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>

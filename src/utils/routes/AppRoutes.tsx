@@ -11,6 +11,9 @@ const ForgotPassword = lazy(() => import("../admin/pages/ForgotPassword"));
 const Dashboard = lazy(() => import("../admin/pages/Dashboard"));
 const named = (loader, name) => lazy(() => loader().then((m) => ({ default: m[name] })));
 const BookingsPage = named(() => import("../admin/pages/BookingsPages"), "BookingsPage");
+const BookingForm = lazy(() => import("../admin/pages/BookingForm"));
+const BookingInvoice = lazy(() => import("../admin/pages/BookingInvoice"));
+const PackagesPage = lazy(() => import("../admin/pages/Packages"));
 const ExpensesPage = lazy(() => import("../admin/pages/Expenses"));
 const PaymentsPage = named(() => import("../admin/pages/BookingsPages"), "PaymentsPage");
 const UsersPage = named(() => import("../admin/pages/BookingsPages"), "UsersPage");
@@ -133,6 +136,9 @@ export default function AppRoutes() {
         <Route path="/drivers/:id/edit" element={<Navigate to="/profiles" replace />} />
         <Route path="/drivers/:id" element={<Navigate to="/profiles" replace />} />
         <Route path="/bookings" element={<BookingsPage />} />
+        <Route path="/bookings/add" element={<BookingForm key="add" />} />
+        <Route path="/bookings/:id/edit" element={<BookingForm key="edit" />} />
+        <Route path="/bookings/:id" element={<BookingInvoice />} />
         <Route path="/expenses" element={<ExpensesPage />} />
         <Route path="/expense-sub-categories" element={<ExpenseSubCategoriesPage />} />
         <Route path="/expense-categories" element={<ExpenseCategoriesPage />} />
@@ -152,6 +158,7 @@ export default function AppRoutes() {
         <Route path="/purchases" element={<PurchasesPage />} />
         <Route path="/challans" element={<ChallansPage />} />
         <Route path="/master" element={<Navigate to="/master/branches" replace />} />
+        <Route path="/master/packages" element={<PackagesPage />} />
         <Route path="/master/states" element={<StatesPage />} />
         <Route path="/master/branches" element={<BranchesPage />} />
         <Route path="/master/challan-type" element={<ChallanTypesPage />} />

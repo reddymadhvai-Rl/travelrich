@@ -85,6 +85,8 @@ const DOC_EXPIRIES = [
 
 const toolBlank = Object.fromEntries(TOOLS.map(([k]) => [`tool_${k}`, ""]));
 const aidBlank = Object.fromEntries(FIRST_AID.map(([k]) => [`fa_${k}`, ""]));
+const toolDateBlank = Object.fromEntries(TOOLS.map(([k]) => [`toolDate_${k}`, ""]));
+const aidDateBlank = Object.fromEntries(FIRST_AID.map(([k]) => [`faValid_${k}`, ""]));
 const provBlank = Object.fromEntries(MAINT_PROVIDED.map(([k]) => [`m_${k}`, ""]));
 const washBlank = Object.fromEntries(MAINT_WASH.map(([k]) => [`m_${k}`, ""]));
 
@@ -117,9 +119,9 @@ const BLANK = {
   rentalType: "", monthlyRental: "", rentalDuration: "",
   gps: "", gpsDeviceNo: "", cctv: "", cctvDeviceNo: "", rfid: "", rfidNo: "",
   /* Tools & equipment */
-  ...toolBlank, toolsInspectionDate: "", toolsRemarks: "",
+  ...toolBlank, ...toolDateBlank, toolsInspectionDate: "", toolsRemarks: "",
   /* First aid kit */
-  ...aidBlank, aidInspectionDate: "", aidRemarks: "",
+  ...aidBlank, ...aidDateBlank, aidInspectionDate: "", aidRemarks: "",
   /* Maintenance */
   ...provBlank, ...washBlank,
 };
@@ -166,6 +168,7 @@ function Section({ active, locked = false, children }: any) {
 /* waits for the vehicle, so Edit opens already filled in. A vehicle missing from the list is loaded by id. */
 export default function VehicleForm() {
   const { id } = useParams();
+  const { key: visit } = useLocation();
   const dispatch = useAppDispatch();
   const vehicles = useVehicles();
   const { loaded, error, selected } = useAppSelector((st) => st.vehicles);
@@ -178,14 +181,16 @@ export default function VehicleForm() {
   }, [id, !!vehicle, loaded, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (id && !vehicle && tried !== id) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
-  return <VehicleFormInner key={id || "new"} vehicle={vehicle} />;
+  return <VehicleFormInner key={id || visit} vehicle={vehicle} />;
 }
 
 function VehicleFormInner({ vehicle }: any) {
   const { id } = useParams();
   const nav = useNavigate();
   const vehicles = useVehicles();
-  const existing = id ? vehicle : null;
+  /* Add stays on this page: once Basic is saved, `added` holds the new vehicle and the form works like Edit */
+  const [added, setAdded] = useState<any>(null);
+  const existing = id ? vehicle : added;
   const [createdNoId, setCreatedNoId] = useState(false); // saved, but the server did not give us its id
   const [form, setForm] = useState<any>(() => {
     if (!existing) return BLANK;
@@ -250,6 +255,9 @@ function VehicleFormInner({ vehicle }: any) {
       [k]: v,
       /* changing Make clears the old Model */
       ...(k === "make" && v !== p.make ? { model: "" } : {}),
+      /* choosing No clears that item's date */
+      ...(k.startsWith("tool_") && v !== "Yes" ? { [k.replace("tool_", "toolDate_")]: "" } : {}),
+      ...(k.startsWith("fa_") && v !== "Yes" ? { [k.replace("fa_", "faValid_")]: "" } : {}),
     }));
     setErrors((p) => ({ ...p, [k]: undefined }));
   };
@@ -300,6 +308,7 @@ function VehicleFormInner({ vehicle }: any) {
     if (form.emiTenure !== "" && form.balanceMonths !== "" && Number(form.balanceMonths) > Number(form.emiTenure)) e.balanceMonths = "Cannot exceed EMI tenure";
     if (form.emiDeductionDate !== "" && (Number(form.emiDeductionDate) < 1 || Number(form.emiDeductionDate) > 31)) e.emiDeductionDate = "Enter a day between 1 and 31";
     NUM.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "Must be 0 or more"; });
+    if (isCompany && Number(form.assetValue) > 9999999999) e.assetValue = "Cannot be more than 9999999999";
     /* Basic Vehicle Information: one set of rules (common/validation.ts) */
     if (tabs.includes("basic")) {
       Object.entries(validateVehicle(form, vehicles.filter((v) => v.id !== existing?.id))).forEach(([k, m]) => {
@@ -359,7 +368,13 @@ function VehicleFormInner({ vehicle }: any) {
       if (!existing) {
         /* create returns no id, so find the new vehicle by its number and continue with the other tabs */
         const newId = res?.id ?? res?.data?.id ?? (await vehicleApi.findIdByNumber(body!.vehicleNumber));
-        if (newId) nav(`/vehicles/${newId}/edit`, { replace: true, state: { tab: "ownership" } });
+        if (newId) {
+          setAdded({ id: String(newId) });
+          setStatus(Object.fromEntries(Object.keys(SECTION_DEFS).map((k) => [k, "ok"]))); // a new vehicle has nothing to load
+          setTab("ownership");
+          setSaving(false);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
         else {
           setCreatedNoId(true); // stay here; saving again would create a duplicate
           setSaveError({ tab: "basic", message: "" });
@@ -414,7 +429,7 @@ function VehicleFormInner({ vehicle }: any) {
         ) : props.type === "date" ? (
           <DatePicker
             id={`v_${k}`} selected={toDate(form[k])} onChange={(d: any) => set(k, toIso(d))}
-            dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable autoComplete="off"
+            dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable={!props.disabled} disabled={props.disabled} autoComplete="off"
             showIcon toggleCalendarOnIconClick
             showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
             wrapperClassName="vf-dp" />
@@ -477,7 +492,7 @@ function VehicleFormInner({ vehicle }: any) {
 
       <div className="vf-top">
         <div>
-          <h2>{existing ? "Edit Vehicle" : "Add New Vehicle"}</h2>
+          <h2>{id ? "Edit Vehicle" : "Add New Vehicle"}</h2>
           {existing && <p>Vehicle ID: <b>{existing.id}</b></p>}
           <p><span className="zreq">*</span> Fields marked with * are mandatory.</p>
         </div>
@@ -653,7 +668,10 @@ function VehicleFormInner({ vehicle }: any) {
         {/* 46–59 */}
         <Section active={tab === "tools"} locked={status.tools !== "ok"}>
           {mark("tools")}
-          {TOOLS.map(([k, l]) => YNF(`tool_${k}`, l, OPTIONAL_TOOLS.includes(k)))}
+          {TOOLS.map(([k, l]) => [
+            YNF(`tool_${k}`, l, OPTIONAL_TOOLS.includes(k)),
+            F(`toolDate_${k}`, `${l} – Handover Date`, { type: "date", disabled: form[`tool_${k}`] !== "Yes", optional: OPTIONAL_TOOLS.includes(k) || form[`tool_${k}`] !== "Yes" }),
+          ])}
           {F("toolsInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("toolsRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>
@@ -661,7 +679,10 @@ function VehicleFormInner({ vehicle }: any) {
         {/* 60–71 */}
         <Section active={tab === "aid"} locked={status.aid !== "ok"}>
           {mark("aid")}
-          {FIRST_AID.map(([k, l]) => YNF(`fa_${k}`, l))}
+          {FIRST_AID.map(([k, l]) => [
+            YNF(`fa_${k}`, l),
+            F(`faValid_${k}`, `${l} – Valid Until`, { type: "date", disabled: form[`fa_${k}`] !== "Yes", optional: form[`fa_${k}`] !== "Yes", hint: exp(`faValid_${k}`) }),
+          ])}
           {F("aidInspectionDate", "Last Inspection Date", { type: "date" })}
           {F("aidRemarks", "Remarks", { textarea: true, wide: true })}
         </Section>

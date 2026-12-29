@@ -75,7 +75,25 @@ const seed = [
 ];
 
 export const bookingStore = createStore(seed);
-export const packageStore = createStore(["4 hrs 40 kms", "8 hrs 80 kms", "12 hrs 100 kms"]);
+/* Master Data -> Packages */
+export const packageStore = createStore([
+  { id: 1, name: "4 hrs 40 kms", status: "Active" },
+  { id: 2, name: "8 hrs 80 kms", status: "Active" },
+  { id: 3, name: "12 hrs 100 kms", status: "Active" },
+]);
+export const activePackages = (rows) => rows.filter((p) => p.status !== "Inactive").map((p) => p.name);
+
+/* fixed on every invoice - not editable from the screens */
+export const TERMS = [
+  "Per day, a minimum of 300 km is chargeable.",
+  "The Package is inclusive of vehicle & fuel charges.",
+  "For operations exceeding 12 hours per day, additional driver batta shall be applicable.",
+  "GST @ 18% extra, if applicable.",
+  "Toll, parking and state border taxes (if any) will be billed at actuals.",
+  "Extra kilometre and extra hour charges will be applicable as per the above rates.",
+  "The vehicle will be provided only after 50 % payment as per agreed terms.",
+  "Cancellation as per company policy (48 hrs before - 50%, same day - 100%).",
+];
 
 /* ================= CALCULATIONS ================= */
 

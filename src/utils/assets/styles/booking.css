@@ -39,3 +39,5 @@
   .pi-scroll{overflow:visible}
   @page{size:A4;margin:10mm}
 }
+.bk-link{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--zb)}
+.bk-terms{margin:0;padding-left:18px;line-height:1.7}

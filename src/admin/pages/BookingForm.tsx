@@ -17,7 +17,7 @@ import "../../assets/styles/booking.css";
 
 const VEHICLES = ["TS 09 UA 1234", "TS 08 UB 4521", "AP 28 TC 7788", "TS 10 UC 3344", "TS 07 UD 9012", "TS 09 UE 5566", "AP 09 TF 2210"];
 const SEATS = ["4 Seater", "6 Seater", "7 Seater", "12 Seater", "17 Seater", "22 Seater", "24 Seater", "45 Seater"];
-const MONEY = ["amount", "extraKmCharges", "extraHourCharges", "driverBatta", "tollCharges", "parkingCharges", "borderTax", "discount", "advance", "paid"];
+const MONEY = ["amount", "extraKmCharges", "extraHourCharges", "driverBatta", "tollCharges", "parkingCharges", "borderTax", "discount", "advance"];
 const rs = (v) => "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export default function BookingForm() {
@@ -57,7 +57,8 @@ export default function BookingForm() {
     </div>
   );
   const text = (label, key, opts: any = {}) => field(label, key,
-    <input id={`b_${key}`} type={opts.type || "text"} min={opts.type === "number" ? 0 : undefined} placeholder={opts.placeholder} value={f[key] ?? ""}
+    <input id={`b_${key}`} type={opts.type || "text"} min={opts.type === "number" ? 0 : undefined}
+      placeholder={opts.placeholder || `Enter ${label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`} value={f[key] ?? ""}
       onChange={(e) => set({ [key]: key === "customerPhone" ? toMobile(e.target.value) : e.target.value })} />, opts.required);
   const money = (label, key, required = false) => text(label, key, { type: "number", required });
   const select = (label, key, options) => field(label, key,
@@ -74,7 +75,7 @@ export default function BookingForm() {
     if (f.customerPhone && f.customerPhone.length !== 10) err.customerPhone = "Enter a valid 10 digit number";
     if (f.endDate && f.endDate < f.date) err.endDate = "End date cannot be before start date";
     if (f.endDate === f.date && f.startTime && f.endTime && f.endTime <= f.startTime) err.endTime = "End time must be after start time";
-    if (bookingBalance(f) < 0) err.paid = "Discount, advance and paid cannot exceed grand total";
+    if (bookingBalance(f) < 0) err.advance = "Discount and advance cannot exceed grand total";
     setErrors(err);
     const first = Object.keys(err)[0];
     if (first) { document.getElementById(`b_${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -140,7 +141,7 @@ export default function BookingForm() {
           <div className="bk-veh" key={i}>
             <div className="zf"><label>Travel Date / DOJ</label><DateField value={v.date} onChange={(x) => setVehicle(i, { date: x })} /></div>
             {[["Seating Capacity", "seats", SEATS], ["Vehicle No", "vehicle", VEHICLES], ["Assigned Driver", "driver", drivers]].map(([l, k, o]: any) => (
-              <div className="zf" key={k}><label>{l}</label><SearchSelect value={v[k]} options={o} placeholder={`Select`} onChange={(x) => setVehicle(i, { [k]: x })} /></div>
+              <div className="zf" key={k}><label>{l}</label><SearchSelect value={v[k]} options={o} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [k]: x })} /></div>
             ))}
             <button type="button" className="bk-del" aria-label="Remove vehicle" disabled={f.vehicles.length === 1} onClick={() => set({ vehicles: f.vehicles.filter((_, x) => x !== i) })}><Trash2 size={16} /></button>
           </div>
@@ -165,11 +166,13 @@ export default function BookingForm() {
 
       <section className="zcard"><h3>Payment and Status</h3><div className="bk-grid">
         {money("Discount (₹)", "discount")}
-        {money("Advance (₹)", "advance")}
-        {money("Paid Amount (₹)", "paid")}
+        {money("Advance Amount Paid (₹)", "advance")}
+        {date("Advance Paid Date", "advanceDate")}
+        {field("Balance To Be Paid (₹)", "balance", <input id="b_balance" className="zro" readOnly value={rs(bookingBalance(f))} />)}
+        {date("Balance Paid Date", "balancePaidDate")}
         {select("Booking Status", "status", BOOKING_STATUS)}
         {text("Booking Description", "notes")}
-      </div><p className="bk-note">Balance: <b>{rs(bookingBalance(f))}</b></p></section>
+      </div></section>
 
       <section className="zcard"><h3>Terms &amp; Conditions</h3>
         <ol className="bk-terms">{TERMS.map((t) => <li key={t}>{t}</li>)}</ol>

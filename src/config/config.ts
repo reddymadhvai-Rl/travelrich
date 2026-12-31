@@ -97,7 +97,7 @@ export const ENDPOINTS = {
   routeLocation: { ...crud("/admin/routeLocation"), getById: (id) => `/admin/routeLocation/getById/${id}` },
   /* Trips (admin / supervisor): create (POST), list (POST), getById/:id, update/:id (PUT) and delete/:id – the last two only before the trip is started.
      The driver app uses /trips/driver/today | upcoming | completed | start/:id | end/:id (not used by this web panel). */
-  trips: { ...crud("/trips"), getById: (id) => `/trips/getById/${id}` },
+  trips: { ...crud("/trips"), getById: (id) => `/trips/getById/${id}`, locations: "/trips/locations" },
   maritalStatuses: crud("/admin/maritalStatuses"),
   /* Expenses: create / update are multipart form data (receipts = files); updateStatus { status: 2 Approve | 3 Reject, remarks } */
   expenses: {
@@ -125,5 +125,12 @@ export const ENDPOINTS = {
   /* Companies: getById is GET /companies/:id */
   companies: { ...crud("/companies"), getById: (id) => `/companies/${id}` },
   licenseTypes: crud("/admin/licenseTypes"),
+  /* Bookings: create, list (POST), getById/:id (GET), update/:id (PUT), delete/:id */
+  bookings: { ...crud("/admin/bookings"), getById: (id) => `/admin/bookings/getById/${id}` },
+  packageTypes: { ...crud("/admin/packageTypes"), getById: (id) => `/admin/packageTypes/getById/${id}` },
+  bookingStatus: { list: "/admin/bookingStatus/list" }, // view only
   salaryTypes: crud("/admin/salaryTypes"),
+  /* Seating Capacity and Tax Statement: create, list (POST), getById/:id, update/:id, delete/:id */
+  seatingCapacity: { ...crud("/admin/seatingCapacity"), getById: (id) => `/admin/seatingCapacity/getById/${id}` },
+  tax: { ...crud("/admin/tax"), getById: (id) => `/admin/tax/getById/${id}` },
 };

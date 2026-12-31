@@ -1,12 +1,14 @@
+import api from "../../utils/axiosInstance";
+import { ENDPOINTS } from "../../config/config";
 import { createMasterApi } from "./masterApi";
 
 /* Trips (admin / supervisor): create, list, update/:id, delete/:id (update + delete only before the trip starts).
    API  : tripDate "dd-MM-yyyy", pickupTime / dropTime "06:30 AM" (list returns "06:30:00 AM"), status 1-4, empId, vehicleId, from / to name + lat / long.
    Form : tripDate "yyyy-mm-dd", pickupTime / dropTime "HH:mm" (24 h), driver NAME, vehicle NUMBER.
    The page's `transform` adds empId, vehicleId and the from / to coordinates (picked from the Drivers / Vehicles / Routes lists). */
-export const TRIP_STATUS = ["Scheduled", "Ongoing", "Completed", "Cancelled"]; // status 1, 2, 3, 4
-export const tripStatusLabel = (n: any) => TRIP_STATUS[Number(n) - 1] || "Scheduled";
-export const NEW_TRIP = "Scheduled";
+export const TRIP_STATUS = ["New", "Ongoing", "Completed", "Cancelled"]; // status 1, 2, 3, 4
+export const tripStatusLabel = (n: any) => TRIP_STATUS[Number(n) - 1] || "New";
+export const NEW_TRIP = "New";
 
 /* "17-12-2026" <-> "2026-12-17" */
 const dateToUi = (d: any) => { const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(d || "")); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(d || ""); };
@@ -25,6 +27,13 @@ const timeToApi = (t: any) => {
   return `${String(h % 12 || 12).padStart(2, "0")}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
 };
 const when = (date: string, time: string) => (date && time ? `${date}, ${time}` : date || "");
+
+/* GET /trips/locations (admin, supervisor): company and route locations for the From / To dropdowns.
+   `label` is what the dropdown shows, `location` is what the trip API gets. */
+export const getTripLocations = async () => {
+  const { data } = await api.get(ENDPOINTS.trips.locations);
+  return (data?.data?.locations || []).map((l: any) => ({ ...l, label: l.name ? `${l.name} - ${l.location}` : l.location }));
+};
 
 export const tripApi = createMasterApi("trips", [], {
   rawStatus: true,                // status is 1-4, not Active / Inactive, and is never sent by the admin

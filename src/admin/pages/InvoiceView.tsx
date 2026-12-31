@@ -136,6 +136,7 @@ export default function InvoiceView() {
             <div>
               <div className="inv-words"><small>Amount in words</small><b>{inWords(r.total)}</b></div>
               <p className="inv-note"><b>Bank details</b><br />HDFC Bank · A/c 5010 0000 1234 · IFSC HDFC0000123 · Madhapur Branch<br />UPI: travelrich@hdfcbank</p>
+              {r.taxStatement ? <p className="inv-note"><b>{r.taxStatement}</b></p> : null}
               <p className="inv-note"><b>Terms</b> · Payment is due by {d(r.dueDate)}. Late payments may attract a 2% monthly charge.</p>
             </div>
             <div className="inv-sum">

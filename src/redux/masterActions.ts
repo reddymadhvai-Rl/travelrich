@@ -26,8 +26,19 @@ import { getAllChallans, createChallan, updateChallan, deleteChallan } from "./s
 import { getAllBranches, createBranch, updateBranch, deleteBranch } from "./slices/master/branchSlice";
 import { getAllStates, createState, updateState, deleteState } from "./slices/master/stateSlice";
 
+import { getAllBookings, createBooking, updateBooking, deleteBooking } from "./slices/bookingSlice";
+import { getAllPackageTypes, createPackageType, updatePackageType, deletePackageType } from "./slices/master/packageTypeSlice";
+import { getAllBookingStatuses } from "./slices/master/bookingStatusSlice";
+import { getAllSeatingCapacities, createSeatingCapacity, updateSeatingCapacity, deleteSeatingCapacity } from "./slices/master/seatingCapacitySlice";
+import { getAllTaxStatements, createTaxStatement, updateTaxStatement, deleteTaxStatement } from "./slices/master/taxSlice";
+
 /* <DataPage master="name" /> uses this map to call the right slice. The name = the key in store.ts */
 export const masterActions: Record<string, any> = {
+  seatingCapacity: { fetchAll: getAllSeatingCapacities, create: createSeatingCapacity, update: updateSeatingCapacity, remove: deleteSeatingCapacity },
+  taxStatements: { fetchAll: getAllTaxStatements, create: createTaxStatement, update: updateTaxStatement, remove: deleteTaxStatement },
+  bookings: { fetchAll: getAllBookings, create: createBooking, update: updateBooking, remove: deleteBooking },
+  packageTypes: { fetchAll: getAllPackageTypes, create: createPackageType, update: updatePackageType, remove: deletePackageType },
+  bookingStatus: { fetchAll: getAllBookingStatuses },
   states: { fetchAll: getAllStates, create: createState, update: updateState, remove: deleteState },
   branches: { fetchAll: getAllBranches, create: createBranch, update: updateBranch, remove: deleteBranch },
   fuelTypes: { fetchAll: getAllFuelTypes, create: createFuelType, update: updateFuelType, remove: deleteFuelType },

@@ -103,7 +103,7 @@ export default function ManageProfiles() {
                 <tr key={r.authId}>
                   <td className="idcol">{r.employeeId ? <span className="zchip">{r.employeeId}</span> : <span className="zmuted">N/A</span>}</td>
                   <td className="prim">
-                    {r.id ? <button type="button" className="zlink" onClick={() => nav(`/profiles/${r.authId}`)}>{r.name}</button> : <b>{r.name}</b>}
+                    {r.id ? <button type="button" className="zlink" onClick={() => nav(`/profiles/${r.authId}`)}>{r.name}</button> : <>{r.name}</>}
                   </td>
                   <td className="zst"><span className={`zpill ${typeTone(r.userType)}`}>{r.userType}</span></td>
                   <td>{r.mobileNumber || <span className="zmuted">N/A</span>}</td>

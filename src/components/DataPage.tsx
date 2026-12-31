@@ -425,6 +425,7 @@ export default function DataPage({
 
   const cell = (c, r) => {
     const v = r[c.key];
+    if (c.render) return c.render(r); // custom cell (e.g. Bookings status dropdown)
     if (!c.id && !c.masked && !c.primary && isEmpty(v)) return NA;
     if (c.id) return <span className="zchip">{typeof r.id === "number" ? `${idPrefix}-${r.id}` : r.id}</span>;
     if (c.badge) return v ? <span className={`zpill ${tone(v)}`}>{statusText(v)}</span> : NA;
@@ -656,7 +657,7 @@ export default function DataPage({
       <ConfirmDialog cfg={confirm} onClose={() => setConfirm(null)} />
 
       {viewRow && (
-        <RecordViewModal row={viewRow} groups={viewGroups} singular={singular} idPrefix={idPrefix} readOnly={readOnly || viewOnly}
+        <RecordViewModal row={viewRow} groups={viewGroups} singular={singular} idPrefix={idPrefix} readOnly={readOnly || viewOnly || (canEdit && !canEdit(viewRow))}
           tone={tone} viewVal={viewVal} onClose={() => setViewRow(null)} onEdit={(r) => { setViewRow(null); openEdit(r); }} />
       )}
 

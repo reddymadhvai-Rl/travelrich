@@ -475,7 +475,7 @@ export const vVehicleUnique = (value, others = [], pick = (r) => r, label = "Thi
 };
 
 /* whole Basic Vehicle Information tab.
-   form:   { regNo, make, model, type, seats, mfgMonth, regDate, chassisNo, engineNo, status }
+   form:   { regNo, make, model, type, seatsId, mfgMonth, regDate, chassisNo, engineNo, status }
    others: every other vehicle (leave out the one being edited)
    returns { field: message } – "" means the field is valid */
 export const validateVehicle = (form, others = []) => ({
@@ -483,7 +483,7 @@ export const validateVehicle = (form, others = []) => ({
   make: vSelectReq(form.make, "Vehicle make"),
   model: vSelectReq(form.model, "Vehicle model"),
   type: vSelectReq(form.type, "Vehicle type"),
-  seats: vSeating(form.seats),
+  seatsId: vSelectReq(form.seatsId, "Seating capacity"),
   mfgMonth: vMfgMonth(form.mfgMonth),
   regDate: vRegDate(form.regDate, form.mfgMonth),
   chassisNo: vChassis(form.chassisNo) || vVehicleUnique(form.chassisNo, others, (r) => r.chassisNo, "This chassis number"),

@@ -1,60 +1,129 @@
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Printer } from "lucide-react";
-import { useStore } from "../../redux/stores/masterStore";
-import { bookingStore, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, travelPeriod, showDate, inWords, TERMS } from "../../redux/stores/bookingStore";
-import logo from "../../assets/images/dinesh-logo.png";
-import "../../assets/styles/booking.css";
+import { ArrowLeft, Pencil } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { getAllCompanies } from "../../redux/slices/companySlice";
+import { getAllVehicles } from "../../redux/slices/vehicleSlice";
+import { useBooking } from "../../redux/stores/useBooking";
+import { packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, travelPeriod, travelDays, showDate, TERMS } from "../../redux/stores/bookingStore";
 
-/* rule: any empty field prints as NIL */
-const nil = (v) => (v === undefined || v === null || String(v).trim() === "" ? "NIL" : v);
-const amt = (v) => (v === undefined || v === "" ? "NIL" : Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const show = (v) => (v === undefined || v === null || String(v).trim() === "" ? "N/A" : v);
+const money = (v) => (v === undefined || v === null || v === "" ? "N/A" : "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export default function BookingInvoice() {
+const CSS = `
+.bv{display:grid;gap:16px}
+.bv-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bv-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px}
+.bv-card h3{margin:0 0 14px;font-size:15px;font-weight:600}
+.bv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin:0}
+.bv-grid dt{font-size:12px;font-weight:400;color:#6b7280}
+.bv-grid dd{margin:2px 0 0;font-weight:500;overflow-wrap:anywhere}
+.bv-scroll{overflow-x:auto}
+.bv table{width:100%;border-collapse:collapse}
+.bv th,.bv td{padding:10px;text-align:left;border-bottom:1px solid #eef0f3;white-space:nowrap}
+.bv th{font-size:12px;font-weight:500;color:#6b7280}
+.bv-sum{max-width:380px;margin-left:auto;width:100%}
+.bv-sum div{display:flex;justify-content:space-between;padding:6px 0}
+.bv-sum .total{border-top:1px solid #e5e7eb;margin-top:6px;font-size:17px;font-weight:700}
+.bv ol{margin:0;padding-left:18px}
+`;
+
+const Card = ({ title, children }: any) => (
+  <section className="bv-card"><h3>{title}</h3>{children}</section>
+);
+const Details = ({ items }: { items: any[][] }) => (
+  <dl className="bv-grid">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+);
+
+export default function BookingView() {
   const { id } = useParams();
   const nav = useNavigate();
-  const r = useStore(bookingStore).find((x) => x.id === id);
-  if (!r) return <div className="zpage"><p>Booking not found.</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
-  const vehicles = r.vehicles || [{ date: r.date, seats: r.seatingCapacity, vehicle: r.vehicle, driver: r.driver }];
-  const table = (heads, rows, cls = "") => (
-    <div className="pi-scroll"><table className={cls}>
-      <thead><tr>{heads.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{rows.map((row, i) => <tr key={i}>{row.map((c, x) => <td key={x}>{c}</td>)}</tr>)}</tbody>
-    </table></div>
-  );
+  const dispatch = useAppDispatch();
+  const { booking: r, loading, error } = useBooking(id);
+  const companies = useAppSelector((s) => s.companies.items);
+  const fleet = useAppSelector((s) => s.vehicles.items);
+  useEffect(() => { dispatch(getAllCompanies()); dispatch(getAllVehicles()); }, [dispatch]);
+
+  if (loading) return <div className="zpage"><p>Loading booking…</p></div>;
+  if (!r) return <div className="zpage"><p>{error || "Booking not found."}</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
+
+  /* for an existing client the API returns only the name - the rest comes from the company record */
+  const co: any = r.billMode === "existing" ? companies.find((c) => String(c.id) === String(r.companyId)) : null;
+  const seatsOf = (v) => fleet.find((x) => String(x.id) === String(v.vehicleId))?.seats;
+  const duration = travelPeriod(r);
+  const days = travelDays(r);
 
   return (
-    <div className="zpage">
-      <div className="pi-bar">
+    <div className="zpage bv">
+      <style>{CSS}</style>
+      <div className="bv-bar">
         <button className="zbtn ghost" onClick={() => nav("/bookings")}><ArrowLeft size={15} /> Back</button>
-        <button className="zbtn ghost" onClick={() => nav(`/bookings/${r.id}/edit`)}><Pencil size={15} /> Edit</button>
-        <button className="zbtn" onClick={() => window.print()}><Printer size={15} /> Print / Save PDF</button>
+        <button className="zbtn" onClick={() => nav(`/bookings/${r.id}/edit`)}><Pencil size={15} /> Edit booking</button>
       </div>
-      <div className="pi">
-        <header>
-          <div><img src={logo} alt="Dinesh Travels logo" /><h1>DINESH TRAVELS</h1><b>YOUR SAFETY, OUR RESPONSIBILITY</b></div>
-          <address><b>Dinesh Travels</b><br />Plot No. 92, H No 4-9-922/1,<br />Lecturers Colony,<br />Near HDFC Bank, Hayathnagar,<br />Hyderabad - 501505<br />Telangana, India.<br />Email: booking@dineshtravels.com<br />Contact No: 9912345729</address>
-        </header>
-        <h2>PROFORMA INVOICE</h2>
-        <div className="pi-info">
-          <p><b>Proforma Invoice No. :</b> {nil(r.invoiceNo)}<br /><b>Date of Invoice :</b> {nil(showDate(r.invoiceDate))}<br /><b>Travel / Booking Duration :</b> {nil(travelPeriod(r))}{r.duration && ` (${r.duration})`}</p>
-          <p><b>Bill To</b><br />{nil(r.customer)}<br />{nil(r.customerAddress)}<br />GST: {nil(r.customerGst)}<br />Contact No: {nil(r.customerPhone)}</p>
+
+      <Card title="Booking details">
+        <Details items={[
+          ["Invoice No.", show(r.invoiceNo)],
+          ["Invoice Date", show(showDate(r.invoiceDate))],
+          ["Travel Duration", duration ? `${duration}${days ? ` (${days})` : ""}` : "N/A"],
+          ["From", show(r.from)],
+          ["To", show(r.to)],
+        ]} />
+      </Card>
+
+      <Card title="Customer">
+        <Details items={[
+          ["Name", show(r.customer)],
+          ["Contact No.", show(r.customerPhone || co?.contactNumber)],
+          ["GST", show(r.customerGst || co?.gstNumber)],
+          ["Address", show(r.customerAddress || co?.address)],
+        ]} />
+      </Card>
+
+      <Card title="Package">
+        <Details items={[
+          ["Seating Capacity", show(r.seatingCapacity)],
+          ["Operation Mode", show(r.operationMode)],
+          ["Package Type", show(r.packageType)],
+          ["Package Amount", money(r.amount)],
+          ["Extra Km Charges", money(r.extraKmCharges)],
+          ["Extra Hr Charges", money(r.extraHourCharges)],
+          ["Driver Batta", money(r.driverBatta)],
+          ["Package Total", money(packageTotal(r))],
+        ]} />
+      </Card>
+
+      <Card title="Vehicles and drivers">
+        <div className="bv-scroll">
+          <table>
+            <thead><tr><th>Travel Date</th><th>Vehicle No.</th><th>Seating</th><th>Driver</th></tr></thead>
+            <tbody>
+              {(r.vehicles || []).map((v, i) => (
+                <tr key={i}><td>{show(showDate(v.date))}</td><td>{show(v.vehicle)}</td><td>{show(seatsOf(v))}</td><td>{show(v.driver)}</td></tr>
+              ))}
+              {!r.vehicles?.length && <tr><td colSpan={4}>No vehicles assigned</td></tr>}
+            </tbody>
+          </table>
         </div>
-        <h3>Package Details</h3>
-        {table(["Location (From & To)", "Seating Capacity", "Operation Mode", "Package Type", "Package Amount", "Extra Km Charges", "Extra Hr Charges", "Driver Batta", "Total Amount"],
-          [[`${nil(r.from)} to ${nil(r.to)}`, nil(r.seatingCapacity), nil(r.operationMode), nil(r.packageType), amt(r.amount), amt(r.extraKmCharges), amt(r.extraHourCharges), amt(r.driverBatta), amt(packageTotal(r))]])}
-        <h3>Vehicle Details</h3>
-        {table(["S. No", "Travel Date / DOJ", "Seating Capacity", "Vehicle No", "Assigned Driver"],
-          vehicles.map((v, i) => [i + 1, nil(showDate(v.date)), nil(v.seats), nil(v.vehicle), nil(v.driver)]))}
-        <h3>Additional Charges</h3>
-        {table(["Description", "Amount (Rs.)"], [["Toll Charges (Actuals)", amt(r.tollCharges)], ["Parking Charges (Actuals)", amt(r.parkingCharges)], [`${r.borderState || "NIL"} Border Tax`, amt(r.borderTax)]], "half")}
-        {table(["Sub Total", amt(bookingSubTotal(r))], [["CGST @ 9%", amt(bookingCGST(r))], ["SGST @ 9%", amt(bookingSGST(r))], [<b>Grand Total</b>, <b>Rs. {amt(bookingGrandTotal(r))}</b>]], "small")}
-        <h3>Amount in Words</h3>
-        <div className="pi-words">{inWords(bookingGrandTotal(r))}</div>
-        <h3>Terms &amp; Conditions</h3>
-        <ol>{TERMS.map((t) => <li key={t}>{t}</li>)}</ol>
-        <p className="pi-sign">Dinesh Travels</p>
-        <footer>SEDANS • SUVs • INNOVA • URBANIA • TEMPO TRAVELLER • 12–50 SEATER HITECH BUSES<br />AC &amp; NON-AC | PAN-INDIA TRANSPORTATION SERVICES</footer>
-      </div>
+      </Card>
+
+      <Card title="Charges">
+        <div className="bv-sum">
+          {[
+            ["Toll Charges", money(r.tollCharges)],
+            ["Parking Charges", money(r.parkingCharges)],
+            [r.borderState ? `${r.borderState} Border Tax` : "Border Tax", money(r.borderTax)],
+            ["Sub Total", money(r.subTotal ?? bookingSubTotal(r))],
+            ["CGST @ 9%", money(r.cgstAmount ?? bookingCGST(r))],
+            ["SGST @ 9%", money(r.sgstAmount ?? bookingSGST(r))],
+          ].map(([label, value]) => <div key={label}><span>{label}</span><span>{value}</span></div>)}
+          <div className="total"><span>Grand Total</span><span>{money(r.grandTotal ?? bookingGrandTotal(r))}</span></div>
+        </div>
+      </Card>
+
+      <Card title="Terms and conditions">
+        <ol>{(r.terms?.length ? r.terms : TERMS).map((t) => <li key={t}>{t}</li>)}</ol>
+      </Card>
     </div>
   );
 }

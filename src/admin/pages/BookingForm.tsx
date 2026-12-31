@@ -4,51 +4,70 @@ import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import DateField from "../../components/DateField";
 import TimeField from "../../components/TimeField";
 import SearchSelect from "../../components/Select";
-import { useStore } from "../../redux/stores/masterStore";
+import { toast } from "../../components/Toast";
 import { useDrivers } from "../../redux/stores/useDrivers";
+import { useBooking } from "../../redux/stores/useBooking";
+import { useMasterRows } from "../../redux/stores/masterHooks";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getAllCompanies } from "../../redux/slices/companySlice";
-import { bookingStore, packageStore, activePackages, TERMS, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, bookingBalance, travelDays, inWords } from "../../redux/stores/bookingStore";
-import { nextId } from "../../components/DataPage";
+import { getAllVehicles } from "../../redux/slices/vehicleSlice";
+import { createBooking, updateBooking } from "../../redux/slices/bookingSlice";
+import { OPERATION_MODES } from "../../redux/api/bookingApi";
+import { TERMS, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, bookingBalance, travelDays, inWords } from "../../redux/stores/bookingStore";
 import { isoDay } from "../../utils/helpers";
 import { toMobile } from "../../common/validation";
-import { BOOKING_STATUS } from "./BookingsPages";
+import { toOptions } from "../../utils/options";
 import "../../assets/styles/booking.css";
 
-const VEHICLES = ["TS 09 UA 1234", "TS 08 UB 4521", "AP 28 TC 7788", "TS 10 UC 3344", "TS 07 UD 9012", "TS 09 UE 5566", "AP 09 TF 2210"];
-const SEATS = ["4 Seater", "6 Seater", "7 Seater", "12 Seater", "17 Seater", "22 Seater", "24 Seater", "45 Seater"];
 const MONEY = ["amount", "extraKmCharges", "extraHourCharges", "driverBatta", "tollCharges", "parkingCharges", "borderTax", "discount", "advance"];
 const rs = (v) => "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
+/* edit: wait for the record (getById) before the form is shown */
 export default function BookingForm() {
   const { id } = useParams();
   const nav = useNavigate();
+  const { booking, loading, error } = useBooking(id);
+  if (id && loading) return <div className="zpage"><p>Loading booking…</p></div>;
+  if (id && !booking) return <div className="zpage"><p>{error || "Booking not found."}</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
+  return <Editor key={id || "new"} old={booking} />;
+}
+
+function Editor({ old }: any) {
+  const nav = useNavigate();
   const dispatch = useAppDispatch();
-  const rows = useStore(bookingStore);
-  const packages = activePackages(useStore(packageStore));
   const clients = useAppSelector((s) => s.companies.items);
-  const drivers = useDrivers().filter((d) => d.status !== "Inactive").map((d) => d.name);
-  const old = rows.find((r) => r.id === id);
+  const fleet = useAppSelector((s) => s.vehicles.items);
+  const saving = useAppSelector((s) => s.bookings.saving);
+  const allDrivers = useDrivers();
+  const packageRows = useMasterRows("packageTypes");
+  const seatingRows = useMasterRows("seatingCapacity");
+  const statusRows = useMasterRows("bookingStatus");
 
-  const [f, setF] = useState<any>(() => {
-    const n = Math.max(1020, ...rows.map((r) => Number(String(r.id).replace(/\D/g, "")) || 0)) + 1;
-    const base = old || { invoiceNo: `DT-PI-${n}`, invoiceDate: isoDay(0), status: "Confirmed" };
-    return {
-      billMode: "existing", ...base,
-      vehicles: base.vehicles || [{ date: base.date || "", seats: base.seatingCapacity || "", vehicle: base.vehicle || "", driver: base.driver || "" }],
-    };
-  });
+  /* if getById sends no status but the list does, keep the list value */
+  const listRow = useAppSelector((s) => s.bookings.items.find((b) => String(b.id) === String(old?.id)));
+  const [f, setF] = useState<any>(() => (old
+    ? { ...old, status: !old.hasStatus && listRow?.hasStatus ? listRow.status : old.status }
+    : { billMode: "existing", invoiceDate: isoDay(0), vehicles: [{}], status: "Active" }));
   const [errors, setErrors] = useState<any>({});
-  useEffect(() => { dispatch(getAllCompanies()); }, [dispatch]);
+  useEffect(() => { dispatch(getAllCompanies()); dispatch(getAllVehicles()); }, [dispatch]);
+  /* new bookings start as "Confirmed" */
+  useEffect(() => {
+    const confirmed = statusRows.find((s) => s.name === "Confirmed");
+    if (!old && confirmed) setF((p) => (p.bookingStatusId ? p : { ...p, bookingStatusId: confirmed.id }));
+  }, [old, statusRows.length]); // eslint-disable-line
 
-  if (id && !old) return <div className="zpage"><p>Booking not found.</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
+  /* dropdowns show names and keep ids */
+  const companyOpts = toOptions(clients, (c) => c.id, (c) => c.name);
+  const packageOpts = toOptions(packageRows, (p) => p.id, (p) => p.name);
+  const seatingOpts = toOptions(seatingRows, (s) => s.id, (s) => s.name);
+  const statusOpts = toOptions(statusRows, (s) => s.id, (s) => s.name);
+  const vehicleOpts = toOptions(fleet.filter((v) => v.status !== "Inactive"), (v) => v.id, (v) => v.regNo);
+  /* driverId = login id (authId), as in Challans */
+  const driverOpts = toOptions(allDrivers.filter((d) => d.status !== "Inactive"), (d) => d.authId, (d) => d.name);
+  const company = clients.find((c) => String(c.id) === String(f.companyId));
 
   const set = (patch) => { setF((p) => ({ ...p, ...patch })); setErrors({}); };
   const setVehicle = (i, patch) => set({ vehicles: f.vehicles.map((v, x) => (x === i ? { ...v, ...patch } : v)) });
-  const pickClient = (name) => {
-    const c = clients.find((x) => x.name === name);
-    set({ customer: name, customerAddress: c?.address || "", customerGst: c?.gstNumber || "", customerPhone: toMobile(c?.contactNumber || ""), customerEmail: c?.email || "" });
-  };
   const field = (label, key, control, required = false) => (
     <div className="zf">
       <label htmlFor={`b_${key}`}>{label}{required && <span className="zreq">*</span>}</label>
@@ -65,21 +84,25 @@ export default function BookingForm() {
   const date = (label, key, required = false) => field(label, key, <DateField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
   const time = (label, key, required = false) => field(label, key, <TimeField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
+    if (saving) return;
     const err: any = {};
     /* mandatory fields, in the order they appear on the page */
     const need = (key, label, value) => { if (!String(value ?? "").trim()) err[key] = `${label} is required`; };
-    [["invoiceNo", "Invoice number"], ["invoiceDate", "Date of invoice"], ["customer", "Bill to name"], ["customerAddress", "Address"],
-    ["customerPhone", "Contact number"], ["date", "Start date"], ["startTime", "Start time"], ["endDate", "End date"], ["from", "From location"], ["to", "To location"], ["seatingCapacity", "Seating capacity"], ["operationMode", "Operation mode"],
-    ["packageType", "Package type"], ["amount", "Package amount"]].forEach(([k, l]) => need(k, l, f[k]));
+    const billTo = f.billMode === "existing"
+      ? [["companyId", "Client"]]
+      : [["customer", "Bill to name"], ["customerAddress", "Address"], ["customerPhone", "Contact number"]];
+    [["invoiceDate", "Date of invoice"], ...billTo, ["date", "Start date"], ["startTime", "Start time"], ["endDate", "End date"],
+      ["from", "From location"], ["to", "To location"], ["seatingCapacityId", "Seating capacity"], ["operationMode", "Operation mode"],
+      ["packageTypeId", "Package type"], ["amount", "Package amount"], ["bookingStatusId", "Booking status"]].forEach(([k, l]) => need(k, l, f[k]));
     f.vehicles.forEach((v, i) => {
       need(`v${i}_date`, "Travel date", v.date);
-      need(`v${i}_vehicle`, "Vehicle number", v.vehicle);
-      need(`v${i}_driver`, "Assigned driver", v.driver);
+      need(`v${i}_vehicle`, "Vehicle number", v.vehicleId);
+      need(`v${i}_driver`, "Assigned driver", v.driverId);
     });
     MONEY.forEach((k) => { if (Number(f[k] || 0) < 0) err[k] = "Must be 0 or more"; });
-    if (f.customerPhone && f.customerPhone.length !== 10) err.customerPhone = "Enter a valid 10 digit number";
+    if (f.billMode === "manual" && f.customerPhone && f.customerPhone.length !== 10) err.customerPhone = "Enter a valid 10 digit number";
     if (f.endDate && f.endDate < f.date) err.endDate = "End date cannot be before start date";
     if (f.endDate === f.date && f.startTime && f.endTime && f.endTime <= f.startTime) err.endTime = "End time must be after start time";
     if (bookingBalance(f) < 0) err.advance = "Discount and advance cannot exceed grand total";
@@ -87,22 +110,26 @@ export default function BookingForm() {
     const first = Object.keys(err)[0];
     if (first) { document.getElementById(`b_${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
 
-    const v = f.vehicles[0];
-    const bookingId = old?.id || nextId(rows, "BK");
-    const row = { ...f, id: bookingId, duration: travelDays(f), vehicle: v.vehicle, driver: v.driver, seatingCapacity: f.seatingCapacity };
-    bookingStore.set(old ? rows.map((r) => (r.id === old.id ? row : r)) : [row, ...rows]);
-    nav(`/bookings/${bookingId}`, { state: { toast: old ? "Booking updated successfully" : "Booking added successfully" } });
+    try {
+      const res: any = await dispatch(old ? updateBooking({ id: old.id, form: f }) : createBooking(f)).unwrap();
+      nav("/bookings", { state: { toast: res?.message || (old ? "Booking updated successfully" : "Booking added successfully") } });
+    } catch (e: any) {
+      toast.error(typeof e === "string" ? e : "Could not save booking");
+    }
   };
+
+  const pickId = (label, key, o, required = false) => field(label, key,
+    <SearchSelect id={`b_${key}`} value={o.labelOf(f[key], old?.[`${key}Label`])} options={o.labels} placeholder={`Select ${label.toLowerCase()}`} onChange={(x) => set({ [key]: o.idOf(x) })} />, required);
 
   return (
     <form className="zpage bk" onSubmit={save} noValidate>
       <div className="zhead">
-        <p>{old ? `Edit booking ${old.id}` : "New booking"}. Empty fields print as NIL on the invoice.</p>
+        <p>{old ? `Edit booking ${old.invoiceNo}` : "New booking"}. Empty fields print as NIL on the invoice.</p>
         <button type="button" className="zbtn ghost" onClick={() => nav("/bookings")}><ArrowLeft size={15} /> Back to Bookings</button>
       </div>
 
       <section className="zcard"><h3>Invoice</h3><div className="bk-grid">
-        {text("Proforma Invoice No.", "invoiceNo", { required: true })}
+        {field("Proforma Invoice No.", "invoiceNo", <input id="b_invoiceNo" className="zro" readOnly value={f.invoiceNo || "Generated on save"} />)}
         {date("Date of Invoice", "invoiceDate", true)}
       </div></section>
 
@@ -113,13 +140,22 @@ export default function BookingForm() {
           ))}
         </div>
         <div className="bk-grid">
-          {f.billMode === "existing"
-            ? field("Client", "customer", <SearchSelect id="b_customer" value={f.customer} options={clients.map((c) => c.name)} placeholder="Search client" onChange={pickClient} />, true)
-            : text("Company / Customer Name", "customer", { required: true })}
-          {text("Address", "customerAddress", { required: true })}
-          {text("GST Number", "customerGst")}
-          {text("Contact Number", "customerPhone", { type: "tel", required: true })}
-          {text("Email", "customerEmail", { type: "email" })}
+          {f.billMode === "existing" ? (
+            <>
+              {pickId("Client", "companyId", companyOpts, true)}
+              {[["Address", company?.address], ["GST Number", company?.gstNumber], ["Contact Number", company?.contactNumber], ["Email", company?.email]].map(([l, v]: any) => (
+                <div className="zf" key={l}><label>{l}</label><input className="zro" readOnly value={v || ""} /></div>
+              ))}
+            </>
+          ) : (
+            <>
+              {text("Company / Customer Name", "customer", { required: true })}
+              {text("Address", "customerAddress", { required: true })}
+              {text("GST Number", "customerGst")}
+              {text("Contact Number", "customerPhone", { type: "tel", required: true })}
+              {text("Email", "customerEmail", { type: "email" })}
+            </>
+          )}
         </div>
       </section>
 
@@ -134,12 +170,12 @@ export default function BookingForm() {
       <section className="zcard"><h3>Package Details</h3><div className="bk-grid">
         {text("From Location", "from", { required: true })}
         {text("To Location", "to", { required: true })}
-        {select("Seating Capacity", "seatingCapacity", SEATS, true)}
-        {select("Operation Mode", "operationMode", ["AC", "Non - AC"], true)}
-        <div>{select("Package Type", "packageType", packages, true)}<Link className="bk-link" to="/master/packages">Manage packages</Link></div>
+        <div>{pickId("Seating Capacity", "seatingCapacityId", seatingOpts, true)}<Link className="bk-link" to="/master/seating-capacity">Manage seating capacity</Link></div>
+        {select("Operation Mode", "operationMode", OPERATION_MODES, true)}
+        <div>{pickId("Package Type", "packageTypeId", packageOpts, true)}<Link className="bk-link" to="/master/packages">Manage packages</Link></div>
         {money("Package Amount (₹)", "amount", true)}
-        {money("Extra Km Charges (₹)", "extraKmCharges")}
-        {money("Extra Hr Charges (₹)", "extraHourCharges")}
+        {money("Extra Km Charges (₹ per km)", "extraKmCharges")}
+        {money("Extra Hr Charges (₹ per hr)", "extraHourCharges")}
         {money("Driver Batta (₹)", "driverBatta")}
       </div><p className="bk-note">Package total: <b>{rs(packageTotal(f))}</b></p></section>
 
@@ -147,13 +183,14 @@ export default function BookingForm() {
         {f.vehicles.map((v, i) => (
           <div className="bk-veh" key={i}>
             {field("Travel Date / DOJ", `v${i}_date`, <DateField id={`b_v${i}_date`} value={v.date} onChange={(x) => setVehicle(i, { date: x })} />, true)}
-            {[["Vehicle No", "vehicle", VEHICLES], ["Assigned Driver", "driver", drivers]].map(([l, k, o]: any) => (
-              <div key={k}>{field(l, `v${i}_${k}`, <SearchSelect id={`b_v${i}_${k}`} value={v[k]} options={o} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [k]: x })} />, k !== "seats")}</div>
+            <div className="zf"><label>Seating Capacity</label><input className="zro" readOnly value={fleet.find((x) => String(x.id) === String(v.vehicleId))?.seats ?? ""} /></div>
+            {[["Vehicle No", "vehicle", vehicleOpts], ["Assigned Driver", "driver", driverOpts]].map(([l, k, o]: any) => (
+              <div key={k}>{field(l, `v${i}_${k}`, <SearchSelect id={`b_v${i}_${k}`} value={o.labelOf(v[`${k}Id`], v[k])} options={o.labels} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [`${k}Id`]: o.idOf(x), [k]: x })} />, true)}</div>
             ))}
             <button type="button" className="bk-del" aria-label="Remove vehicle" disabled={f.vehicles.length === 1} onClick={() => set({ vehicles: f.vehicles.filter((_, x) => x !== i) })}><Trash2 size={16} /></button>
           </div>
         ))}
-        <button type="button" className="zbtn ghost" onClick={() => set({ vehicles: [...f.vehicles, {}] })}><Plus size={14} /> Add vehicle</button>
+        <button type="button" className="zbtn ghost" onClick={() => set({ vehicles: [...f.vehicles, { date: f.date || "" }] })}><Plus size={14} /> Add vehicle</button>
       </section>
 
       <section className="zcard"><h3>Additional Charges</h3><div className="bk-grid">
@@ -176,8 +213,13 @@ export default function BookingForm() {
         {money("Advance Amount Paid (₹)", "advance")}
         {date("Advance Paid Date", "advanceDate")}
         {field("Balance To Be Paid (₹)", "balance", <input id="b_balance" className="zro" readOnly value={rs(bookingBalance(f))} />)}
-        {date("Balance Paid Date", "balancePaidDate")}
-        {select("Booking Status", "status", BOOKING_STATUS)}
+        {pickId("Booking Status", "bookingStatusId", statusOpts, true)}
+        {field("Status", "status", (
+          <select id="b_status" value={f.status} onChange={(e) => set({ status: e.target.value })}>
+            <option value="Active">Active</option>
+            <option value="Inactive">In-active</option>
+          </select>
+        ))}
         {text("Booking Description", "notes")}
       </div></section>
 
@@ -187,7 +229,7 @@ export default function BookingForm() {
 
       <div className="bk-actions">
         <button type="button" className="zbtn ghost" onClick={() => nav("/bookings")}>Cancel</button>
-        <button type="submit" className="zbtn">{old ? "Update Booking" : "Add Booking"}</button>
+        <button type="submit" className="zbtn" disabled={saving}>{saving ? "Saving…" : old ? "Update Booking" : "Add Booking"}</button>
       </div>
     </form>
   );

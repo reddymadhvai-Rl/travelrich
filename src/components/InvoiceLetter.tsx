@@ -4,6 +4,7 @@ import { User, Package, Landmark, Building2, Plus, Trash2, Save, Send, List, Scr
 import DateField from "./DateField";
 import SearchSelect from "./Select";
 import { toast } from "./Toast";
+import { useMasterRows } from "../redux/stores/masterHooks";
 import "../assets/styles/sales-form.css";
 import "../assets/styles/quotation-table.css";
 
@@ -45,8 +46,9 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
   const nav = useNavigate();
   const [f, setF] = useState<any>({
     date: initial.date, poNo: "", customer: "", address: "", gstNo: "", subject: monthLabel(initial.date), rows: [blankRow(initial.date)],
-    sez: false, lutArn: "", lutDate: "", cgst: "9", sgst: "9",
+    cgst: "9", sgst: "9", taxStatement: "",
   });
+  const taxes = useMasterRows("taxStatements"); /* Master Data -> Tax Statement */
   const [err, setErr] = useState<any>({});
   const [busy, setBusy] = useState<any>(false);
   const set = (k, v) => { setF((p) => ({ ...p, [k]: v })); setErr((p) => ({ ...p, [k]: undefined })); };
@@ -55,9 +57,9 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
 
   const t = useMemo(() => {
     const taxable = f.rows.reduce((s, r) => s + n(r.amount), 0);
-    const cgst = f.sez ? 0 : (taxable * n(f.cgst)) / 100, sgst = f.sez ? 0 : (taxable * n(f.sgst)) / 100;
+    const cgst = (taxable * n(f.cgst)) / 100, sgst = (taxable * n(f.sgst)) / 100;
     return { taxable, cgst, sgst, grand: Math.round(taxable + cgst + sgst) };
-  }, [f.rows, f.cgst, f.sgst, f.sez]);
+  }, [f.rows, f.cgst, f.sgst]);
 
   const submit = async (status) => {
     const e: any = {};
@@ -141,25 +143,19 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
       <div className="sf-two">
         <div className="sf-card">
           <h3><Percent size={18} /> Tax</h3>
-          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13, marginBottom: 10 }}>
-            <input type="checkbox" checked={f.sez} onChange={(e) => set("sez", e.target.checked)} /> Supply to SEZ unit / SEZ developer (without payment of IGST – LUT)
-          </label>
-          {f.sez ? (
-            <div className="sf-grid">
-              {text("lutArn", "LUT ARN No.", Hash, "Enter LUT ARN number")}
-              <div className="sf-f"><label>LUT Date</label><div className="sf-in"><Calendar size={16} className="lead" style={{ left: 12 }} /><div style={{ width: "100%" }} className="sf-dateshell"><DateField id="il_lut" value={f.lutDate} onChange={(v) => set("lutDate", v)} /></div></div></div>
-            </div>
-          ) : (
-            <div className="sf-grid">
-              {text("cgst", "CGST %", Percent, "9", { type: "number", min: 0, step: "any" })}
-              {text("sgst", "SGST %", Percent, "9", { type: "number", min: 0, step: "any" })}
-            </div>
-          )}
+          <div className="sf-f" style={{ marginBottom: 10 }}>
+            <label>Tax Statement</label>
+            <div className="sf-in"><FileText size={16} className="lead" /><SearchSelect id="il_tax" value={f.taxStatement} options={taxes.map((x) => x.name)} placeholder="Select tax statement" onChange={(v) => set("taxStatement", v)} /></div>
+          </div>
+          <div className="sf-grid">
+            {text("cgst", "CGST %", Percent, "9", { type: "number", min: 0, step: "any" })}
+            {text("sgst", "SGST %", Percent, "9", { type: "number", min: 0, step: "any" })}
+          </div>
         </div>
         <div className="sf-card sf-tot">
           <div className="row"><span className="lbl">Total Taxable Value:</span><span>{money(t.taxable)}</span></div>
-          <div className="row"><span className="lbl">CGST {f.sez ? 0 : n(f.cgst)}%:</span><span>{money(t.cgst)}</span></div>
-          <div className="row"><span className="lbl">SGST {f.sez ? 0 : n(f.sgst)}%:</span><span>{money(t.sgst)}</span></div>
+          <div className="row"><span className="lbl">CGST {n(f.cgst)}%:</span><span>{money(t.cgst)}</span></div>
+          <div className="row"><span className="lbl">SGST {n(f.sgst)}%:</span><span>{money(t.sgst)}</span></div>
           <div className="row grand"><span className="lbl">Grand Total:</span><span>{money(t.grand)}</span></div>
           <p style={{ margin: "10px 0 0", fontSize: 12, color: "#475569" }}><b>Total amount (in words):</b> {inWords(t.grand) || "—"}</p>
         </div>

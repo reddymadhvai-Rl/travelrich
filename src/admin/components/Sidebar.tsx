@@ -4,7 +4,7 @@ import {
   ChevronDown, ShieldCheck, List, Plus, Tag, ClipboardCheck, UserCheck, CalendarDays,
   Building2, History, BellRing, CalendarPlus, ArrowDownToLine, UsersRound,
   IdCard, ReceiptText, ShoppingCart, FileWarning, FileText, FileSpreadsheet, MailWarning,
-  Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation, Heart, Droplet, Briefcase, Wallet, CalendarMinus
+  Armchair, Percent, Database, Fuel, Layers, Factory, CalendarOff, LifeBuoy, MapPinned, Route as RouteIcon, Navigation, Heart, Droplet, Briefcase, Wallet, CalendarMinus
 } from "lucide-react";
 import { useVehicles, buildVehicleAlerts } from "../../redux/stores/vehicleStore";
 import logo from "../../assets/images/travel-rich-logo.png";
@@ -28,6 +28,8 @@ export const menu: any[] = [
       { label: "Routes", to: "/master/routes", icon: RouteIcon },
       { label: "Vehicle Category", to: "/master/vehicle-categories", icon: Layers },
       { label: "Fuel Types", to: "/master/fuel-types", icon: Fuel },
+      { label: "Seating Capacity", to: "/master/seating-capacity", icon: Armchair },
+      { label: "Tax Statement", to: "/master/tax-statements", icon: Percent },
       { label: "Vehicle Make", to: "/master/vehicle-make", icon: Factory },
       { label: "Vehicle Model", to: "/master/vehicle-models", icon: Car },
       { label: "Response Types", to: "/master/response-types", icon: ClipboardCheck },
@@ -41,7 +43,7 @@ export const menu: any[] = [
 
     ],
   },
-  { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] }, { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Spare Drivers", to: "/drivers/spare", icon: UsersRound }, { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
+  { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] }, { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Spare Drivers", to: "/drivers/spare", icon: UsersRound }, { label: "Driver Assignments", to: "/drivers/assignments", icon: UsersRound }, { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
   { label: "Trips", icon: Navigation, children: manageAdd({ label: "Trips", to: "/trips" }, "Trip") },
   {
     label: "Expenses", icon: Receipt, children: [

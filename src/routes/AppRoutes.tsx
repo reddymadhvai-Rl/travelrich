@@ -51,6 +51,7 @@ const NotificationsPage = lazy(() => import("../admin/pages/Notifications"));
 const AllNotificationsPage = lazy(() => import("../admin/pages/AllNotifications"));
 const VehicleAlertsPage = lazy(() => import("../admin/pages/VehicleAlerts"));
 const SpareDriversPage = lazy(() => import("../admin/pages/SpareDrivers"));
+const DriverAssignmentsPage = lazy(() => import("../admin/pages/DriverAssignments"));
 const VehicleChecklistPage = lazy(() => import("../admin/pages/VehicleChecklist"));
 const ResponseTypesPage = lazy(() => import("../admin/pages/ResponseTypes"));
 const ExpenseSubCategoriesPage = lazy(() => import("../admin/pages/ExpenseSubCategories"));
@@ -73,6 +74,8 @@ const VehicleModelsPage = lazy(() => import("../admin/pages/VehicleModels"));
 const SiteLocationsPage = lazy(() => import("../admin/pages/SiteLocations"));
 const RoutesPage = lazy(() => import("../admin/pages/Routes"));
 const TripsPage = lazy(() => import("../admin/pages/Trips"));
+const SeatingCapacitiesPage = lazy(() => import("../admin/pages/SeatingCapacities"));
+const TaxStatementsPage = lazy(() => import("../admin/pages/TaxStatements"));
 const StatesPage = lazy(() => import("../admin/pages/States"));
 const BranchesPage = lazy(() => import("../admin/pages/Branches"));
 const PayrollSetupManagePage = lazy(() => import("../admin/pages/PayrollSetupManage"));
@@ -131,6 +134,7 @@ export default function AppRoutes() {
         <Route path="/vehicles/:id/edit" element={<VehicleForm />} />
         <Route path="/drivers" element={<Navigate to="/profiles" replace />} />
         <Route path="/drivers/spare" element={<SpareDriversPage />} />
+        <Route path="/drivers/assignments" element={<DriverAssignmentsPage />} />
         <Route path="/drivers/checklist" element={<VehicleChecklistPage />} />
         <Route path="/drivers/new" element={<Navigate to="/profiles/new" replace />} />
         <Route path="/drivers/:id/edit" element={<Navigate to="/profiles" replace />} />
@@ -160,6 +164,8 @@ export default function AppRoutes() {
         <Route path="/master" element={<Navigate to="/master/branches" replace />} />
         <Route path="/master/packages" element={<PackagesPage />} />
         <Route path="/master/states" element={<StatesPage />} />
+        <Route path="/master/seating-capacity" element={<SeatingCapacitiesPage />} />
+        <Route path="/master/tax-statements" element={<TaxStatementsPage />} />
         <Route path="/master/branches" element={<BranchesPage />} />
         <Route path="/master/challan-type" element={<ChallanTypesPage />} />
         <Route path="/master/fuel-types" element={<FuelTypesPage />} />

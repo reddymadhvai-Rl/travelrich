@@ -1,11 +1,10 @@
 import { Package } from "lucide-react";
 import DataPage from "../../components/DataPage";
-import { packageStore } from "../../redux/stores/bookingStore";
 
 export default function PackagesPage() {
   return (
     <DataPage
-      title="Packages" singular="Package" idPrefix="PK" store={packageStore} noDuplicate
+      title="Packages" singular="Package" idPrefix="PK" master="packageTypes" noDuplicate
       subtitle="Package types shown in Add Booking"
       tabs={[{ label: "All Packages", icon: Package }]}
       validate={(f, editId, rows) => ({

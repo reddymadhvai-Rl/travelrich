@@ -297,7 +297,8 @@ export default function ProfileForm() {
         { key: "bankBranch", label: "Branch Name", required: true, placeholder: "Enter branch name" },
         { key: "bankProofFile", label: "Cancelled Cheque / Bank Passbook Front Page", required: true, type: "file" },
         { key: "uanNumber", label: "UAN Number", required: false, placeholder: "Enter 12 digit UAN number", maxLength: 12, onChange: onlyDigits("uanNumber", 12) },
-        { key: "pfNumber", label: "PF Number", required: false, placeholder: "Enter PF number", onChange: upper("pfNumber") },
+        { key: "isPfApplicable", label: "Is PF Applicable", required: true, type: "select", options: ["True", "False"], placeholder: "Select True or False" },
+        { key: "pfNumber", visible: (f) => f.isPfApplicable === "True", label: "PF Number", required: true, placeholder: "Enter PF number", onChange: upper("pfNumber") },
         { key: "esiNumber", label: "ESI Number", required: false, placeholder: "10 or 17 digits", maxLength: 17, onChange: onlyDigits("esiNumber", 17) },
         { key: "bankAddress", label: "Bank Address", required: true, type: "textarea", rows: 3, span: 4, placeholder: "Enter bank address" },
 
@@ -364,7 +365,7 @@ export default function ProfileForm() {
     const base = {
       ...initialOf(null), employeeId: "", userType: "Driver", currentDesignation: "", dutyType: "", password: "", profilePhotoFile: [],
       uanNumber: "", pfNumber: "", esiNumber: "", bankName: "", bankBranch: "", bankAddress: "", authorisedPersonDesignation: "",
-      branch: "", isFixed: "True",
+      branch: "", isFixed: "True", isPfApplicable: "False",
     };
     return current ? { ...base, ...current } : base;
   }, [!!current]); // eslint-disable-line
@@ -405,6 +406,7 @@ export default function ProfileForm() {
     errs.workingDays = Number.isInteger(days) && days >= 1 && days <= 31 ? "" : "Enter working days between 1 and 31";
 
     if (f.isFixed !== "True") errs.workingDays = "";
+    errs.pfNumber = f.isPfApplicable === "True" && !String(f.pfNumber ?? "").trim() ? "PF Number is required" : "";
 
     /* same rules as the server, so the message shows under the field before saving */
     const pan = String(f.panNumber ?? "").trim().toUpperCase();
@@ -421,6 +423,7 @@ export default function ProfileForm() {
     Object.entries(employeeRules(f)).forEach(([k, m]) => {
       if (sameAddress && (k === "presentAddress" || k === "addressProofFile")) return;
       if (f.isFixed !== "True" && (k === "workingDays" || k === "salary")) return;
+      if (f.isPfApplicable !== "True" && k === "pfNumber") return;
       if (!errs[k]) errs[k] = m;
     });
     return errs;

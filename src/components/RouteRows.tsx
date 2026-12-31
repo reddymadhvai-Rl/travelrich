@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, ChevronDown, Check } from "lucide-react";
-import { useMasterRows } from "../redux/stores/masterHooks";
+import { useMasterRows, useSeatingOptions } from "../redux/stores/masterHooks";
 
 const COLS = [
     ["routeName", "Route Name"], ["seating", "Seating Capacity"], ["shift", "Shifts"],
@@ -91,6 +91,7 @@ export default function RouteRows({ value, onChange }: any) {
     /* Route Name comes from Master Data -> Routes */
     const names: string[] = [...new Set(useMasterRows("routeLocation").filter((r: any) => r.status !== "Inactive").map((r: any) => r.routeLocationName))] as string[];
     const rows = Array.isArray(value) && value.length ? value : [emptyRow()];
+    const seatOptions = useSeatingOptions(true);
 
     const edit = (i: number, k: string, v: string) =>
         onChange(rows.map((r, n) => (n === i ? { ...r, [k]: NUMERIC.includes(k) ? v.replace(/\D/g, "") : v } : r)));
@@ -140,6 +141,12 @@ export default function RouteRows({ value, onChange }: any) {
                                             <select style={box} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
                                                 <option value="">Select route</option>
                                                 {[...new Set([...names, r[k]].filter(Boolean))].map((n) => <option key={n} value={n}>{n}</option>)}
+                                            </select>
+                                        ) : k === "seating" ? (
+                                            <select style={box} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
+                                                <option value="">Select seating capacity</option>
+                                                {seatOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                                {r[k] && !seatOptions.some((o) => o.value === String(r[k])) && <option value={r[k]}>{r[k]}</option>}
                                             </select>
                                         ) : (
                                             <input style={box} value={r[k] || ""} placeholder={`Enter ${label.toLowerCase()}`} onChange={(e) => edit(i, k, e.target.value)} />

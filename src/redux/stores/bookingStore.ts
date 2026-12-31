@@ -1,89 +1,6 @@
-import { createStore } from "./masterStore";
-import { isoDay, fmtTime, fmtDate } from "../../utils/helpers";
+import { fmtTime, fmtDate } from "../../utils/helpers";
 
-/* ================= SAMPLE BOOKINGS ================= */
-
-const seed = [
-  {
-    id: "BK-1021",
-    invoiceNo: "DT-PI-1021",
-    invoiceDate: isoDay(0),
-    customer: "Sri Lakshmi Travels",
-    customerAddress: "Hyderabad, Telangana",
-    customerGst: "",
-    customerPhone: "9989012345",
-    customerEmail: "",
-    from: "Hyderabad",
-    to: "Tirupati",
-    date: isoDay(0),
-    endDate: isoDay(1),
-    duration: "2 Days",
-    startTime: "06:00", endTime: "21:00",
-    operationMode: "AC",
-    packageType: "8 hrs 80 kms",
-    seatingCapacity: "7 Seater",
-    amount: 18500,
-    extraKmCharges: 0,
-    extraHourCharges: 0,
-    driverBatta: 500,
-    vehicle: "TS 09 UA 1234",
-    vehicleType: "Innova Crysta",
-    driver: "Ramesh Kumar",
-    tollCharges: 500,
-    parkingCharges: 200,
-    borderTax: 0,
-    discount: 0,
-    advance: 5000,
-    paid: 13500,
-    status: "Ongoing",
-    notes: "Night halt at Tirupati",
-  },
-  {
-    id: "BK-1022",
-    invoiceNo: "DT-PI-1022",
-    invoiceDate: isoDay(0),
-    customer: "Rao Family",
-    customerAddress: "Hyderabad",
-    customerGst: "",
-    customerPhone: "",
-    customerEmail: "",
-    from: "Hyderabad",
-    to: "Srisailam",
-    date: isoDay(1),
-    endDate: isoDay(1),
-    duration: "1 Day",
-    startTime: "07:00", endTime: "19:00",
-    operationMode: "AC",
-    packageType: "8 hrs 80 kms",
-    seatingCapacity: "6 Seater",
-    amount: 9800,
-    extraKmCharges: 0,
-    extraHourCharges: 0,
-    driverBatta: 300,
-    vehicle: "TS 07 UD 9012",
-    vehicleType: "Ertiga",
-    driver: "Venkat Rao",
-    tollCharges: 0,
-    parkingCharges: 0,
-    borderTax: 0,
-    discount: 300,
-    advance: 2000,
-    paid: 3000,
-    status: "Confirmed",
-    notes: "Family trip",
-  },
-];
-
-export const bookingStore = createStore(seed);
-/* Master Data -> Packages */
-export const packageStore = createStore([
-  { id: 1, name: "4 hrs 40 kms", status: "Active" },
-  { id: 2, name: "8 hrs 80 kms", status: "Active" },
-  { id: 3, name: "12 hrs 100 kms", status: "Active" },
-]);
-export const activePackages = (rows) => rows.filter((p) => p.status !== "Inactive").map((p) => p.name);
-
-/* fixed on every invoice - not editable from the screens */
+/* shown while creating; a saved booking prints the terms returned by the API */
 export const TERMS = [
   "Per day, a minimum of 300 km is chargeable.",
   "The Package is inclusive of vehicle & fuel charges.",
@@ -97,17 +14,11 @@ export const TERMS = [
 
 /* ================= CALCULATIONS ================= */
 
-export const packageTotal = (f) =>
-  Number(f.amount || 0) + Number(f.extraKmCharges || 0) + Number(f.extraHourCharges || 0) + Number(f.driverBatta || 0);
+/* extra km / extra hour charges are RATES (see terms), so they are not added to the totals - same as the API */
+export const packageTotal = (f) => Number(f.amount || 0) + Number(f.driverBatta || 0);
 
 export const bookingSubTotal = (f) =>
-  Number(f.amount || 0) +
-  Number(f.extraKmCharges || 0) +
-  Number(f.extraHourCharges || 0) +
-  Number(f.driverBatta || 0) +
-  Number(f.tollCharges || 0) +
-  Number(f.parkingCharges || 0) +
-  Number(f.borderTax || 0);
+  packageTotal(f) + Number(f.tollCharges || 0) + Number(f.parkingCharges || 0) + Number(f.borderTax || 0);
 
 export const bookingCGST = (f) => bookingSubTotal(f) * 0.09;
 
@@ -116,11 +27,9 @@ export const bookingSGST = (f) => bookingSubTotal(f) * 0.09;
 export const bookingGrandTotal = (f) =>
   bookingSubTotal(f) + bookingCGST(f) + bookingSGST(f);
 
+/* balance to be paid = grand total - discount - advance */
 export const bookingBalance = (f) =>
-  bookingGrandTotal(f) -
-  Number(f.discount || 0) -
-  Number(f.advance || 0) -
-  Number(f.paid || 0);
+  Math.round((bookingGrandTotal(f) - Number(f.discount || 0) - Number(f.advance || 0)) * 100) / 100;
 
 export const showDate = (v) => (v ? fmtDate(new Date(`${v}T00:00:00`)) : "");
 export const travelPeriod = (f) => {

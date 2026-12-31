@@ -16,7 +16,7 @@ export interface Trip {
     tripDate: string;      // yyyy-mm-dd
     pickupTime: string;    // HH:mm
     dropTime: string;      // HH:mm
-    status: string;        // Scheduled | Ongoing | Completed | Cancelled (API 1-4)
+    status: string;        // New | Ongoing | Completed | Cancelled (API 1-4)
     statusNo: number;
     [key: string]: any;
 }
@@ -75,7 +75,7 @@ export const updateTrip = createAsyncThunk<any, { id: number | string; form: Par
             /* a from / to name that is no longer in the Routes list has no coordinates in the form – keep the saved ones */
             const old: any = (getState() as any).trips.items.find((x: Trip) => String(x.id) === String(id)) || {};
             const keep = (k: string) => (form[k] !== undefined && form[k] !== "" ? form[k] : old[k]);
-            const body = { ...form, fromLatitude: keep("fromLatitude"), fromLongitude: keep("fromLongitude"), toLatitude: keep("toLatitude"), toLongitude: keep("toLongitude") };
+            const body = { ...form, empId: keep("empId"), vehicleId: keep("vehicleId"), fromLatitude: keep("fromLatitude"), fromLongitude: keep("fromLongitude"), toLatitude: keep("toLatitude"), toLongitude: keep("toLongitude") };
             const res = await tripApi.update(id, body);
             await dispatch(getAllTrips());
             return res;

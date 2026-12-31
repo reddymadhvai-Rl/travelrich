@@ -276,7 +276,7 @@ function VehicleTable({ rows, compact }: any) {
               <tr key={r.key}>
                 <td className="idcol"><span className="zchip">{i + 1}</span></td>
                 <td className="prim"><b>{r.regNo}</b></td>
-                <td>{[r.make, r.model].filter(Boolean).join(" ") || r.type || "—"}<small style={{ display: "block", color: "#6b7595" }}>{r.type}{r.seats ? ` · ${r.seats} seats` : ""}</small></td>
+                <td>{[r.make, r.model].filter(Boolean).join(" ") || r.type || "—"}<small style={{ display: "block", color: "#6b7595" }}>{r.type}{r.seats ? ` · ${r.seats}` : ""}</small></td>
                 <td>{r.driver || "—"}</td>
                 <td>{r.track.location || "—"}</td>
                 <td className="zst"><span className={`zpill ${isMoving(r.track) ? "st-teal" : "st-gray"}`}>{isMoving(r.track) ? "Moving" : "Stopped"}</span></td>

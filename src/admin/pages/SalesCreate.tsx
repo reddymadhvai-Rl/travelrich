@@ -68,12 +68,12 @@ export function InvoiceCreate() {
   const rows = useStore(invoiceStore);
   const customers = useCustomers(rows);
   const onSave = async (d) => {
-    const gstPct = d.sez ? 0 : Number(d.cgst) + Number(d.sgst);
+    const gstPct = Number(d.cgst) + Number(d.sgst);
     const row = {
       id: nextNumericId(rows), invoiceNo: nextNo(rows, "invoiceNo", "INV", 2000), customer: d.customer, gstin: d.gstNo, bookingRef: d.poNo, poNo: d.poNo,
       address: d.address, subject: d.subject, date: d.date, dueDate: isoDay(15),
       items: d.rows.map((r) => ({ id: r.id, date: r.date, name: [r.vehicleType, r.vehicleNo].filter(Boolean).join(" – "), vehicleType: r.vehicleType, vehicleNo: r.vehicleNo, location: r.location, qty: 1, rate: Number(r.amount) || 0, tax: gstPct })),
-      amount: d.taxable, gstPct, cgst: d.cgst, sgst: d.sgst, sez: d.sez, lutArn: d.lutArn, lutDate: d.lutDate, discount: 0,
+      amount: d.taxable, gstPct, cgst: d.cgst, sgst: d.sgst, taxStatement: d.taxStatement, discount: 0,
       total: d.grand, paid: 0, balance: d.grand, payMode: "", status: d.status, amountInWords: d.words, notes: d.subject, terms: [], payTerms: [],
     };
     invoiceStore.set((r) => [row, ...r]);

@@ -15,7 +15,7 @@ const TEXT_FIELDS: Record<string, string> = {
   drivingLicenceNumber: "drivingLicenceNumber", drivingLicenceExpiry: "drivingLicenceExpiryDate", badgeNumber: "badgeNumber",
   accountNumber: "accountNumber", accountHolderName: "accountHolderName", ifscCode: "ifscCode", micrCode: "micrCode",
   bankName: "bankName", bankBranch: "branchName", bankAddress: "bankAddress",
-  uanNumber: "uanNumber", pfNumber: "pfNumber", esiNumber: "esiNumber",
+  uanNumber: "uanNumber", esiNumber: "esiNumber",
   dateOfJoining: "dateOfJoining", workingDays: "noOfWorkingDays", salary: "salary",
   previousCompany: "previousOrganisationName", designation: "previousDesignation", periodOfService: "periodOfService",
   reasonForLeaving: "reasonForLeaving", totalExperience: "totalWorkExperience",
@@ -58,6 +58,8 @@ const toFormData = (f: any, ids: Record<string, any>) => {
   if (!f.sameAddress) add("presentAddress", f.presentAddress);
   add("status", f.status !== "Inactive");
   add("isFixed", f.isFixed === "True");
+  add("isPfApplicable", f.isPfApplicable === "True"); // required: sent as "true" / "false" (multipart is text only)
+  if (f.isPfApplicable === "True") add("pfNumber", f.pfNumber); // only when PF applies
   Object.entries(FILE_FIELDS).forEach(([key, apiName]) => {
     (f[key] || []).forEach((x: any) => { if (x.file) fd.append(apiName, x.file); });
   });
@@ -79,6 +81,11 @@ const toForm = (r: any) => {
   o.gender = GENDERS[r.gender - 1] || "";
   o.presentAddress = r.presentAddress || "";
   o.isFixed = r.isFixed === true || r.isFixed === "true" ? "True" : "False";
+  o.pfNumber = String(r.pfNumber ?? "");
+  /* older records have no flag: a saved PF number means PF applies */
+  o.isPfApplicable = r.isPfApplicable === undefined || r.isPfApplicable === null
+    ? (o.pfNumber ? "True" : "False")
+    : r.isPfApplicable === true || r.isPfApplicable === "true" ? "True" : "False";
   o.status = r.status === false ? "Inactive" : "Active";
   Object.entries(FILE_FIELDS).forEach(([key, apiName]) => { o[key] = savedFile(r[apiName] || r[`${apiName}Url`] || r[`${apiName}Path`]); });
   if (!o.profilePhotoFile.length) o.profilePhotoFile = savedFile(r.profileImage);

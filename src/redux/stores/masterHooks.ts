@@ -39,3 +39,14 @@ export const useLeaveTypes = () => useMasterNames("leaveTypes", "leaveType");
 /* active Route Locations (full rows: name + coordinates) – the From / To dropdowns of Trips */
 export const useRouteLocations = () => useMasterRows("routeLocation");
 export const useSupportTitles = () => useMasterNames("supportTitles", "title");
+
+/* "5+1 seater" -> "5+1" */
+export const seatCode = (name) => String(name ?? "").match(/\d{1,2}(\s*\+\s*\d{1,2})?/)?.[0].replace(/\s+/g, "") || "";
+
+/* active Seating Capacities as { label, value }. Vehicles store "5+1"; bookings and company routes store a number (5). */
+export function useSeatingOptions(numeric = false) {
+  const options = useMasterRows("seatingCapacity")
+    .map((r) => ({ label: String(r.name), value: numeric ? seatCode(r.name).split("+")[0] : seatCode(r.name) }))
+    .filter((o) => o.value);
+  return options.filter((o, i) => options.findIndex((x) => x.value === o.value) === i);
+}

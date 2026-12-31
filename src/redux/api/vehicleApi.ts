@@ -8,7 +8,7 @@ export interface ListParams {
 }
 
 /* Vehicle API calls – URLs come from ENDPOINTS.vehicles (config/config.ts); the Bearer token is added by `api`.
-     POST   create        { vehicleNumber, vehicleMakeId, vehicleModelId, vehicleTypeId, seatingCapacity,
+     POST   create        { vehicleNumber, vehicleMakeId, vehicleModelId, vehicleTypeId, seatingCapacityId,
                             manufactureMonthYear, registrationDate, chassisNumber, engineNumber } -> { message }
      PUT    update/:id    same body -> { message }
      POST   list          { page, limit, pagination, search, vehicleMakeId, vehicleModelId, vehicleTypeId, status } -> { data, total, page, limit, totalPages }

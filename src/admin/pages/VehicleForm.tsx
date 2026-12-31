@@ -4,12 +4,14 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import {
   Car, UserRound, Landmark, FileCheck2, Camera, ClipboardList, Wrench,
-  HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock,
+  HeartPulse, Sparkles, Fuel, TriangleAlert, List, Lock, ChevronDown,
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
+import { Menu } from "../../components/DataPage";
 import { toMobile, validateVehicle } from "../../common/validation";
 import { statusText } from "../../utils/helpers";
 import { useMasterRows } from "../../redux/stores/masterHooks";
+import SeatingSelect from "../../components/SeatingSelect";
 import { toast } from "../../components/Toast";
 import { apiError } from "../../redux/api/masterApi";
 import {
@@ -92,7 +94,7 @@ const washBlank = Object.fromEntries(MAINT_WASH.map(([k]) => [`m_${k}`, ""]));
 
 const BLANK = {
   /* Basic vehicle information */
-  regNo: "", make: "", model: "", type: "", seats: "", mfgMonth: "", regDate: "",
+  regNo: "", make: "", model: "", type: "", seats: "", seatsId: "", mfgMonth: "", regDate: "",
   chassisNo: "", engineNo: "", status: "Active",
   /* Ownership details */
   ownership: "Company-owned", ownerName: "", ownerContact: "", ownerAddress: "",
@@ -336,7 +338,7 @@ function VehicleFormInner({ vehicle }: any) {
       vehicleMakeId: Number(make.id),
       vehicleModelId: Number(model.id),
       vehicleTypeId: Number(type.id),
-      seatingCapacity: form.seats.replace(/\s+/g, ""), // "5 + 1" -> "5+1"
+      seatingCapacityId: Number(form.seatsId),
       manufactureMonthYear: form.mfgMonth,
       registrationDate: form.regDate,
       chassisNumber: form.chassisNo.replace(/\s/g, "").toUpperCase(),
@@ -433,6 +435,8 @@ function VehicleFormInner({ vehicle }: any) {
             showIcon toggleCalendarOnIconClick
             showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
             wrapperClassName="vf-dp" />
+        ) : props.render ? (
+          props.render
         ) : props.options ? (
           k === "status" || props.native ? (
             <select id={`v_${k}`} value={form[k]} onChange={(e) => set(k, e.target.value)}>
@@ -500,8 +504,9 @@ function VehicleFormInner({ vehicle }: any) {
       </div>
 
       <div className="vf-tabbar">
-        <div className="ztabs" style={{ flexWrap: "wrap" }}>
-          {visibleSections.map(([id, title, Icon]) => (
+        {/* first 5 tabs are shown, the rest are under "More" */}
+        <div className="ztabs" style={{ flex: "0 1 auto" }}>
+          {visibleSections.slice(0, 5).map(([id, title, Icon]) => (
             <button type="button" key={id} className={tab === id ? "on" : ""} disabled={locked(id)}
               style={locked(id) ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
               title={locked(id) ? "Save the previous tab first" : undefined}
@@ -510,6 +515,25 @@ function VehicleFormInner({ vehicle }: any) {
             </button>
           ))}
         </div>
+        <Menu align="right" fixed trigger={(open) => {
+          const current = visibleSections.slice(5).find(([id]) => id === tab);
+          return (
+            <button type="button" aria-expanded={open}
+              style={{ display: "inline-flex", alignItems: "center", gap: 7, height: "100%", padding: "12px 10px", background: "none", border: 0, borderBottom: `3px solid ${current ? "#f26b00" : "transparent"}`, color: current ? "var(--zb)" : "#292c38", whiteSpace: "nowrap", cursor: "pointer" }}>
+              {current ? current[1] : "More"}
+              <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none" }} />
+            </button>
+          );
+        }}>
+          {visibleSections.slice(5).map(([id, title, Icon]) => (
+            <button type="button" key={id} className={tab === id ? "on" : ""} disabled={locked(id)}
+              style={locked(id) ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+              title={locked(id) ? "Save the previous tab first" : undefined}
+              onClick={() => setTab(id)}>
+              <Icon size={16} />{title}
+            </button>
+          ))}
+        </Menu>
       </div>
 
       <form onSubmit={submit} noValidate>
@@ -523,7 +547,7 @@ function VehicleFormInner({ vehicle }: any) {
             hint: form.make ? undefined : "Select Make first",
           })}
           {F("type", "Vehicle Type", { required: true, options: typeOptions })}
-          {F("seats", "Seating Capacity (P+D)", { required: true, placeholder: "e.g. 7+1, 7+2 or 4" })}
+          {F("seatsId", "Seating Capacity (P+D)", { required: true, render: <SeatingSelect id="v_seatsId" value={form.seatsId} savedName={form.seats} onChange={(v) => set("seatsId", v)} /> })}
           {F("mfgMonth", "Month & Year of Manufacture", { type: "month", hint: ageText(form.mfgMonth) })}
           {F("regDate", "Date of Registration", { type: "date" })}
           {F("chassisNo", "Chassis Number")}

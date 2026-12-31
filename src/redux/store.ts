@@ -30,8 +30,13 @@ import employeeReducer from "./slices/employeeSlice";
 import companiesReducer from "./slices/companySlice";
 import attendanceReducer from "./slices/attendanceSlice";
 import branchesReducer from "./slices/master/branchSlice";
+import bookingsReducer from "./slices/bookingSlice";
+import packageTypesReducer from "./slices/master/packageTypeSlice";
+import bookingStatusReducer from "./slices/master/bookingStatusSlice";
 import statesReducer from "./slices/master/stateSlice";
 import vehicleChecklistsReducer from "./slices/master/vehicleChecklistSlice";
+import seatingCapacityReducer from "./slices/master/seatingCapacitySlice";
+import taxStatementsReducer from "./slices/master/taxSlice";
 
 /* every API page has its own slice, listed here */
 export const store = configureStore({
@@ -68,7 +73,12 @@ export const store = configureStore({
     employee: employeeReducer,
     attendance: attendanceReducer,
     companies: companiesReducer,
+    bookings: bookingsReducer,
+    packageTypes: packageTypesReducer,
+    bookingStatus: bookingStatusReducer,
     vehicleChecklists: vehicleChecklistsReducer,
+    seatingCapacity: seatingCapacityReducer,
+    taxStatements: taxStatementsReducer,
   },
 });
 

@@ -104,3 +104,9 @@ export const vehicleModelsApi = createMasterApi("vehicleModels", [], {
   }),
 });
 export const expenseCategoriesApi = createMasterApi("expenseCategories", ["expenseCategory"]);
+export const packageTypesApi = createMasterApi("packageTypes", ["name"]);
+/* Booking Status: only the list call exists */
+export const bookingStatusApi = { list: createMasterApi("bookingStatus", ["name"]).list };
+/* list body is { page, limit, pagination, search } – no status */
+export const seatingCapacityApi = createMasterApi("seatingCapacity", ["name"], { omitKeys: ["status"] });
+export const taxApi = createMasterApi("tax", ["name", "description"], { omitKeys: ["status"] });

@@ -27,7 +27,7 @@ export default function PayslipManage() {
   const [printing, setPrinting] = useState<any>(null); // payslip currently being turned into a PDF
 
   /* flat rows so search and filters can read every value */
-  const all = useMemo(() => [...saved].reverse().map((p) => {
+  const all = useMemo(() => saved.map((p) => {
     const c = calcPayslip(p.form, p.type);
     return {
       id: p.id, type: p.type, typeName: TYPE_NAME[p.type], raw: p,
@@ -100,7 +100,7 @@ export default function PayslipManage() {
           <table className="ztable">
             <thead>
               <tr>
-                <th className="idcol">ID</th><th>Employee</th><th>Employee ID</th><th>Type</th><th>Salary Month</th>
+                <th className="idcol">SL No</th><th>Employee</th><th>Employee ID</th><th>Type</th><th>Salary Month</th>
                 <th style={{ textAlign: "right" }}>Total Earnings</th><th style={{ textAlign: "right" }}>Deductions</th><th style={{ textAlign: "right" }}>Net Salary</th>
                 <th className="actcol">Actions</th>
               </tr>
@@ -108,7 +108,7 @@ export default function PayslipManage() {
             <tbody>
               {pageRows.map((r) => (
                 <tr key={r.id}>
-                  <td className="idcol"><span className="zchip">{r.id}</span></td>
+                  <td className="idcol"><span className="zchip">{list.indexOf(r) + 1}</span></td>
                   <td className="prim"><button type="button" className="zlink" onClick={() => nav(`/payslips/${r.id}`)}>{r.name}</button></td>
                   <td>{r.empId || <span className="zmuted">N/A</span>}</td>
                   <td className="zst"><span className={`zpill ${typeTone(r.type)}`}>{r.typeName}</span></td>

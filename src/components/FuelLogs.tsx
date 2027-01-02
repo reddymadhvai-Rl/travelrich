@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import ConfirmDialog from "../admin/components/Modal/ConfirmDialog";
 import DateField from "./DateField";
+import { localToday } from "../utils/helpers";
 import { usePagination } from "./Pagination";
 import { toast } from "./Toast";
 import { apiError } from "../redux/api/masterApi";
@@ -104,7 +105,7 @@ export default function FuelLogs({ vehicleId, readOnly = false, onDone }: { vehi
                 <div key={k} className={`zf ${errors[k] ? "vf-err" : ""}`}>
                   <label htmlFor={`f_${k}`}>{label}{required && <span className="zreq">*</span>}</label>
                   {type === "date" ? (
-                    <DateField id={`f_${k}`} value={form[k]} onChange={(v) => change(k, v)} />
+                    <DateField id={`f_${k}`} value={form[k]} max={localToday()} onChange={(v) => change(k, v)} />
                   ) : (
                     <input id={`f_${k}`} type="number" min={0} step="0.01" value={form[k]} onChange={(e) => change(k, e.target.value)} />
                   )}
@@ -114,7 +115,7 @@ export default function FuelLogs({ vehicleId, readOnly = false, onDone }: { vehi
             </div>
           </section>
           <div className="vf-actions">
-            <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : editId === null ? "Add Fuel Entry" : "Update Fuel Entry"}</button>
+            <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : editId === null ? "Save Fuel Entry" : "Update Fuel Entry"}</button>
             {onDone && <button className="zbtn" type="button" disabled={saving} onClick={(e) => submit(e, true)}>Submit</button>}
             {editId !== null && <button className="zbtn ghost" type="button" onClick={reset}>Cancel Edit</button>}
           </div>

@@ -22,7 +22,7 @@ import SearchBar from "./SearchBar";
 import "../assets/styles/controls.css";
 import { toMobile } from "../common/validation";
 import { clipLimit, clipText } from "../utils/helpers";
-import { fmtDate, fmtTime, statusText, csvName } from "../utils/helpers";
+import { fmtDate, fmtTime, statusText, csvName, byId } from "../utils/helpers";
 
 const NO_MASTER = { items: [], loaded: false, fetching: false, saving: false, busyId: null, error: "" };
 const NO_STORE = createStore([]);
@@ -176,7 +176,7 @@ function PasswordInput({ id, value, onChange, placeholder }: any) {
  */
 export default function DataPage({
   title, singular, subtitle, columns, fields = [], initial, idPrefix = "ID", tabs = [], readOnly = false, trackOf,
-  headActions, barFilters, /* barFilters: extra controls inside the search bar */ onRefresh, /* onRefresh: clears the page's own filters (e.g. date range) and reloads */ transform, store, newPath, editPath, viewPath, noDuplicate, noFilter, statusFilter,
+  headActions, barFilters, /* barFilters: extra controls inside the search bar */ onRefresh, /* onRefresh: clears the page's own filters (e.g. date range) and reloads */ transform, store, newPath, editPath, viewPath, noDuplicate, noFilter, statusFilter, searchOnly, /* searchOnly: the filter bar is just the search input */ rowFilter, /* rowFilter(row): page-level filter, e.g. Leaves "Select Date" */
   validate: extraValidate, quickFilters, onlyFilters, listKeys, maxCols = 7, rowActions, onNew, onEdit, noEdit, canEdit, /* canEdit(row) -> false hides Edit + Delete for that row (Trips: only before the trip starts) */ noNew, viewOnly, /* viewOnly: list API only – no add / edit / delete, the View icon stays */ loadRow, /* loadRow(row) -> Promise<row>: fetch the full record (getById) before View / Edit */ viewFields, /* extra read-only fields shown only in the View popup */ master, /* master = Redux slice name in store.ts (redux/masterActions.ts) -> rows come from the API */ /* extraValidate(form, editId, rows) -> { key: message } : optional custom validation */
 }: any) {
   /* optional shared store (Master Data) – otherwise rows live in local state */
@@ -262,11 +262,13 @@ export default function DataPage({
     if (statusFilter && stSel) r = r.filter((x) => String(x.status ?? "") === stSel);
     const t = q.trim().toLowerCase();
     if (t) r = r.filter((x) => JSON.stringify(x).toLowerCase().includes(t));
-    if (sortMode !== "all" && primary) {
+    if (rowFilter) r = r.filter(rowFilter);
+    if (sortMode === "all") r = [...r].sort(byId);
+    else if (primary) {
       r = [...r].sort((a, b) => String(a[primary.key]).localeCompare(String(b[primary.key])) * (sortMode === "az" ? 1 : -1));
     }
     return r;
-  }, [rows, tab, q, sortMode, fv, fMode, allDefs, stSel, statusFilter]); // eslint-disable-line
+  }, [rows, tab, q, sortMode, fv, fMode, allDefs, stSel, statusFilter, rowFilter]); // eslint-disable-line
 
   /* the table shows only the key columns (no sideways scrolling) – everything else is in the View page / popup */
   const tableCols = useMemo(() => {
@@ -396,7 +398,7 @@ export default function DataPage({
   const exportCsv = () => {
     const cols = columns.filter((c) => !c.id || true);
     const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const csv = [cols.map((c) => esc(c.label)).join(","), ...list.map((r) => cols.map((c) => esc(c.id ? r.id : statusText(r[c.key]))).join(","))].join("\n");
+    const csv = [cols.map((c) => esc(c.id ? "SL No" : c.label)).join(","), ...list.map((r, i) => cols.map((c) => esc(c.id ? i + 1 : statusText(r[c.key]))).join(","))].join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     a.download = csvName(title);
@@ -427,7 +429,7 @@ export default function DataPage({
     const v = r[c.key];
     if (c.render) return c.render(r); // custom cell (e.g. Bookings status dropdown)
     if (!c.id && !c.masked && !c.primary && isEmpty(v)) return NA;
-    if (c.id) return <span className="zchip">{typeof r.id === "number" ? `${idPrefix}-${r.id}` : r.id}</span>;
+    if (c.id) return <span className="zchip">{list.indexOf(r) + 1}</span>; // SL No runs on across pages
     if (c.badge) return v ? <span className={`zpill ${tone(v)}`}>{statusText(v)}</span> : NA;
     if (c.masked) return <span className="zmuted" style={{ letterSpacing: 2 }}>••••••••</span>;
     if (c.files) {
@@ -460,12 +462,11 @@ export default function DataPage({
   const groups = makeGroups(fields);
   const viewGroups = viewFields?.length ? makeGroups([...fields, ...viewFields]) : groups;
   const renderField = (f, autoFocus) => (
-    <div className={`zf ${f.type === "checkbox" ? "zf-check" : ""}`} key={f.key}>
+    <div className={`zf ${f.type === "checkbox" ? "zf-check" : ""} ${f.type === "custom" ? "zf-custom" : ""} ${errors[f.key] ? "vf-err" : ""}`} key={f.key}>
       {f.type === "custom" ? (
         <>
           <label>{f.label}</label>
-          {f.render(form[f.key], (v) => set(f.key, v))}
-          {errors[f.key] && <small style={{ color: "#dc2626" }}>{errors[f.key]}</small>}
+          {f.render(form[f.key], (v) => set(f.key, v), !!errors[f.key])}
         </>
       ) : f.type === "checkbox" ? (
         <label className="zcheck"><input type="checkbox" checked={!!form[f.key]} onChange={(e) => set(f.key, e.target.checked)} />{f.label}</label>
@@ -489,9 +490,9 @@ export default function DataPage({
                 setErrors((prev) => ({ ...prev, [f.key]: undefined, ...Object.fromEntries(Object.keys(extra).map((x) => [x, undefined])) }));
               }} />
           ) : f.type === "date" ? (
-            <DateField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} max={f.maxToday ? new Date().toISOString().slice(0, 10) : undefined}
-              /* minToday: old dates are greyed out (a saved older date stays selectable while editing) */
-              min={f.minToday ? (form[f.key] && form[f.key] < todayIso() ? form[f.key] : todayIso()) : undefined} />
+            <DateField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} max={f.maxToday ? todayIso() : undefined}
+              /* minToday: old dates are greyed out (a saved older date stays selectable while editing); minKey: not before that field's date */
+              min={f.minToday ? (form[f.key] && form[f.key] < todayIso() ? form[f.key] : todayIso()) : f.minKey ? form[f.minKey] || undefined : undefined} />
           ) : f.type === "time" ? (
             <TimeField id={`f_${f.key}`} value={form[f.key]} onChange={(v) => set(f.key, v)} />
           ) : f.type === "multiselect" ? (
@@ -561,7 +562,7 @@ export default function DataPage({
             <button className={`zstar ${fav ? "on" : ""}`} onClick={toggleFav} title="Mark as default view" aria-label="Favourite view"><Star size={17} /></button>
           </div>
           <div className="zbar-r">
-            <SearchBar value={q} onSearch={setQ} placeholder={`Search ${title.toLowerCase()}`} defs={noFilter ? [] : allDefs} fv={fv} onFv={setFv} mode={fMode} onMode={setFMode} quick={quick}
+            <SearchBar value={q} onSearch={setQ} placeholder={`Search ${title.toLowerCase()}`} defs={noFilter || searchOnly ? [] : allDefs} searchOnly={searchOnly} fv={fv} onFv={setFv} mode={fMode} onMode={setFMode} quick={quick}
               onRefresh={() => { setStSel(""); onRefresh?.(); }}>
               {barFilters}
               {statusFilter && (
@@ -586,7 +587,7 @@ export default function DataPage({
               <tr>
                 {tableCols.map((c) => {
                   const Icon = c.icon || (c.id ? Hash : null);
-                  return <th key={c.key} className={c.id ? "idcol" : ""}>{Icon && <Icon size={15} />}{c.label}</th>;
+                  return <th key={c.key} className={c.id ? "idcol" : ""}>{Icon && <Icon size={15} />}{c.id ? "SL No" : c.label}</th>;
                 })}
                 {!readOnly && <th className="actcol"><Settings2 size={15} />Actions</th>}
               </tr>
@@ -596,7 +597,7 @@ export default function DataPage({
                 return (
                   <tr key={r.id} className={`${r.cancelled ? "row-cancelled" : ""} ${busyId === r.id ? "row-busy" : ""}`}>
                     {tableCols.map((c) => (
-                      <td key={c.key} data-label={c.label} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
+                      <td key={c.key} data-label={c.id ? "SL No" : c.label} className={c.badge ? "zst" : c.id ? "idcol" : c.primary ? "prim" : ""}>{cell(c, r)}</td>
                     ))}
                     {!readOnly && (
                       <td className="actcol" data-label="Actions">

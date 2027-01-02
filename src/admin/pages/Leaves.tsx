@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Check, X, User, Phone, CalendarOff, CalendarDays, Activity, Clock, CircleCheck, CircleX } from "lucide-react";
 import DataPage from "../../components/DataPage";
+import DateField from "../../components/DateField";
 import ConfirmDialog from "../components/Modal/ConfirmDialog";
 import ReasonDialog from "../../components/ReasonDialog";
 import { toast } from "../../components/Toast";
 import { useAppDispatch } from "../../redux/hooks";
 import { acceptLeave, rejectLeave } from "../../redux/slices/leaveSlice";
 import { LEAVE_STATUS } from "../../redux/api/leavesApi";
+
+/* "20-12-2026" (API) -> "2026-12-20" so that dates can be compared */
+const isoOf = (s) => (/^\d{2}-\d{2}-\d{4}$/.test(s) ? s.split("-").reverse().join("-") : String(s || "").slice(0, 10));
 
 /* Leaves – employee leave requests (API: /admin/leaves/list, /leaves/getById/:id, /admin/leaves/updateStatus/:id)
    View only: the list can be viewed, a Pending leave can be Accepted or Rejected (reason required). */
@@ -34,10 +38,18 @@ export default function LeavesPage() {
   });
 
   const pending = (r) => r.leaveStatus === 0;
+
+  /* "Select Date": the leaves that cover the picked day */
+  const [date, setDate] = useState<any>("");
+  const onDate = useCallback((r) => !date || (isoOf(r.leaveFromDate) <= date && date <= isoOf(r.leaveToDate)), [date]);
+  const dateFilter = (
+    <div className="vf zf" style={{ width: 170, margin: 0 }}><DateField value={date} placeholder="Select Date" onChange={setDate} /></div>
+  );
   return (
     <>
       <DataPage
         title="Leaves" singular="Leave" idPrefix="LV" master="leaves" viewOnly noFilter noDuplicate statusFilter={LEAVE_STATUS}
+        barFilters={dateFilter} rowFilter={onDate} onRefresh={() => setDate("")}
         subtitle="Leave requests from employees – accept or reject pending leaves"
         tabs={[
           { label: "All Leaves", icon: CalendarOff },
@@ -53,8 +65,8 @@ export default function LeavesPage() {
           { key: "id", label: "ID", id: true },
           { key: "name", label: "Employee", icon: User, primary: true },
           { key: "leaveType", label: "Leave Type", icon: CalendarOff },
-          { key: "leaveFromDate", label: "From", icon: CalendarDays },
-          { key: "leaveToDate", label: "To", icon: CalendarDays },
+          { key: "leaveFromDate", label: "From Date", icon: CalendarDays },
+          { key: "leaveToDate", label: "To Date", icon: CalendarDays },
           { key: "days", label: "Days", icon: CalendarDays },
           { key: "subject", label: "Subject" },
           { key: "status", label: "Status", icon: Activity, badge: true },

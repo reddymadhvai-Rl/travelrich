@@ -267,14 +267,14 @@ function VehicleTable({ rows, compact }: any) {
       <div className="zscroll">
         <table className="ztable">
           <thead><tr>
-            <th className="idcol"><Hash size={15} />#</th><th><Car size={15} />Vehicle No</th><th>Vehicle</th>
+            <th className="idcol"><Hash size={15} />SL No</th><th><Car size={15} />Vehicle No</th><th>Vehicle</th>
             <th><UserRound size={15} />Driver</th><th><MapPin size={15} />Current Location</th><th><Activity size={15} />Status</th>
             <th><CalendarDays size={15} />Assigned On</th><th className="actcol"><Settings2 size={15} />Actions</th>
           </tr></thead>
           <tbody>
             {pageRows.map((r, i) => (
               <tr key={r.key}>
-                <td className="idcol"><span className="zchip">{i + 1}</span></td>
+                <td className="idcol"><span className="zchip">{list.indexOf(r) + 1}</span></td>
                 <td className="prim"><b>{r.regNo}</b></td>
                 <td>{[r.make, r.model].filter(Boolean).join(" ") || r.type || "—"}<small style={{ display: "block", color: "#6b7595" }}>{r.type}{r.seats ? ` · ${r.seats}` : ""}</small></td>
                 <td>{r.driver || "—"}</td>

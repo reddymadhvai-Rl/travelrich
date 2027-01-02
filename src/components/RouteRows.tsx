@@ -34,7 +34,7 @@ export const routeText = (rows: any) =>
         : "N/A";
 
 /* Mode of Operation dropdown: closes on select, outside click or Esc */
-function AcDropdown({ selected, onSelect }: { selected: string[]; onSelect: (types: string[]) => void }) {
+function AcDropdown({ selected, onSelect, invalid }: { selected: string[]; onSelect: (types: string[]) => void; invalid?: boolean }) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
@@ -63,7 +63,7 @@ function AcDropdown({ selected, onSelect }: { selected: string[]; onSelect: (typ
     return (
         <div ref={ref} style={{ position: "relative" }}>
             <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
-                style={{ ...box, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", borderColor: open ? "#0a3d8f" : "#d8dee9" }}>
+                style={{ ...box, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", borderColor: invalid ? "#e0314b" : open ? "#0a3d8f" : "#d8dee9" }}>
                 <span style={{ color: selected.length ? "#1f2937" : "#6b7280" }}>{selected.join(", ") || "Select mode of operation"}</span>
                 <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
             </button>
@@ -87,11 +87,14 @@ function AcDropdown({ selected, onSelect }: { selected: string[]; onSelect: (typ
 }
 
 /* "Assign Routes +" : one block per route, including its packages */
-export default function RouteRows({ value, onChange }: any) {
+export default function RouteRows({ value, onChange, invalid }: any) {
     /* Route Name comes from Master Data -> Routes */
     const names: string[] = [...new Set(useMasterRows("routeLocation").filter((r: any) => r.status !== "Inactive").map((r: any) => r.routeLocationName))] as string[];
     const rows = Array.isArray(value) && value.length ? value : [emptyRow()];
     const seatOptions = useSeatingOptions(true);
+    const empty = (v: any) => !!invalid && !String(v ?? "").trim();
+    const bad = (v: any) => (empty(v) ? { ...box, borderColor: "#e0314b" } : box);
+    const msg = (v: any, label: string) => empty(v) && <small className="cell-err">{label} is required</small>;
 
     const edit = (i: number, k: string, v: string) =>
         onChange(rows.map((r, n) => (n === i ? { ...r, [k]: NUMERIC.includes(k) ? v.replace(/\D/g, "") : v } : r)));
@@ -132,25 +135,27 @@ export default function RouteRows({ value, onChange }: any) {
                                 k === "mode" ? (
                                     <div key={k} style={field}>
                                         <span>{label} <span className="zreq">*</span></span>
-                                        <AcDropdown selected={packages.map((p) => p.type)} onSelect={(types) => select(i, types)} />
+                                        <AcDropdown invalid={!!invalid && !packages.length} selected={packages.map((p) => p.type)} onSelect={(types) => select(i, types)} />
+                                        {!!invalid && !packages.length && <small className="cell-err">{label} is required</small>}
                                     </div>
                                 ) : (
                                     <label key={k} style={field}>
                                         <span>{label} <span className="zreq">*</span></span>
                                         {k === "routeName" ? (
-                                            <select style={box} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
+                                            <select style={bad(r[k])} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
                                                 <option value="">Select route</option>
                                                 {[...new Set([...names, r[k]].filter(Boolean))].map((n) => <option key={n} value={n}>{n}</option>)}
                                             </select>
                                         ) : k === "seating" ? (
-                                            <select style={box} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
+                                            <select style={bad(r[k])} value={r[k] || ""} onChange={(e) => edit(i, k, e.target.value)}>
                                                 <option value="">Select seating capacity</option>
                                                 {seatOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                                                 {r[k] && !seatOptions.some((o) => o.value === String(r[k])) && <option value={r[k]}>{r[k]}</option>}
                                             </select>
                                         ) : (
-                                            <input style={box} value={r[k] || ""} placeholder={`Enter ${label.toLowerCase()}`} onChange={(e) => edit(i, k, e.target.value)} />
+                                            <input style={bad(r[k])} value={r[k] || ""} placeholder={`Enter ${label.toLowerCase()}`} onChange={(e) => edit(i, k, e.target.value)} />
                                         )}
+                                        {msg(r[k], label)}
                                     </label>
                                 )
                             ))}
@@ -166,11 +171,13 @@ export default function RouteRows({ value, onChange }: any) {
                             <div key={p.type} style={{ ...grid, marginTop: 12 }}>
                                 <label style={field}>
                                     <span>{p.type} Package Amount (₹) <span className="zreq">*</span></span>
-                                    <input style={box} inputMode="decimal" value={p.amount} placeholder={`Enter ${p.type} package amount`} onChange={(e) => editPackage(i, p.type, "amount", e.target.value)} />
+                                    <input style={bad(p.amount)} inputMode="decimal" value={p.amount} placeholder={`Enter ${p.type} package amount`} onChange={(e) => editPackage(i, p.type, "amount", e.target.value)} />
+                                    {msg(p.amount, "Amount")}
                                 </label>
                                 <label style={field}>
                                     <span>{p.type} KMPL <span className="zreq">*</span></span>
-                                    <input style={box} inputMode="decimal" value={p.kmpl} placeholder={`Enter ${p.type} KMPL`} onChange={(e) => editPackage(i, p.type, "kmpl", e.target.value)} />
+                                    <input style={bad(p.kmpl)} inputMode="decimal" value={p.kmpl} placeholder={`Enter ${p.type} KMPL`} onChange={(e) => editPackage(i, p.type, "kmpl", e.target.value)} />
+                                    {msg(p.kmpl, "KMPL")}
                                 </label>
                             </div>
                         ))}

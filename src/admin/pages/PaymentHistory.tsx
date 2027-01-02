@@ -4,7 +4,7 @@ import { ArrowLeft, History, IndianRupee, Wallet, ArrowDownToLine, Receipt, X, D
 import { usePagination } from "../../components/Pagination";
 import SearchBar from "../../components/SearchBar";
 import { applyFilters, countFilters } from "../../components/FilterPanel";
-import { addDays, fmtDate, csvName } from "../../utils/helpers";
+import { addDays, fmtDate, csvName, byId } from "../../utils/helpers";
 
 /* ---- sample data ---- */
 const bk = (id, customer, from, to, vehicle, driver, d, travelTime, amount, advance, paid, discount, status, notes) => ({
@@ -57,7 +57,7 @@ export default function PaymentHistory() {
     const t = q.trim().toLowerCase();
     return applyFilters(paymentHistory.map((r) => ({ ...r, iso: toIso(r.date) })), filterDefs, fv, fMode)
       .filter((r) => !t || JSON.stringify(r).toLowerCase().includes(t))
-      .sort((a, b) => b.iso.localeCompare(a.iso) || b.id.localeCompare(a.id));
+      .sort((a, b) => a.iso.localeCompare(b.iso) || byId(a, b));
   }, [fv, fMode, q]);
 
   const { rows: pageRows, pager } = usePagination(rows);
@@ -110,12 +110,13 @@ export default function PaymentHistory() {
         <div className="zscroll">
           <table className="ztable">
             <thead>
-              <tr><th><History size={15} />Receipt No</th><th>Date</th><th>Booking</th><th>Customer</th><th>Type</th><th>Mode</th><th>Reference</th><th>Received By</th><th style={{ textAlign: "right" }}>Amount</th></tr>
+              <tr><th className="idcol">SL No</th><th><History size={15} />Receipt No</th><th>Date</th><th>Booking</th><th>Customer</th><th>Type</th><th>Mode</th><th>Reference</th><th>Received By</th><th style={{ textAlign: "right" }}>Amount</th></tr>
             </thead>
             <tbody>
               {pageRows.map((r) => (
                 <tr key={r.id}>
-                  <td className="idcol"><span className="zchip">{r.id}</span></td>
+                  <td className="idcol">{rows.indexOf(r) + 1}</td>
+                  <td><span className="zchip">{r.id}</span></td>
                   <td>{r.date}</td>
                   <td>{r.booking}</td>
                   <td className="prim"><b>{r.customer}</b></td>
@@ -126,7 +127,7 @@ export default function PaymentHistory() {
                   <td style={{ textAlign: "right", fontWeight: 600 }}>{money(r.amount)}</td>
                 </tr>
               ))}
-              {!rows.length && <tr><td className="zempty" colSpan={9}>No payments found</td></tr>}
+              {!rows.length && <tr><td className="zempty" colSpan={10}>No payments found</td></tr>}
             </tbody>
           </table>
         </div>

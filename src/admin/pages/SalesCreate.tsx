@@ -1,11 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import SalesForm from "../../components/SalesForm";
-import QuotationLetter from "../../components/QuotationLetter";
 import InvoiceLetter from "../../components/InvoiceLetter";
 import { QUOTE_VEHICLES } from "../../redux/stores/salesStore";
 import { toast } from "../../components/Toast";
 import { useStore } from "../../redux/stores/masterStore";
-import { quotationStore, invoiceStore } from "../../redux/stores/salesStore";
+import { invoiceStore } from "../../redux/stores/salesStore";
 import { isoDay, nextNumericId } from "../../redux/stores/fleetStore";
 import { addDays, fmtDate } from "../../utils/helpers";
 
@@ -39,29 +37,6 @@ const ITEM_NAMES = [
 
 const useCustomers = (rows) => [...new Set([...companies.map((c) => c.name), ...rows.map((r) => r.customer)].filter(Boolean))].sort();
 const nextNo = (rows, key, prefix, base) => `${prefix}-${Math.max(base, ...rows.map((r) => Number(String(r[key] || "").replace(/\D/g, "")) || 0)) + 1}`;
-
-export function QuotationCreate() {
-  const nav = useNavigate();
-  const rows = useStore(quotationStore);
-  const customers = useCustomers(rows);
-  const onSave = async (d) => {
-    const addr = [d.address, d.state, d.pincode].filter(Boolean).join(", ");
-    const row = {
-      id: nextNumericId(rows), quoteNo: nextNo(rows, "quoteNo", "QT", 1000), customer: d.customer, contact: "", email: "",
-      date: d.date, validTill: isoDay(30), title: "", subject: d.subject, service: "Monthly Contract", vehicleType: d.rows.map((r) => r.vehicleType).join(", "),
-      route: d.subject, place: d.place, address: addr, vehicleRows: d.rows, dieselPrice: d.diesel,
-      amount: d.amount, gstPct: 18, discount: 0, total: d.amount, status: d.status,
-      notes: d.terms.join("\n"), terms: d.terms, payTerms: [],
-    };
-    quotationStore.set((r) => [row, ...r]);
-    toast.success(d.status === "Draft" ? "Quotation saved as draft" : "Quotation created");
-    nav("/quotations");
-  };
-  return (
-    <QuotationLetter customers={customers} vehicleTypes={QUOTE_VEHICLES} listPath="/quotations" onSave={onSave}
-      nextNumber={nextNo(rows, "quoteNo", "QT", 1000)} initial={{ date: isoDay(0) }} />
-  );
-}
 
 export function InvoiceCreate() {
   const nav = useNavigate();

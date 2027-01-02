@@ -175,7 +175,7 @@ export const AdvancePaymentsPage = () => (
       { key: "booking", label: "Booking", type: "select", options: bookings.map((b) => b.id), required: true, half: true,
         autofill: (id) => { const b = bookings.find((x) => x.id === id); return b ? { customer: b.customer } : {}; } },
       { key: "customer", label: "Customer Name", required: true, half: true },
-      { key: "date", label: "Date", type: "date", required: true, half: true },
+      { key: "date", label: "Date", type: "date", required: true, half: true, maxToday: true },
       { key: "amount", label: "Advance Amount (₹)", type: "number", required: true, half: true },
       { key: "mode", label: "Payment Mode", type: "select", options: ["UPI", "Cash", "Bank Transfer", "Cheque", "Card"], required: true, half: true },
       { key: "reference", label: "Reference No", placeholder: "UPI / cheque / txn no", half: true },

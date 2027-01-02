@@ -43,7 +43,19 @@ export const menu: any[] = [
 
     ],
   },
-  { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] }, { label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"), { label: "Spare Drivers", to: "/drivers/spare", icon: UsersRound }, { label: "Driver Assignments", to: "/drivers/assignments", icon: UsersRound }, { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }] },
+  {
+    label: "Vehicles",
+    icon: Car,
+    children: [
+      ...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new"),
+      { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck },
+    ],
+  }, {
+    label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"),
+    { label: "Spare Drivers", to: "/drivers/spare", icon: UsersRound },
+    { label: "Driver Assignments", to: "/drivers/assignments", icon: UsersRound },
+    ]
+  },
   { label: "Trips", icon: Navigation, children: manageAdd({ label: "Trips", to: "/trips" }, "Trip") },
   {
     label: "Expenses", icon: Receipt, children: [
@@ -62,6 +74,15 @@ export const menu: any[] = [
       ...manageAdd({ label: "Challans", to: "/challans" }, "Challan")
     ]
   },
+  {
+    label: "Bookings",
+    icon: CalendarCheck,
+    children: [
+      { label: "Add Booking", to: "/bookings/add", icon: CalendarPlus },
+      { label: "Manage Bookings", to: "/bookings", icon: CalendarCheck },
+    ],
+  },
+  { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company", "/companies/new")] },
 
   { to: "/leaves", label: "Leaves", icon: CalendarMinus }, { label: "Quotations", icon: FileText, children: manageAdd({ label: "Quotations", to: "/quotations" }, "Quotation", "/quotations/add") },
   {
@@ -75,9 +96,7 @@ export const menu: any[] = [
 
   { label: "Invoices", icon: FileSpreadsheet, children: manageAdd({ label: "Invoices", to: "/invoices" }, "Invoice", "/invoices/add") },
   { label: "Payslips", icon: ReceiptText, children: manageAdd({ label: "Payslips", to: "/payslips" }, "Payslip", "/payslips/add") },
-  { label: "Companies", icon: Building2, children: [...manageAdd({ label: "Companies", to: "/companies" }, "Company", "/companies/new")] },
   { label: "Purchases", icon: ShoppingCart, children: manageAdd({ label: "Purchases", to: "/purchases" }, "Purchase") },
-  { label: "Bookings", icon: CalendarCheck, children: manageAdd({ label: "Bookings", to: "/bookings" }, "Booking") },
   {
     label: "Payments", icon: CreditCard, children: [
       ...manageAdd({ label: "Payments", to: "/payments" }, "Payment"),

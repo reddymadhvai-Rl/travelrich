@@ -3,11 +3,11 @@ import PlaceSearch from "./PlaceSearch";
 export const locationText = (v: any) => v?.site || "N/A";
 
 /* Company location site: Google place search (uses GOOGLE_MAPS_API_KEY from config) + map preview */
-export default function LocationPicker({ value, onChange, bias }: any) {
+export default function LocationPicker({ value, onChange, bias, invalid }: any) {
     const v = value?.site !== undefined ? value : { site: "", lat: "", lon: "" };
     return (
         <div>
-            <PlaceSearch id="ef_location" value={v.site} bias={bias} maxLength={100} placeholder="Search company location"
+            <PlaceSearch id="ef_location" value={v.site} bias={bias} maxLength={100} invalid={invalid && !v.lat} placeholder="Search company location"
                 onChange={(site: string) => onChange({ site, lat: "", lon: "" })}
                 onPick={(p: any) => onChange({ site: p.name, lat: p.lat, lon: p.lon })} />
             {v.lat && (

@@ -28,6 +28,7 @@ import { getAllStates, createState, updateState, deleteState } from "./slices/ma
 
 import { getAllBookings, createBooking, updateBooking, deleteBooking } from "./slices/bookingSlice";
 import { getAllPackageTypes, createPackageType, updatePackageType, deletePackageType } from "./slices/master/packageTypeSlice";
+import { getAllQuotations, createQuotation, updateQuotation, deleteQuotation } from "./slices/quotationSlice";
 import { getAllBookingStatuses } from "./slices/master/bookingStatusSlice";
 import { getAllSeatingCapacities, createSeatingCapacity, updateSeatingCapacity, deleteSeatingCapacity } from "./slices/master/seatingCapacitySlice";
 import { getAllTaxStatements, createTaxStatement, updateTaxStatement, deleteTaxStatement } from "./slices/master/taxSlice";
@@ -36,6 +37,7 @@ import { getAllTaxStatements, createTaxStatement, updateTaxStatement, deleteTaxS
 export const masterActions: Record<string, any> = {
   seatingCapacity: { fetchAll: getAllSeatingCapacities, create: createSeatingCapacity, update: updateSeatingCapacity, remove: deleteSeatingCapacity },
   taxStatements: { fetchAll: getAllTaxStatements, create: createTaxStatement, update: updateTaxStatement, remove: deleteTaxStatement },
+  quotations: { fetchAll: getAllQuotations, create: createQuotation, update: updateQuotation, remove: deleteQuotation },
   bookings: { fetchAll: getAllBookings, create: createBooking, update: updateBooking, remove: deleteBooking },
   packageTypes: { fetchAll: getAllPackageTypes, create: createPackageType, update: updatePackageType, remove: deletePackageType },
   bookingStatus: { fetchAll: getAllBookingStatuses },

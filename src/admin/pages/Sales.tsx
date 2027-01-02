@@ -1,10 +1,10 @@
 import {
-  FileText, FilePen, Send, CircleCheck, Hourglass, Ban, Hash, Building2, Phone, Mail, CalendarDays, IndianRupee,
-  Route, Tag, Activity, Truck, Receipt, AlertCircle, Wallet, CreditCard, Percent,
+  FileText, CircleCheck, Hourglass, Ban, Hash, Building2, CalendarDays, IndianRupee,
+  Route, Tag, Activity, Receipt, AlertCircle, Wallet, CreditCard, Percent,
 } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import {
-  quotationStore, invoiceStore, SERVICE_TYPES, QUOTE_VEHICLES, QUOTE_STATUS, GST_RATES, INVOICE_STATUS, INVOICE_PAY_MODES, withTax,
+  invoiceStore, GST_RATES, INVOICE_STATUS, INVOICE_PAY_MODES, withTax,
 } from "../../redux/stores/salesStore";
 import { num } from "../../redux/stores/fleetStore";
 import { vUnique, vParty, vMobileReq, vOptEmail, vAmount, vRef, vGstin, vMaxLen, vDateOrder } from "../../common/validation";
@@ -21,11 +21,6 @@ const salesRules = (f) => ({
   discount: vAmount(f.discount, "Discount") || (Number(f.discount || 0) > Number(f.amount || 0) ? "Discount cannot exceed the amount" : ""),
   notes: vMaxLen(f.notes, 500, "Notes"),
 });
-const validateQuotation = (f, editId, all) => ({
-  ...salesRules(f),
-  quoteNo: vRef(f.quoteNo, "Quotation number", { required: true, max: 20 }) || vUnique(f.quoteNo, all.filter((x) => x.id !== editId).map((x) => x.quoteNo), "Quotation number"),
-  validTill: vDateOrder(f.date, f.validTill, "Valid till date", "quotation date"),
-});
 const validateInvoice = (f, editId, all) => ({
   ...salesRules(f),
   invoiceNo: vRef(f.invoiceNo, "Invoice number", { required: true, max: 20 }) || vUnique(f.invoiceNo, all.filter((x) => x.id !== editId).map((x) => x.invoiceNo), "Invoice number"),
@@ -37,44 +32,23 @@ const gstOptions = GST_RATES.map(String);
 /* form values come back as strings; GST is stored as a number */
 const total = (f) => withTax(f.amount, f.gstPct, f.discount);
 
-/* ======================= Quotations ======================= */
+/* ======================= Quotations (API) ======================= */
 export const QuotationsPage = () => (
   <DataPage
-    title="Quotations" singular="Quotation" idPrefix="QT" store={quotationStore} noDuplicate validate={validateQuotation} newPath="/quotations/add"
-    subtitle="Price quotes sent to customers – valid till date, amount and status"
-    tabs={[
-      { label: "All Quotations", icon: FileText },
-      { label: "Draft", icon: FilePen, test: (r) => r.status === "Draft" },
-      { label: "Sent", icon: Send, test: (r) => r.status === "Sent" },
-      { label: "Accepted", icon: CircleCheck, test: (r) => r.status === "Accepted" },
-    ]}
+    title="Quotations" singular="Quotation" idPrefix="QT" master="quotations" noDuplicate onlyFilters={["state"]}
+    newPath="/quotations/add" editPath={(r) => `/quotations/${r.id}/edit`} viewPath={(r) => `/quotations/${r.id}`}
+    subtitle="Price quotes sent to customers"
+    tabs={[{ label: "All Quotations", icon: FileText }]}
     columns={[
       { key: "id", label: "ID", id: true },
       { key: "quoteNo", label: "Quotation No", icon: Hash, primary: true },
       { key: "customer", label: "Customer", icon: Building2 },
       { key: "date", label: "Date", icon: CalendarDays, date: true },
-      { key: "validTill", label: "Valid Till", icon: CalendarDays, date: true },
-      { key: "service", label: "Service", icon: Truck },
-      { key: "total", label: "Total Amount", icon: IndianRupee, money: true },
-      { key: "status", label: "Status", icon: Activity, badge: true },
+      { key: "place", label: "Place", icon: Route },
+      { key: "state", label: "State", icon: Tag },
+      { key: "subject", label: "Subject", icon: FileText },
     ]}
-    fields={[
-      { key: "quoteNo", label: "Quotation Number", required: true, placeholder: "QT-1005", half: true },
-      { key: "customer", label: "Customer Name", required: true, half: true },
-      { key: "contact", label: "Contact Number", type: "tel", half: true },
-      { key: "email", label: "Email", type: "email", half: true },
-      { key: "date", label: "Quotation Date", type: "date", required: true, half: true },
-      { key: "validTill", label: "Valid Till", type: "date", required: true, half: true },
-      { key: "service", label: "Service Type", type: "select", options: SERVICE_TYPES, required: true, half: true },
-      { key: "vehicleType", label: "Vehicle Type", type: "select", options: QUOTE_VEHICLES, half: true },
-      { key: "route", label: "Route / Details", placeholder: "Hyderabad → Tirupati (3 days)" },
-      { key: "amount", label: "Amount (₹)", type: "number", required: true, half: true },
-      { key: "gstPct", label: "GST %", type: "select", options: gstOptions, default: "5", half: true },
-      { key: "discount", label: "Discount (₹)", type: "number", half: true },
-      { key: "total", label: "Total Amount (₹)", type: "number", compute: total, half: true },
-      { key: "status", label: "Status", type: "select", options: QUOTE_STATUS, default: "Draft", required: true, half: true },
-      { key: "notes", label: "Terms / Notes", type: "textarea" },
-    ]}
+    fields={[{ key: "state", label: "State", type: "select", options: [], filterSelect: true }]}
   />
 );
 
@@ -107,8 +81,8 @@ export const InvoicesPage = () => (
       { key: "customer", label: "Customer Name", required: true, half: true },
       { key: "gstin", label: "Customer GSTIN", placeholder: "36AABCT1234F1Z5", maxLength: 15, half: true },
       { key: "bookingRef", label: "Booking Ref", placeholder: "BK-1023", half: true },
-      { key: "date", label: "Invoice Date", type: "date", required: true, half: true },
-      { key: "dueDate", label: "Due Date", type: "date", required: true, half: true },
+      { key: "date", label: "Invoice Date", type: "date", required: true, half: true, maxToday: true },
+      { key: "dueDate", label: "Due Date", type: "date", required: true, half: true, minKey: "date" },
       { key: "amount", label: "Amount (₹)", type: "number", required: true, half: true },
       { key: "gstPct", label: "GST %", type: "select", options: gstOptions, default: "5", half: true },
       { key: "discount", label: "Discount (₹)", type: "number", half: true },

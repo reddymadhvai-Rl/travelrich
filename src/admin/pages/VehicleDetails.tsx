@@ -18,6 +18,7 @@ import rcptToll2 from "../../assets/images/receipts/toll-2.pdf";
 import rcptMaint3 from "../../assets/images/receipts/maintenance-3.png";
 import rcptFuel4 from "../../assets/images/receipts/fuel-4.pdf";
 import rcptAllow5 from "../../assets/images/receipts/allowance-5.png";
+import PageLoader from "../../components/Loader";
 
 /* ---- sample data ---- */
 const drivers = [
@@ -181,7 +182,7 @@ export default function VehicleDetails() {
     return { vBookings, vPayments, vExpenses, vTracking, vDrivers };
   }, [v]);
 
-  if (!v && !loaded) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
+  if (!v && !loaded) return <PageLoader label="Loading vehicle…" />;
   if (!v) {
     return (
       <div className="zpage">

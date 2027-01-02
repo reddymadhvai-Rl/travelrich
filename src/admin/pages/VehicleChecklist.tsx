@@ -1,3 +1,4 @@
+import { byId } from "../../utils/helpers";
 import { useEffect, useState } from "react";
 import { Search, Plus, Pencil, Trash2, Eye, X, RefreshCw } from "lucide-react";
 import { useMasterRows } from "../../redux/stores/masterHooks";
@@ -80,10 +81,10 @@ export default function VehicleChecklistPage() {
             </div>
             <div className="vc-table-wrap">
               <table className="vc-table">
-                <thead><tr>{["S.No", "Title", "Role", "Frequency", "Checklist Time", "Items", "Responses", "Remarks", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+                <thead><tr>{["SL No", "Title", "Role", "Frequency", "Checklist Time", "Items", "Responses", "Remarks", "Status", "Actions"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
                 <tbody>
                   {!filtered.length && <tr><td colSpan={10} className="vc-empty">{loading ? "Loading..." : "No checklists found"}</td></tr>}
-                  {filtered.map((r, i) => (
+                  {[...filtered].sort(byId).map((r, i) => (
                     <tr key={r.id}>
                       <td>{i + 1}</td><td><b>{r.title}</b></td><td>{r.roleTypeLabel}</td><td>{r.frequencyLabel}</td>
                       <td>{r.checklistTimeLabel}</td><td>{r.itemCount}</td><td>{r.responseCount}</td><td>{r.remarks || "-"}</td>

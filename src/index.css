@@ -4429,3 +4429,30 @@ tr.att-sel td {
   display: flex;
   align-items: center;
 }
+
+/* Field errors everywhere: red border on the control, message below it */
+.vf-err:not(.zf-custom) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.vf-err:not(.zf-custom) select,
+.vf-err:not(.zf-custom) textarea,
+.vf-err:not(.zf-custom) .vf-file,
+.vf-err:not(.zf-custom) .zfile-drop,
+.vf-err:not(.zf-custom) .zrte,
+.sf .sf-err input,
+.sf .sf-err select,
+.sf .sf-err textarea,
+.sf .ql-table input[aria-invalid="true"],
+.sf .ql-table select[aria-invalid="true"],
+.sf table input[aria-invalid="true"],
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: #e0314b !important;
+}
+
+.cell-err {
+  display: block;
+  color: #e0314b;
+  font-size: 11px;
+  margin-top: 3px;
+  white-space: normal;
+}

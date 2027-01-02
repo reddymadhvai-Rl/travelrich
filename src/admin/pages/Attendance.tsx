@@ -61,12 +61,13 @@ export function TodayAttendance() {
   }, [date, dispatch]);
 
   const count = (st) => rows.filter((r) => r.status === st).length;
-  const leaveAbsent = sum.onLeave + sum.absent;
+  const num = (v) => Number(v) || 0; // no data -> 0
+  const leaveAbsent = num(sum.onLeave) + num(sum.absent);
   const cards = [
-    { label: "Total Staff", value: sum.total, icon: Users, cls: "fin-blue" },
-    { label: "Present", value: sum.present, icon: UserCheck, cls: "fin-green" },
-    { label: "On Leave", value: sum.onLeave, icon: UserMinus, cls: "fin-peach" },
-    { label: "Absent", value: sum.absent, icon: UserX, cls: "fin-lav" },
+    { label: "Total Staff", value: num(sum.total), icon: Users, cls: "fin-blue" },
+    { label: "Present", value: num(sum.present), icon: UserCheck, cls: "fin-green" },
+    { label: "On Leave", value: num(sum.onLeave), icon: UserMinus, cls: "fin-peach" },
+    { label: "Absent", value: num(sum.absent), icon: UserX, cls: "fin-lav" },
   ];
   const tabs = [
     ["All", `All (${rows.length})`],
@@ -109,9 +110,9 @@ export function TodayAttendance() {
                   <td><div className="cell-flex"><Avatar r={r} /><div><b>{r.name}</b>{r.empId && <small className="att-sub">{r.empId}</small>}</div></div></td>
                   <td>{r.role}{r.designation && <small className="att-sub">{r.designation}</small>}</td>
                   <td>{r.phone || "N/A"}</td>
-                  <td>{r.in ? <span className="badge b-green"><Clock size={11} /> {r.in}</span> : "N/A"}</td>
-                  <td>{r.out ? <span className="badge b-gray"><Clock size={11} /> {r.out}</span> : "N/A"}</td>
-                  <td>{r.hours || "N/A"}</td>
+                  <td>{r.in ? <span className="badge b-green"><Clock size={11} /> {r.in}</span> : "0"}</td>
+                  <td>{r.out ? <span className="badge b-gray"><Clock size={11} /> {r.out}</span> : "0"}</td>
+                  <td>{r.hours || "0"}</td>
                   <td><span className={`badge ${statusCls[r.status]}`}>{r.status}</span></td>
                 </tr>
               ))}
@@ -143,19 +144,26 @@ export function AddAttendance() {
     const cur = who ? getRecord(who, date) : null;
     return { emp, date, status: cur?.status || "Present", in: cur?.in || "", out: cur?.out || "", remarks: cur?.remarks || "" };
   };
-  const set = (k, v) => setF((p) => (k === "emp" || k === "date" ? load(k === "emp" ? v : p.emp, k === "date" ? v : p.date) : { ...p, [k]: v }));
+  const [errors, setErrors] = useState<any>({});
+  const set = (k, v) => {
+    setErrors((p) => (k === "emp" || k === "date" ? {} : { ...p, [k]: "" }));
+    setF((p) => (k === "emp" || k === "date" ? load(k === "emp" ? v : p.emp, k === "date" ? v : p.date) : { ...p, [k]: v }));
+  };
+  const errText = (k) => errors[k] && <small className="zerr" role="alert">{errors[k]}</small>;
+  const cls = (k) => `zf ${errors[k] ? "vf-err" : ""}`;
 
   const save = (e) => {
     e.preventDefault();
-    if (!f.date) return toast.error("Select a date");
-    if (f.date > todayIso()) return toast.error("Attendance cannot be marked for a future date");
-    if (f.status === "Present") {
-      const bad = vTimeText(f.in, "Check-in time") || vTimeText(f.out, "Check-out time");
-      if (bad) return toast.error(bad);
-      if (f.in && f.out && timeToMin(f.out) <= timeToMin(f.in)) return toast.error("Check-out time must be after check-in time");
-    }
-    const remarksErr = vMaxLen(f.remarks, 100, "Remarks");
-    if (remarksErr) return toast.error(remarksErr);
+    const present = f.status === "Present";
+    const er: any = {
+      emp: f.emp ? "" : "Employee is required",
+      date: !f.date ? "Date is required" : f.date > todayIso() ? "Attendance cannot be marked for a future date" : "",
+      in: present ? vTimeText(f.in, "Check-in time") : "",
+      out: present ? vTimeText(f.out, "Check-out time") || (f.in && f.out && timeToMin(f.out) <= timeToMin(f.in) ? "Check-out time must be after check-in time" : "") : "",
+      remarks: vMaxLen(f.remarks, 100, "Remarks"),
+    };
+    setErrors(er);
+    if (Object.values(er).some(Boolean)) return;
     setRecord(f.emp, f.date, { status: f.status, in: f.status === "Present" ? f.in || nowTime() : "", out: f.status === "Present" ? f.out : "", remarks: f.remarks });
     toast.success("Attendance saved");
   };
@@ -166,20 +174,20 @@ export function AddAttendance() {
     <div className="att-add-grid">
       <form className="panel" onSubmit={save} noValidate>
         <h3 className="att-h"><CalendarDays size={17} /> Add Attendance</h3>
-        <div className="zf att-f"><label>Employee<span className="zreq">*</span></label><StaffSelect value={f.emp} onChange={(v) => set("emp", v)} /></div>
+        <div className={`${cls("emp")} att-f`}><label>Employee<span className="zreq">*</span></label><StaffSelect value={f.emp} onChange={(v) => set("emp", v)} />{errText("emp")}</div>
         <div className="zrow2 att-f">
-          <div className="zf"><label>Date<span className="zreq">*</span></label><DateField value={f.date} max={todayIso()} clearable={false} onChange={(v) => set("date", v)} /></div>
+          <div className={cls("date")}><label>Date<span className="zreq">*</span></label><DateField value={f.date} max={todayIso()} clearable={false} onChange={(v) => set("date", v)} />{errText("date")}</div>
           <div className="zf"><label>Status<span className="zreq">*</span></label>
             <select value={f.status} onChange={(e) => set("status", e.target.value)}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
           </div>
         </div>
         {f.status === "Present" && (
           <div className="zrow2 att-f">
-            <div className="zf"><label>Check-in</label><input value={f.in} placeholder="09:00 AM" onChange={(e) => set("in", e.target.value)} /></div>
-            <div className="zf"><label>Check-out</label><input value={f.out} placeholder="06:00 PM" onChange={(e) => set("out", e.target.value)} /></div>
+            <div className={cls("in")}><label>Check-in</label><input value={f.in} placeholder="09:00 AM" onChange={(e) => set("in", e.target.value)} />{errText("in")}</div>
+            <div className={cls("out")}><label>Check-out</label><input value={f.out} placeholder="06:00 PM" onChange={(e) => set("out", e.target.value)} />{errText("out")}</div>
           </div>
         )}
-        <div className="zf att-f"><label>Remarks</label><input value={f.remarks} maxLength={100} placeholder="Optional note" onChange={(e) => set("remarks", e.target.value)} /></div>
+        <div className={`${cls("remarks")} att-f`}><label>Remarks</label><input value={f.remarks} maxLength={100} placeholder="Optional note" onChange={(e) => set("remarks", e.target.value)} />{errText("remarks")}</div>
         <div className="att-form-btns">
           <button className="btn" type="submit"><Save size={15} /> Save Attendance</button>
           <button className="btn outline" type="button" onClick={() => nav("/attendance/today")}>Back to Today</button>

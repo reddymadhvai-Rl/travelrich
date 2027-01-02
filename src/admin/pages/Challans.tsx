@@ -54,7 +54,7 @@ export default function ChallansPage() {
       ]}
       fields={[
         { key: "challanNumber", label: "Challan Number", required: true, placeholder: "TS-CH-000000", half: true },
-        { key: "challanDate", label: "Challan Date", type: "date", iso: true, required: true, half: true },
+        { key: "challanDate", label: "Challan Date", type: "date", iso: true, required: true, half: true, maxToday: true },
         { key: "vehicle", label: "Vehicle Number", type: "select", options: vehicles.filter((v) => v.status !== "Inactive").map((v) => v.regNo), required: true, half: true },
         { key: "driver", label: "Driver Name", type: "select", options: drivers.map((d) => driverLabel(d, drivers)), required: true, half: true,
           autofill: (name) => ({ driverNo: driverIdNo(drivers.find((d) => driverLabel(d, drivers) === name)) }) },

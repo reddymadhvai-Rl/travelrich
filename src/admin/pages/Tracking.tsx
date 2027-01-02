@@ -137,7 +137,7 @@ export default function TrackingPage() {
           <table className="ztable">
             <thead>
               <tr>
-                <th className="idcol"><Hash size={15} />ID</th>
+                <th className="idcol"><Hash size={15} />SL No</th>
                 <th><Car size={15} />Vehicle</th>
                 <th><UserRound size={15} />Driver</th>
                 <th><MapPin size={15} />Current Location</th>
@@ -151,7 +151,7 @@ export default function TrackingPage() {
             <tbody>
               {pageRows.map((r) => (
                 <tr key={r.id}>
-                  <td className="idcol"><span className="zchip">TR-{r.id}</span></td>
+                  <td className="idcol"><span className="zchip">{list.indexOf(r) + 1}</span></td>
                   <td className="prim"><b>{r.vehicle}</b></td>
                   <td>{r.driver}</td>
                   <td>{r.location}</td>
@@ -318,6 +318,7 @@ export function TrackingMapPage() {
             <input
               list="trk-vehicles"
               value={qVehicle}
+              aria-invalid={!!searchErr}
               onChange={(e) => { setQVehicle(e.target.value); setSearchErr(""); }}
               onKeyDown={(e) => e.key === "Enter" && doSearch()}
               placeholder="Search vehicle"
@@ -340,7 +341,7 @@ export function TrackingMapPage() {
             />
           </div>
           <button className="zbtn" onClick={doSearch}><Search size={14} /> Search</button>
-          {searchErr && <small style={{ color: "#dc2626" }}>{searchErr}</small>}
+          {searchErr && <small className="zerr" role="alert" style={{ flexBasis: "100%" }}>{searchErr}</small>}
         </div>
       </div>
 

@@ -47,7 +47,10 @@ export default function PayrollSetupForm({ mode }: any) {
       out.push({ empId: r.empId, empName: r.empName, role: r.role, workingDays: d, salary: s, payStatus: r.payStatus });
     });
     setErr(x);
-    if (!out.length) return toast.error("Enter working days and salary for at least one employee");
+    if (!out.length) { // nothing typed at all: point at the first row
+      setErr({ ...x, "0workingDays": "Enter working days for at least one employee", "0salary": "Enter the salary" });
+      return;
+    }
     if (Object.keys(x).length) return;
 
     if (editing) {

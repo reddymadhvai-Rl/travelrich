@@ -1,3 +1,4 @@
+import { localToday } from "../../utils/helpers";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { UserRound, Phone, IdCard, Briefcase, History, PhoneCall, Landmark, ClipboardCheck, Package } from "lucide-react";
@@ -235,7 +236,7 @@ export default function ProfileForm() {
         {
           key: "password", label: "Password", required: passwordRequired, disabled: () => editId !== null, type: "password", placeholder: editId === null ? "Enter password (min 6 characters)" : "******",
           hint: editId === null ? "Used to log in" : "Password cannot be changed here"
-        }, { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => new Date().toISOString().slice(0, 10), onChange: (v) => ({ age: ageOf(v) }) },
+        }, { key: "dateOfBirth", label: "Date of Birth", required: true, type: "date", maxDate: () => localToday(), onChange: (v) => ({ age: ageOf(v) }) },
         { key: "age", label: "Age", required: true, compute: (f) => ageOf(f.dateOfBirth) },
         { key: "gender", label: "Gender", required: true, type: "select", options: GENDERS },
         { key: "bloodGroup", label: "Blood Group", required: true, type: "select", options: (f) => keep(bloodGroups, f.bloodGroup) },
@@ -283,7 +284,7 @@ export default function ProfileForm() {
         { key: "drivingLicenceNumber", label: "Driving Licence Number", required: licenceRequired, placeholder: "e.g. TS0920110012345", maxLength: 15, onChange: (v) => ({ drivingLicenceNumber: String(v).toUpperCase().replace(/[^A-Z0-9]/g, "") }) },
         { key: "drivingLicenceFile", label: "Driving Licence Document", required: licenceRequired, type: "file" },
         { key: "drivingLicenceType", label: "Driving Licence Type", required: licenceRequired, type: "select", options: (f) => keep(licenseTypes, f.drivingLicenceType) },
-        { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: licenceRequired, type: "date", hint: "For Transport & Non Transport, as applicable" },
+        { key: "drivingLicenceExpiry", label: "Driving Licence Expiry Date", required: licenceRequired, type: "date", hint: "For Transport & Non Transport, as applicable", minDate: (f) => (f.drivingLicenceExpiry && f.drivingLicenceExpiry < localToday() ? f.drivingLicenceExpiry : localToday()) },
         { key: "badgeNumber", label: "Badge Number", required: false, placeholder: "Enter badge number", visible: isDriverType },
       ]
     },
@@ -342,17 +343,17 @@ export default function ProfileForm() {
     },
     {
       icon: ClipboardCheck, title: "8. Onboarding", fields: [
-        { key: "inductionDate", label: "Date of Induction", required: true, type: "date", hint: "Name & designation of authorised person" },
+        { key: "inductionDate", label: "Date of Induction", required: true, type: "date", maxDate: () => localToday(), hint: "Name & designation of authorised person" },
         { key: "authorisedPerson", label: "Authorised Person Name", required: true, placeholder: "Enter name" },
         { key: "authorisedPersonDesignation", label: "Designation", required: true, placeholder: "Enter designation" },
-        { key: "approvedDate", label: "Approved Date", required: true, type: "date" },
+        { key: "approvedDate", label: "Approved Date", required: true, type: "date", maxDate: () => localToday() },
         { key: "approvedBy", label: "Approved By", required: true, placeholder: "Enter name" },
       ]
     },
     {
       icon: Package, title: "9. Office Kit", fields: [
-        { key: "uniformHandoverDate", label: "Uniform (2 pairs) – Date of Handover", required: true, type: "date" },
-        { key: "idCardHandoverDate", label: "ID Card – Date of Handover", required: true, type: "date" },
+        { key: "uniformHandoverDate", label: "Uniform (2 pairs) – Date of Handover", required: true, type: "date", maxDate: () => localToday() },
+        { key: "idCardHandoverDate", label: "ID Card – Date of Handover", required: true, type: "date", maxDate: () => localToday() },
         { key: "medicalCertificateFile", label: "Medical Certificate", required: false, type: "file", hint: "Validity: 6/12 months" },
         { key: "policeVerificationFile", label: "Police Verification Certificate", required: false, type: "file", hint: "Validity: 1 year" },
         { key: "status", label: "Status", required: true, type: "select", options: ["Active", "Inactive"] },

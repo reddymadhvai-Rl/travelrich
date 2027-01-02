@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import SearchSelect from "../../components/Select";
 import { Menu } from "../../components/DataPage";
-import { toMobile, validateVehicle } from "../../common/validation";
+import { localToday } from "../../utils/helpers";
+import { toMobile, validateVehicle, vehicleDetailRules, vVehicleDoc } from "../../common/validation";
 import { statusText } from "../../utils/helpers";
 import { useMasterRows } from "../../redux/stores/masterHooks";
 import SeatingSelect from "../../components/SeatingSelect";
@@ -23,6 +24,7 @@ import FilePreview from "../../components/FilePreview";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getVehicleById } from "../../redux/slices/vehicleSlice";
 import { vehicleApi } from "../../redux/api/vehicleApi";
+import PageLoader from "../../components/Loader";
 
 /* Wire this to your auth/role check. Sections marked "Top Management only" are hidden when false. */
 const IS_TOP_MANAGEMENT = true;
@@ -128,11 +130,6 @@ const BLANK = {
   ...provBlank, ...washBlank,
 };
 
-const NUM = [
-  "loanAmount", "emiTenure", "balanceMonths", "emiAmount", "emiDeductionDate", "outstandingPrincipal",
-  "assetValue", "insurancePremium", "monthlyRental",
-];
-
 /* ISO yyyy-mm-dd <-> local Date (avoids timezone shifts) */
 const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : null);
 const toIso = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "");
@@ -182,7 +179,7 @@ export default function VehicleForm() {
     if (id && !vehicle && (loaded || error)) dispatch(getVehicleById(id)).finally(() => setTried(id));
   }, [id, !!vehicle, loaded, error]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (id && !vehicle && tried !== id) return <div className="zpage"><div className="zcard vf-empty">Loading vehicle…</div></div>;
+  if (id && !vehicle && tried !== id) return <PageLoader label="Loading vehicle…" />;
   return <VehicleFormInner key={id || visit} vehicle={vehicle} />;
 }
 
@@ -273,7 +270,10 @@ function VehicleFormInner({ vehicle }: any) {
 
   const onFile = (k) => (e) => {
     const f = e.target.files?.[0];
-    if (f) set(k, f);
+    if (!f) return;
+    const bad = vVehicleDoc(f);
+    if (bad) { setErrors((p) => ({ ...p, [k]: bad })); return; }
+    set(k, f);
   };
   const onImage = (k) => (e) => {
     const f = e.target.files?.[0];
@@ -304,13 +304,8 @@ function VehicleFormInner({ vehicle }: any) {
   const validate = (tabs: string[]) => {
     const e: any = {};
     shown.filter(([k]) => tabs.includes(fieldSec[k])).forEach(([k, l]) => { if (!String(form[k] ?? "").trim()) e[k] = `${l.replace(/\s*\(.*?\)/g, "")} is required`; });
-    if (form.ownerContact && !/^\d{10}$/.test(form.ownerContact.replace(/\D/g, "").slice(-10)))
-      e.ownerContact = "Enter a valid 10-digit contact number";
-    if (form.insuranceStart && form.insuranceExpiry && form.insuranceExpiry < form.insuranceStart) e.insuranceExpiry = "Expiry is before start date";
-    if (form.emiTenure !== "" && form.balanceMonths !== "" && Number(form.balanceMonths) > Number(form.emiTenure)) e.balanceMonths = "Cannot exceed EMI tenure";
-    if (form.emiDeductionDate !== "" && (Number(form.emiDeductionDate) < 1 || Number(form.emiDeductionDate) > 31)) e.emiDeductionDate = "Enter a day between 1 and 31";
-    NUM.forEach((k) => { if (form[k] !== "" && Number(form[k]) < 0) e[k] = "Must be 0 or more"; });
-    if (isCompany && Number(form.assetValue) > 9999999999) e.assetValue = "Cannot be more than 9999999999";
+    /* format rules for the other tabs – a "required" message set above is kept */
+    Object.entries(vehicleDetailRules(form)).forEach(([k, m]) => { if (!e[k]) e[k] = m; });
     /* Basic Vehicle Information: one set of rules (common/validation.ts) */
     if (tabs.includes("basic")) {
       Object.entries(validateVehicle(form, vehicles.filter((v) => v.id !== existing?.id))).forEach(([k, m]) => {
@@ -318,7 +313,7 @@ function VehicleFormInner({ vehicle }: any) {
       });
     }
     /* only report problems on the tabs being saved */
-    Object.keys(e).forEach((k) => { if (!tabs.includes(fieldSec[k] || "basic")) delete e[k]; });
+    Object.keys(e).forEach((k) => { if (!tabs.includes(fieldSec[k])) delete e[k]; });
     return e;
   };
 
@@ -399,9 +394,22 @@ function VehicleFormInner({ vehicle }: any) {
     setSaving(false);
   };
 
+  /* checks one typed field when the user leaves it */
+  const touch = (k) => { if (String(form[k] ?? "").trim()) setErrors((p) => ({ ...p, [k]: validate([tab])[k] })); };
+
   /* field helper
      props.optional -> not mandatory (no asterisk, skipped in validation)
      props.disabled -> not mandatory either */
+  /* expiry / valid-until: no past days (an already expired saved date stays selectable)
+     registration, handover, inspection, induction, maintenance: no future days */
+  const minDay = (k) => {
+    if (!/Expiry$|^faValid_/.test(k)) return undefined;
+    const today = toDate(localToday())!;
+    const cur = toDate(form[k]);
+    return cur && cur < today ? cur : today;
+  };
+  const maxDay = (k) => (/^(regDate|inductionDate|toolsInspectionDate|aidInspectionDate)$|^toolDate_|^m_/.test(k) ? new Date() : undefined);
+
   const F = (k, label, props: any = {}) => {
     fieldSec[k] = curSec;
     if (!props.disabled && !props.optional) shown.push([k, label]);
@@ -434,6 +442,7 @@ function VehicleFormInner({ vehicle }: any) {
             dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy" isClearable={!props.disabled} disabled={props.disabled} autoComplete="off"
             showIcon toggleCalendarOnIconClick
             showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown yearDropdownItemNumber={40}
+            minDate={minDay(k)} maxDate={maxDay(k)}
             wrapperClassName="vf-dp" />
         ) : props.render ? (
           props.render
@@ -448,11 +457,11 @@ function VehicleFormInner({ vehicle }: any) {
               onChange={(v) => set(k, v)} />
           )
         ) : props.textarea ? (
-          <textarea id={`v_${k}`} rows={2} value={form[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} />
+          <textarea id={`v_${k}`} rows={2} value={form[k]} placeholder={ph} maxLength={props.maxLength} onBlur={() => touch(k)} onChange={(e) => set(k, e.target.value)} />
         ) : (
           <input id={`v_${k}`} type={props.type || "text"} value={form[k]} placeholder={ph}
             min={props.type === "number" ? 0 : undefined} step={props.step}
-            disabled={props.disabled} readOnly={props.readOnly} inputMode={props.type === "tel" ? "numeric" : undefined} onChange={(e) => set(k, props.type === "tel" ? toMobile(e.target.value) : e.target.value)} />
+            disabled={props.disabled} readOnly={props.readOnly} inputMode={props.type === "tel" ? "numeric" : undefined} maxLength={props.maxLength} onBlur={() => touch(k)} onChange={(e) => set(k, props.type === "tel" ? toMobile(e.target.value) : props.upper ? e.target.value.toUpperCase() : e.target.value)} />
         )}
         {props.hint && <small className="vf-hint">{props.hint}</small>}
         {errors[k] && <small className="zerr">{errors[k]}</small>}
@@ -540,7 +549,7 @@ function VehicleFormInner({ vehicle }: any) {
         {/* 1–9 */}
         <Section active={tab === "basic"}>
           {mark("basic")}
-          {F("regNo", "Vehicle Number", { required: true, placeholder: "TS09AB1234" })}
+          {F("regNo", "Vehicle Number", { required: true, placeholder: "TS09AB1234", upper: true, maxLength: 15 })}
           {F("make", "Vehicle Make / Maker's Name", { options: makeOptions })}
           {F("model", "Vehicle Model / Maker's Classification", {
             options: modelOptions,
@@ -550,8 +559,8 @@ function VehicleFormInner({ vehicle }: any) {
           {F("seatsId", "Seating Capacity (P+D)", { required: true, render: <SeatingSelect id="v_seatsId" value={form.seatsId} savedName={form.seats} onChange={(v) => set("seatsId", v)} /> })}
           {F("mfgMonth", "Month & Year of Manufacture", { type: "month", hint: ageText(form.mfgMonth) })}
           {F("regDate", "Date of Registration", { type: "date" })}
-          {F("chassisNo", "Chassis Number")}
-          {F("engineNo", "Engine Number")}
+          {F("chassisNo", "Chassis Number", { upper: true, maxLength: 17 })}
+          {F("engineNo", "Engine Number", { upper: true, maxLength: 25 })}
           {F("status", "Vehicle Status", { options: ["Active", "Inactive"] })}
         </Section>
 
@@ -561,7 +570,7 @@ function VehicleFormInner({ vehicle }: any) {
           {F("ownership", "Vehicle Ownership", { required: true, options: OWNERSHIP, native: true })}
           {F("ownerName", "Registered Owner Name")}
           {F("ownerContact", "Owner Contact Number", { type: "tel", placeholder: "10-digit mobile number" })}
-          {F("ownerAddress", "Owner Address", { textarea: true, wide: true })}
+          {F("ownerAddress", "Owner Address", { textarea: true, wide: true, maxLength: 250 })}
         </Section>
 
         {/* 14–22 */}
@@ -697,7 +706,7 @@ function VehicleFormInner({ vehicle }: any) {
             F(`toolDate_${k}`, `${l} – Handover Date`, { type: "date", disabled: form[`tool_${k}`] !== "Yes", optional: OPTIONAL_TOOLS.includes(k) || form[`tool_${k}`] !== "Yes" }),
           ])}
           {F("toolsInspectionDate", "Last Inspection Date", { type: "date" })}
-          {F("toolsRemarks", "Remarks", { textarea: true, wide: true })}
+          {F("toolsRemarks", "Remarks", { textarea: true, wide: true, maxLength: 500 })}
         </Section>
 
         {/* 60–71 */}
@@ -708,7 +717,7 @@ function VehicleFormInner({ vehicle }: any) {
             F(`faValid_${k}`, `${l} – Valid Until`, { type: "date", disabled: form[`fa_${k}`] !== "Yes", optional: form[`fa_${k}`] !== "Yes", hint: exp(`faValid_${k}`) }),
           ])}
           {F("aidInspectionDate", "Last Inspection Date", { type: "date" })}
-          {F("aidRemarks", "Remarks", { textarea: true, wide: true })}
+          {F("aidRemarks", "Remarks", { textarea: true, wide: true, maxLength: 500 })}
         </Section>
 
         {/* 72–79 */}

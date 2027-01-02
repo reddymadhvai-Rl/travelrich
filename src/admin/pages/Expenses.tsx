@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ClipboardCheck, ArrowRight, Tag, Layers, CalendarDays, IndianRupee, User, FileText, Receipt, Activity, Clock, CircleCheck, CircleX } from "lucide-react";
 import DataPage from "../../components/DataPage";
 import DateField from "../../components/DateField";
+import { localToday } from "../../utils/helpers";
 import ReviewDialog from "../../components/ReviewDialog";
 import { toast } from "../../components/Toast";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
@@ -80,7 +81,7 @@ export default function ExpensesPage() {
       <CalendarDays size={16} />
       <DateField id="exp_from" value={from} max={to || undefined} clearable={false} placeholder="From" onChange={(v) => v && changeRange(v, to)} />
       <ArrowRight size={14} />
-      <DateField id="exp_to" value={to} min={from || undefined} clearable={false} placeholder="To" onChange={(v) => v && changeRange(from, v)} />
+      <DateField id="exp_to" value={to} min={from || undefined} max={localToday()} clearable={false} placeholder="To" onChange={(v) => v && changeRange(from, v)} />
     </div>
   );
 

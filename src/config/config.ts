@@ -130,6 +130,8 @@ export const ENDPOINTS = {
   packageTypes: { ...crud("/admin/packageTypes"), getById: (id) => `/admin/packageTypes/getById/${id}` },
   bookingStatus: { list: "/admin/bookingStatus/list" }, // view only
   salaryTypes: crud("/admin/salaryTypes"),
+  /* Quotations: create, list (POST), getById/:id, update/:id, delete/:id */
+  quotations: { ...crud("/admin/quotations"), getById: (id) => `/admin/quotations/getById/${id}` },
   /* Seating Capacity and Tax Statement: create, list (POST), getById/:id, update/:id, delete/:id */
   seatingCapacity: { ...crud("/admin/seatingCapacity"), getById: (id) => `/admin/seatingCapacity/getById/${id}` },
   tax: { ...crud("/admin/tax"), getById: (id) => `/admin/tax/getById/${id}` },

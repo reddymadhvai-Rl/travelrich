@@ -28,9 +28,12 @@ export const validatePenalties = (value: any) => {
 };
 
 /* one line per penalty: clause + amount */
-export default function PenaltyRows({ value, onChange }: any) {
+export default function PenaltyRows({ value, onChange, invalid }: any) {
     const saved = toRows(value);
     const rows = saved.length ? saved : [emptyRow()];
+
+    const amountOk = (v: any) => /^\d+(\.\d{1,2})?$/.test(String(v ?? ""));
+    const bad = (wrong: boolean) => (invalid && wrong ? { ...box, borderColor: "#e0314b" } : box);
 
     const edit = (i: number, k: string, v: string) =>
         onChange(rows.map((r, n) => (n === i ? { ...r, [k]: k === "amount" ? decimal(v) : v } : r)));
@@ -41,11 +44,13 @@ export default function PenaltyRows({ value, onChange }: any) {
                 <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
                     <label style={{ ...field, flex: "2 1 240px" }}>
                         <span>Penalty Clause {i + 1} <span className="zreq">*</span></span>
-                        <input style={box} value={r.clause || ""} placeholder="Enter penalty clause" onChange={(e) => edit(i, "clause", e.target.value)} />
+                        <input style={bad(!r.clause?.trim())} value={r.clause || ""} placeholder="Enter penalty clause" onChange={(e) => edit(i, "clause", e.target.value)} />
+                        {invalid && !r.clause?.trim() && <small className="cell-err">Penalty clause is required</small>}
                     </label>
                     <label style={{ ...field, flex: "1 1 160px" }}>
                         <span>Amount (₹) <span className="zreq">*</span></span>
-                        <input style={box} inputMode="decimal" value={r.amount || ""} placeholder="Enter amount" onChange={(e) => edit(i, "amount", e.target.value)} />
+                        <input style={bad(!amountOk(r.amount))} inputMode="decimal" value={r.amount || ""} placeholder="Enter amount" onChange={(e) => edit(i, "amount", e.target.value)} />
+                        {invalid && !amountOk(r.amount) && <small className="cell-err">Enter a valid amount</small>}
                     </label>
                     <button type="button" className="zbtn ghost" style={{ height: 40 }} disabled={rows.length === 1}
                         onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove penalty ${i + 1}`}>

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Printer, RotateCcw, Save, List } from "lucide-react";
-import { toast } from "../../components/Toast";
 import { useStore } from "../../redux/stores/masterStore";
 import { payslipStore } from "../../redux/stores/teamStore";
 import { BLANK, SECTIONS, TYPES, PayslipSheet, calcPayslip, num, showsField } from "../../utils/payslipShared";
@@ -74,7 +73,7 @@ export default function PayslipGenerator() {
   };
 
   const print = () => {
-    if (!form.name.trim() || !form.month) { setErrors(validate()); toast.error("Enter the employee name and salary month first"); return; }
+    if (!form.name.trim() || !form.month) { setErrors(validate()); setTimeout(() => document.querySelector(".vf-err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0); return; }
     window.print();
   };
 

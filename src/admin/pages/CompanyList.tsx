@@ -16,12 +16,12 @@ const isEmpty = (v: any): boolean => {
 };
 
 /* SEZ Yes / No, with LUT No only for Yes: each takes one form column */
-function SezFields({ value, onChange }: any) {
+function SezFields({ value, onChange, invalid }: any) {
   const isSez = value?.isSez || "";
   const lutNo = value?.lutNo || "";
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 16, alignItems: "start" }}>
-      <select style={box} value={isSez} aria-label="SEZ company"
+      <select style={invalid && !isSez ? { ...box, borderColor: "#e0314b" } : box} value={isSez} aria-label="SEZ company" aria-invalid={!!invalid && !isSez}
         onChange={(e) => onChange({ isSez: e.target.value, lutNo: e.target.value === "Yes" ? lutNo : "" })}>
         <option value="">Select Yes / No</option>
         <option value="Yes">Yes</option>
@@ -34,7 +34,7 @@ function SezFields({ value, onChange }: any) {
           <label htmlFor="lutNo" style={{ position: "absolute", bottom: "calc(100% + 6px)", left: 0, fontSize: 14, whiteSpace: "nowrap" }}>
             <span>LUT No (SEZ companies only)<span style={{ color: "#e11d48" }}>*</span></span>
           </label>
-          <input id="lutNo" style={box} value={lutNo} placeholder="Enter LUT number"
+          <input id="lutNo" style={invalid && !lutNo.trim() ? { ...box, borderColor: "#e0314b" } : box} value={lutNo} placeholder="Enter LUT number" aria-invalid={!!invalid && !lutNo.trim()}
             onChange={(e) => onChange({ isSez, lutNo: e.target.value })} />
         </div>
       )}
@@ -69,18 +69,18 @@ export function useCompanyConfig() {
     { key: "email", label: "POC Mail IDs", placeholder: "a@company.com, b@company.com", half: true },
     { key: "gstNumber", label: "GST Details", placeholder: "36AABCT1234F1Z5", half: true, autofill: (v) => ({ gstNumber: String(v).toUpperCase() }) },
     { key: "address", label: "Company Address (Service Location)", type: "textarea" },
-    { key: "location", label: "Company Location ", type: "custom", render: (v, set) => <LocationPicker value={v} onChange={set} />, display: locationText },
+    { key: "location", label: "Company Location ", type: "custom", render: (v, set, invalid) => <LocationPicker value={v} onChange={set} invalid={invalid} />, display: locationText },
     { key: "codeLocation", label: "Code Location", half: true },
-    { key: "sez", label: "SEZ Company (Yes / No)", type: "custom", render: (v, set) => <SezFields value={v} onChange={set} />, display: (v) => (v?.isSez === "Yes" ? `Yes, LUT No: ${v.lutNo}` : v?.isSez || "N/A") },
+    { key: "sez", label: "SEZ Company (Yes / No)", type: "custom", render: (v, set, invalid) => <SezFields value={v} onChange={set} invalid={invalid} />, display: (v) => (v?.isSez === "Yes" ? `Yes, LUT No: ${v.lutNo}` : v?.isSez || "N/A") },
     { key: "pocDesignation", label: "Company POC Department / Designation", half: true },
     { key: "serviceSince", label: "Service Since", placeholder: "2013", half: true },
-    { key: "agreementDate", label: "Agreement Date", type: "date", half: true },
-    { key: "agreementValidity", label: "Agreement Valid Till", type: "date", half: true },
+    { key: "agreementDate", label: "Agreement Date", type: "date", half: true, maxToday: true },
+    { key: "agreementValidity", label: "Agreement Valid Till", type: "date", half: true, minKey: "agreementDate" },
     { key: "addendumDates", label: "Addendum Dates", half: true },
     { key: "dieselRate", label: "Agreement Diesel Rate (₹)", half: true },
     { key: "workingDays", label: "No. of Working Days", placeholder: "12/13/14 days (Tue, Wed, Thu)", half: true },
-    { key: "routes", label: "Assign Routes", type: "custom", render: (v, set) => <RouteRows value={v} onChange={set} />, display: routeText },
-    { key: "penaltyClauses", label: "Penalty Clauses", type: "custom", render: (v, set) => <PenaltyRows value={v} onChange={set} />, display: penaltyText },
+    { key: "routes", label: "Assign Routes", type: "custom", render: (v, set, invalid) => <RouteRows value={v} onChange={set} invalid={invalid} />, display: routeText },
+    { key: "penaltyClauses", label: "Penalty Clauses", type: "custom", render: (v, set, invalid) => <PenaltyRows value={v} onChange={set} invalid={invalid} />, display: penaltyText },
   ].map((f) => ({ ...f, required: true }));
 
   const validate = (f, editId, all) => {

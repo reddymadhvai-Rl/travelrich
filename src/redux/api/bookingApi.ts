@@ -71,7 +71,8 @@ export const toApi = (f: any) => ({
     : {
       billToType: 2,
       billToName: str(f.customer), billToAddress: str(f.customerAddress), billToGst: str(f.customerGst),
-      billToContact: str(f.customerPhone), billToEmail: str(f.customerEmail),
+      billToContact: str(f.customerPhone),
+      ...(str(f.customerEmail) ? { billToEmail: str(f.customerEmail) } : {}), // optional: "" is rejected
     }),
   startDate: f.date, startTime: f.startTime,
   endDate: f.endDate, ...(f.endTime ? { endTime: f.endTime } : {}),

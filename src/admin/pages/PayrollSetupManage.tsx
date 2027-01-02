@@ -21,7 +21,7 @@ export default function PayrollSetupManage() {
   const [fMode, setFMode] = useState<any>("all");
   const [confirm, setConfirm] = useState<any>(null);
 
-  const all = useMemo(() => [...saved].sort((a, b) => b.month.localeCompare(a.month)).map((r) => {
+  const all = useMemo(() => [...saved].sort((a, b) => a.month.localeCompare(b.month)).map((r) => {
     const paid = r.entries.filter((e) => e.payStatus === "Completed").length;
     return {
       ...r, monthLabel: showMonth(r.month), count: r.entries.length, paid,
@@ -60,7 +60,7 @@ export default function PayrollSetupManage() {
           <table className="ztable">
             <thead>
               <tr>
-                <th className="idcol">ID</th><th>Salary Month</th>
+                <th className="idcol">SL No</th><th>Salary Month</th>
                 <th style={{ textAlign: "right" }}>Employees</th>
                 <th>Payroll Setup Status</th><th className="actcol">Actions</th>
               </tr>
@@ -68,7 +68,7 @@ export default function PayrollSetupManage() {
             <tbody>
               {pageRows.map((r) => (
                 <tr key={r.id}>
-                  <td className="idcol"><span className="zchip">{r.id}</span></td>
+                  <td className="idcol"><span className="zchip">{list.indexOf(r) + 1}</span></td>
                   <td className="prim"><CalendarDays size={14} style={{ marginRight: 6, verticalAlign: "-2px", opacity: 0.6 }} />{r.monthLabel}</td>
                   <td style={{ textAlign: "right" }}>{r.count}</td>
                   <td className="zst"><span className={`zpill ${r.payStatus === "Completed" ? "st-teal" : "st-orange"}`}>{r.payStatus}</span></td>

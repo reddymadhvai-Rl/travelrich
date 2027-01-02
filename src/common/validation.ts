@@ -490,3 +490,110 @@ export const validateVehicle = (form, others = []) => ({
   engineNo: vEngine(form.engineNo) || vVehicleUnique(form.engineNo, others, (r) => r.engineNo, "This engine number"),
   status: vOneOf(form.status, ["Active", "Inactive"], "Vehicle status"),
 });
+
+/* =====================================================================
+   Vehicle form – every other tab
+   ===================================================================== */
+
+/* attachments on the vehicle form */
+export const VEHICLE_DOC_EXTS = ["pdf", "jpg", "jpeg", "png"];
+export const vVehicleDoc = (file: { name: string; size: number }, maxMb = 5) => {
+  const ext = String(file.name).split(".").pop()!.toLowerCase();
+  if (!VEHICLE_DOC_EXTS.includes(ext)) return "Only PDF, JPG or PNG files are allowed";
+  if (!file.size) return "This file is empty";
+  return file.size > maxMb * 1048576 ? `File must be smaller than ${maxMb} MB` : "";
+};
+
+/* yyyy-mm-dd between 1980 and 2100; past = true also rejects future dates */
+const vVehicleDate = (v: any, label: string, past = false) => {
+  const x = s(v);
+  if (!x) return "";
+  const d = new Date(`${x}T00:00:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x) || Number.isNaN(d.getTime()) || d.getFullYear() < 1980 || d.getFullYear() > 2100) return `Enter a valid ${label.toLowerCase()}`;
+  return past ? vNotFuture(x, label) : "";
+};
+
+/* Format rules only: empty values are skipped (the form marks its own mandatory fields).
+   Expired documents are allowed, so they can be recorded and alerted. Returns { field: message }. */
+export function vehicleDetailRules(f: any) {
+  const out: Record<string, string> = {};
+  const set = (k: string, msg: string) => { if (msg && !out[k]) out[k] = msg; };
+  const has = (k: string) => s(f[k]) !== "";
+  const test = (k: string, re: RegExp, msg: string) => set(k, !has(k) || re.test(s(f[k])) ? "" : msg);
+  const money = (k: string, label: string, positive = false) => set(k, vAmount(f[k], label, { positive, max: 999999999 }));
+  const whole = (k: string, label: string, min: number, max: number) => set(k, vInt(f[k], label, { min, max }));
+  const date = (k: string, label: string, past = false) => set(k, vVehicleDate(f[k], label, past));
+  const places = (k: string, label: string) => test(k, /^(?=.*[A-Za-z])[A-Za-z0-9 .,&'()/-]{2,200}$/, `${label} must be 2 to 200 characters: letters, numbers and , . & ( ) / -`);
+  const note = (k: string) => set(k, vMaxLen(f[k], 500, "Remarks"));
+
+  /* ownership */
+  set("ownerName", vParty(f.ownerName, "Owner name", { required: false }));
+  if (has("ownerContact")) set("ownerContact", vMobileReq(f.ownerContact, "Contact number"));
+  set("ownerAddress", vText(f.ownerAddress, "Owner address", { min: 10, max: 250, required: false, re: /[A-Za-z]/, reMsg: "Enter a proper owner address" }));
+
+  /* finance */
+  set("financier", vParty(f.financier, "Financier name", { required: false }));
+  test("loanAccountNo", /^[A-Za-z0-9/-]{5,30}$/, "Loan account number must be 5 to 30 letters, numbers, - or /");
+  money("loanAmount", "Loan amount", true);
+  whole("emiTenure", "EMI tenure", 1, 360);
+  whole("balanceMonths", "Balance months", 0, 360);
+  money("emiAmount", "EMI amount");
+  whole("emiDeductionDate", "EMI deduction day", 1, 31);
+  money("outstandingPrincipal", "Outstanding principal");
+  if (f.ownership === "Company-owned") money("assetValue", "Asset value", true);
+  if (has("balanceMonths") && has("emiTenure") && Number(f.balanceMonths) > Number(f.emiTenure)) set("balanceMonths", "Balance months cannot exceed EMI tenure");
+  if (has("loanAmount")) {
+    if (Number(f.emiAmount) > Number(f.loanAmount)) set("emiAmount", "EMI amount cannot exceed the loan amount");
+    if (Number(f.outstandingPrincipal) > Number(f.loanAmount)) set("outstandingPrincipal", "Outstanding principal cannot exceed the loan amount");
+  }
+  if (f.hypothecationStatus === "Loan closed") {
+    if (Number(f.outstandingPrincipal) > 0) set("outstandingPrincipal", "Must be 0 when the loan is closed");
+    if (Number(f.balanceMonths) > 0) set("balanceMonths", "Must be 0 when the loan is closed");
+  }
+
+  /* documents */
+  test("rcNo", /^[A-Za-z0-9 /-]{5,25}$/, "RC number must be 5 to 25 letters, numbers, spaces, - or /");
+  test("insuranceNo", /^[A-Za-z0-9 /-]{5,40}$/, "Policy number must be 5 to 40 letters, numbers, spaces, - or /");
+  money("insurancePremium", "Insurance premium", true);
+  date("permitExpiry", "Permit expiry date");
+  date("fitnessExpiry", "Fitness expiry date");
+  date("insuranceStart", "Insurance start date");
+  date("insuranceExpiry", "Insurance expiry date");
+  date("roadTaxExpiry", "Road tax expiry date");
+  date("pucExpiry", "PUC expiry date");
+  date("cityPolicePermitExpiry", "City police permit expiry date");
+  date("tempPermitExpiry", "Temporary permit expiry date");
+  date("labourLicenceExpiry", "Labour licence expiry date");
+  if (has("insuranceStart") && has("insuranceExpiry") && s(f.insuranceExpiry) <= s(f.insuranceStart)) set("insuranceExpiry", "Expiry date must be after the start date");
+  places("permitDistricts", "Permit districts");
+  places("tempPermitCities", "Cities");
+  places("tempPermitDistricts", "Districts");
+  places("tempPermitState", "State");
+  if (!has("tempPermitExpiry") && ["tempPermitCities", "tempPermitDistricts", "tempPermitState", "tempPermitDoc"].some(has))
+    set("tempPermitExpiry", "Enter the temporary permit expiry date");
+
+  /* photographs, office use */
+  test("duration", /^\d{1,3}\s*(days?|months?|years?)$/i, "Enter duration like 12 months or 2 years");
+  date("inductionDate", "Induction date");
+  if (has("inductionDate") && has("regDate") && s(f.inductionDate) < s(f.regDate)) set("inductionDate", "Induction date cannot be before the registration date");
+  set("client", vText(f.client, "Client / location", { max: 100, required: false }));
+  set("route", vText(f.route, "Route", { max: 100, required: false }));
+  money("monthlyRental", "Monthly amount", true);
+  test("rentalDuration", /^\d{1,3}\s*(days?|months?|years?)$/i, "Enter duration like 12 months or 2 years");
+  [["gps", "gpsDeviceNo", "GPS ID"], ["cctv", "cctvDeviceNo", "CCTV ID"], ["rfid", "rfidNo", "RFID ID"]].forEach(([flag, k, label]) => {
+    if (f[flag] === "Yes") test(k, /^[A-Za-z0-9/-]{4,30}$/, `${label} must be 4 to 30 letters, numbers, - or /`);
+  });
+
+  /* tools, first aid, maintenance */
+  Object.keys(f).forEach((k) => {
+    if (k.startsWith("toolDate_") && f[k.replace("toolDate_", "tool_")] === "Yes") date(k, "Handover date", true);
+    if (k.startsWith("faValid_") && f[k.replace("faValid_", "fa_")] === "Yes") date(k, "Valid until date");
+    if (k.startsWith("m_")) date(k, "Date", true);
+  });
+  date("toolsInspectionDate", "Inspection date", true);
+  date("aidInspectionDate", "Inspection date", true);
+  note("toolsRemarks");
+  note("aidRemarks");
+
+  return out;
+}

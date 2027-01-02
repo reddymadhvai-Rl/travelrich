@@ -39,7 +39,7 @@ export default function ChecklistHistory() {
     <>
       <div className="vc-toolbar">
         <DateField value={f.fromDate} max={f.toDate} onChange={(v) => set("fromDate", v)} clearable={false} />
-        <DateField value={f.toDate} min={f.fromDate} onChange={(v) => set("toDate", v)} clearable={false} />
+        <DateField value={f.toDate} min={f.fromDate} max={dateToIso(new Date())} onChange={(v) => set("toDate", v)} clearable={false} />
         <select className="vc-tb-select" value={f.roleId} onChange={(e) => set("roleId", e.target.value)}>
           <option value="">All Roles</option><option value="2">Supervisor</option><option value="3">Driver</option>
         </select>
@@ -49,12 +49,12 @@ export default function ChecklistHistory() {
       </div>
       <div className="vc-table-wrap">
         <table className="vc-table">
-          <thead><tr>{["Date", "Employee", "Role", "Before Trip", "While Driving", "After Trip", "Time", "Status", "Action"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+          <thead><tr>{["SL No", "Date", "Employee", "Role", "Before Trip", "While Driving", "After Trip", "Time", "Status", "Action"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>
-            {(loading || !res.data.length) && <tr><td colSpan={9} className="vc-empty">{loading ? "Loading..." : "No records found"}</td></tr>}
-            {!loading && res.data.map((r) => (
+            {(loading || !res.data.length) && <tr><td colSpan={10} className="vc-empty">{loading ? "Loading..." : "No records found"}</td></tr>}
+            {!loading && res.data.map((r, i) => (
               <tr key={`${r.empId}-${r.date}`}>
-                <td>{r.date}</td><td><b>{r.employeeName}</b></td><td>{r.roleName}</td>
+                <td>{(page - 1) * LIMIT + i + 1}</td><td>{r.date}</td><td><b>{r.employeeName}</b></td><td>{r.roleName}</td>
                 <td>{yes(r.beforeTrip)}</td><td>{yes(r.whileDriving)}</td><td>{yes(r.afterTrip)}</td>
                 <td>{r.time || "-"}</td><td>{r.statusLabel}</td>
                 <td><button className="vc-btn-ghost" onClick={() => view(r)}>View</button></td>

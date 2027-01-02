@@ -190,7 +190,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
     const sel = `Select ${f.label.replace(/\s*\(.*?\)/g, "").toLowerCase()}`;
     switch (f.type) {
       case "custom":
-        return f.render(form[f.key], (x: any) => set(f, x));
+        return f.render(form[f.key], (x: any) => set(f, x), !!errors[f.key]);
       case "date":
         return <DatePicker id={id} selected={toDate(v)} onChange={(d: any) => set(f, toIso(d))} dateFormat="dd/MM/yyyy" placeholderText="dd/mm/yyyy"
           isClearable={!off} disabled={off} autoComplete="off" showMonthDropdown showYearDropdown dropdownMode="select" scrollableYearDropdown
@@ -266,7 +266,7 @@ export default function EntryForm({ title, idLine, listPath, manageLabel, sectio
               {!tabbed && <h3>{Icon && <Icon size={17} />} {s.title}</h3>}
               <div className="vf-grid">
                 {s.fields.filter(isShown).map((f) => (
-                  <div key={f.key} className={`zf ${errors[f.key] ? "vf-err" : ""} ${f.compute || f.readOnly ? "ef-auto" : ""}`}
+                  <div key={f.key} className={`zf ${f.type === "custom" ? "zf-custom" : ""} ${errors[f.key] ? "vf-err" : ""} ${f.compute || f.readOnly ? "ef-auto" : ""}`}
                     style={f.span ? { gridColumn: f.span === 4 ? "1 / -1" : `span ${f.span}` } : undefined}>
                     {f.type !== "checkbox" && <label htmlFor={`ef_${f.key}`}>{labelOf(f)}{f.required && !isOff(f) && <span className="zreq">*</span>}</label>}
                     {control(f)}

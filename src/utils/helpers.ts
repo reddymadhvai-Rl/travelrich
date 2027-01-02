@@ -35,3 +35,8 @@ export const clipText = (v, max = CLIP_LEN) => {
   return t.length > max ? t.slice(0, max).trimEnd() + "…" : t;
 };
 
+/* today as yyyy-mm-dd in the local time zone (toISOString() gives the UTC day, which is "yesterday" early morning in India) */
+export const localToday = () => new Date().toLocaleDateString("en-CA");
+
+/* oldest record first (1, 2, 3 …), for ids like 7 or "DA-12" */
+export const byId = (a: any, b: any) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true });

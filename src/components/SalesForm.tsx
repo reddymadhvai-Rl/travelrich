@@ -6,8 +6,8 @@ import {
 } from "lucide-react";
 import DateField from "./DateField";
 import SearchSelect from "./Select";
-import { toast } from "./Toast";
 import { vParty, vMaxLen } from "../common/validation";
+import { localToday } from "../utils/helpers";
 import "../assets/styles/sales-form.css";
 
 const n = (v) => Number(v) || 0;
@@ -78,7 +78,10 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
   const [errors, setErrors] = useState<any>({});
   const [busy, setBusy] = useState<any>(false);
   const set = (k, v) => { setF((p) => ({ ...p, [k]: v })); setErrors((p) => ({ ...p, [k]: undefined })); };
-  const setItem = (id, patch) => setF((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
+  const setItem = (id, patch) => {
+    setF((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
+    setErrors((p) => ({ ...p, items: undefined, rows: undefined }));
+  };
   const delItem = (id) => setF((p) => ({ ...p, items: p.items.length > 1 ? p.items.filter((it) => it.id !== id) : [blankItem()] }));
   const totals = useMemo(() => calcTotals(f.items, f.discount), [f.items, f.discount]);
 
@@ -86,34 +89,38 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
     const e: any = {};
     const customerErr = vParty(f.customer, "Customer name");
     if (customerErr) e.customer = customerErr;
-    const titleErr = vMaxLen(f.title, 100, "Title") || vMaxLen(f.subject, 150, "Subject");
+    const titleErr = vMaxLen(f.title, 100, "Title");
     if (titleErr) e.title = titleErr;
-    if (!f.date) e.date = "Required";
-    if (!f.endDate) e.endDate = "Required";
+    const subjectErr = vMaxLen(f.subject, 150, "Subject");
+    if (subjectErr) e.subject = subjectErr;
+    if (!f.date) e.date = "Date is required";
+    if (!f.endDate) e.endDate = `${isQ ? "Valid till" : "Due date"} is required`;
     else if (f.date && f.endDate < f.date) e.endDate = isQ ? "Valid till can't be before the quotation date" : "Due date can't be before the invoice date";
     const filled = f.items.filter((it) => it.name.trim());
-    if (status !== "Draft" && !filled.length) e.items = "Add at least one item";
-    /* every filled row: quantity > 0, rate >= 0, tax 0-100, HSN 4-8 digits (quotations) */
-    for (let i = 0; i < filled.length && !e.items; i++) {
-      const it = filled[i];
-      const row = `Item ${i + 1}`;
-      if (it.name.trim().length > 100) e.items = `${row}: name cannot exceed 100 characters`;
-      else if (!(n(it.qty) > 0)) e.items = `${row}: quantity must be greater than 0`;
-      else if (n(it.qty) > 100000) e.items = `${row}: quantity is too large`;
-      else if (String(it.rate).trim() === "" || n(it.rate) < 0) e.items = `${row}: rate must be 0 or more`;
-      else if (n(it.rate) > 10000000) e.items = `${row}: rate is too large`;
-      else if (n(it.tax) < 0 || n(it.tax) > 100) e.items = `${row}: tax must be between 0 and 100`;
-      else if (isQ && it.hsn && !/^\d{4,8}$/.test(it.hsn)) e.items = `${row}: HSN code must be 4 to 8 digits`;
-    }
-    if (filled.length) {
-      const names = filled.map((it) => it.name.trim().toLowerCase());
-      const dup = names.find((x, i) => names.indexOf(x) !== i);
-      if (dup && !e.items) e.items = `"${dup}" is added more than once`;
-    }
+    if (status !== "Draft" && !filled.length) { e.items = "Add at least one item"; e.rows = { [f.items[0].id]: { name: "Item name is required" } }; }
+    /* every filled row: quantity > 0, rate >= 0, tax 0-100, HSN 4-8 digits (quotations) – each message sits under its own box */
+    const rows: any = {};
+    const seen = new Set();
+    filled.forEach((it) => {
+      const r: any = {};
+      const name = it.name.trim().toLowerCase();
+      if (name.length > 100) r.name = "Cannot exceed 100 characters";
+      else if (seen.has(name)) r.name = "This item is added more than once";
+      seen.add(name);
+      if (!(n(it.qty) > 0)) r.qty = "Must be greater than 0";
+      else if (n(it.qty) > 100000) r.qty = "Quantity is too large";
+      if (String(it.rate).trim() === "" || n(it.rate) < 0) r.rate = "Must be 0 or more";
+      else if (n(it.rate) > 10000000) r.rate = "Rate is too large";
+      if (n(it.tax) < 0 || n(it.tax) > 100) r.tax = "Must be 0 to 100";
+      if (isQ && it.hsn && !/^\d{4,8}$/.test(it.hsn)) r.hsn = "4 to 8 digits";
+      if (Object.keys(r).length) rows[it.id] = r;
+    });
+    if (Object.keys(rows).length) e.rows = rows;
     if (n(f.discount) < 0 || n(f.discount) > totals.subtotal) e.discount = "Discount can't exceed the subtotal";
     setErrors(e);
     if (Object.keys(e).length) {
-      toast.error(e.items || e.discount || e.title || "Please fix the highlighted fields");
+      /* messages are under the fields – just bring the first one into view */
+      setTimeout(() => document.querySelector(".sf-err, .sf [aria-invalid='true'], .sf-errmsg")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
       return;
     }
     setBusy(true);
@@ -131,7 +138,8 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
     <div className={`sf-f ${errors[key] ? "sf-err" : ""}`}>
       <label>{label}<i>*</i></label>
       <div className="sf-in"><Calendar size={16} className="lead" style={{ left: 12 }} />
-        <div style={{ width: "100%" }} className="sf-dateshell"><DateField id={`sf_${key}`} value={f[key]} onChange={(v) => set(key, v)} clearable={false} /></div>
+        <div style={{ width: "100%" }} className="sf-dateshell"><DateField id={`sf_${key}`} value={f[key]} onChange={(v) => set(key, v)} clearable={false}
+          {...(key === "date" ? { max: localToday() } : { min: f.date })} /></div>
       </div>
       {errors[key] && <small className="sf-errmsg">{errors[key]}</small>}
     </div>
@@ -165,13 +173,15 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
           {numberField}
           {isQ && (
             <>
-              <div className="sf-f">
+              <div className={`sf-f ${errors.title ? "sf-err" : ""}`}>
                 <label>Quotation Title</label>
                 <div className="sf-in"><FolderOpen size={16} className="lead" /><input value={f.title} maxLength={100} placeholder="Enter Quotation Title" onChange={(e) => set("title", e.target.value)} /></div>
+                {errors.title && <small className="sf-errmsg">{errors.title}</small>}
               </div>
-              <div className="sf-f">
+              <div className={`sf-f ${errors.subject ? "sf-err" : ""}`}>
                 <label>Subject</label>
                 <div className="sf-in"><AlignLeft size={16} className="lead" /><input value={f.subject} maxLength={150} placeholder="Enter subject" onChange={(e) => set("subject", e.target.value)} /></div>
+                {errors.subject && <small className="sf-errmsg">{errors.subject}</small>}
               </div>
               <div className="sf-f">
                 <label>Attach File(s)</label>
@@ -213,17 +223,21 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
               </tr>
             </thead>
             <tbody>
-              {f.items.map((it) => (
+              {f.items.map((it) => {
+                const er = errors.rows?.[it.id] || {};
+                const msg = (k) => er[k] && <small className="cell-err">{er[k]}</small>;
+                return (
                 <tr key={it.id}>
-                  <td><SearchSelect id={`it_${it.id}`} allowNew value={it.name} options={itemNames} placeholder="Search item..." onChange={(v) => setItem(it.id, { name: v })} /></td>
-                  {isQ && <td><input value={it.hsn} placeholder="HSN Code" maxLength={8} onChange={(e) => setItem(it.id, { hsn: e.target.value.replace(/\D/g, "") })} /></td>}
-                  <td><input type="number" min="0" value={it.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} /></td>
-                  <td><input type="number" min="0" step="any" value={it.rate} onChange={(e) => setItem(it.id, { rate: e.target.value })} /></td>
-                  <td><input type="number" min="0" max="100" step="any" value={it.tax} onChange={(e) => setItem(it.id, { tax: e.target.value })} /></td>
+                  <td><SearchSelect id={`it_${it.id}`} allowNew value={it.name} options={itemNames} placeholder="Search item..." onChange={(v) => setItem(it.id, { name: v })} />{msg("name")}</td>
+                  {isQ && <td><input value={it.hsn} placeholder="HSN Code" maxLength={8} aria-invalid={!!er.hsn} onChange={(e) => setItem(it.id, { hsn: e.target.value.replace(/\D/g, "") })} />{msg("hsn")}</td>}
+                  <td><input type="number" min="0" value={it.qty} aria-invalid={!!er.qty} onChange={(e) => setItem(it.id, { qty: e.target.value })} />{msg("qty")}</td>
+                  <td><input type="number" min="0" step="any" value={it.rate} aria-invalid={!!er.rate} onChange={(e) => setItem(it.id, { rate: e.target.value })} />{msg("rate")}</td>
+                  <td><input type="number" min="0" max="100" step="any" value={it.tax} aria-invalid={!!er.tax} onChange={(e) => setItem(it.id, { tax: e.target.value })} />{msg("tax")}</td>
                   <td className="sf-amt">{money(lineAmount(it))}</td>
                   <td><button type="button" className="sf-del" aria-label="Remove item" onClick={() => delItem(it.id)}><Trash2 size={15} /></button></td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -237,8 +251,9 @@ export default function SalesForm({ kind, customers, itemNames, initial, listPat
           {totals.tax > 0 && <div className="row"><span className="lbl">Tax:</span><span>{money(totals.tax)}</span></div>}
           <div className="row">
             <span className="lbl">{isQ && <Percent size={16} />}Discount:</span>
-            <input type="number" min="0" step="any" value={f.discount} onChange={(e) => set("discount", e.target.value)} style={errors.discount ? { borderColor: "#e0314b" } : undefined} />
+            <input type="number" min="0" step="any" value={f.discount} onChange={(e) => set("discount", e.target.value)} aria-invalid={!!errors.discount} />
           </div>
+          {errors.discount && <small className="sf-errmsg">{errors.discount}</small>}
           <div className="row grand"><span className="lbl">{isQ && <IndianRupee size={17} />}Total:</span><span>{money(totals.total)}</span></div>
         </div>
       </div>

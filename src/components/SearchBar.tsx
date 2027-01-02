@@ -42,7 +42,7 @@ function FilterInput({ def, fv, set, inline }: any) {
  * defs:  [{ key, label, kind: "select" | "text" | "date", options? }]   fv / onFv: filter values { key, key__from, key__to }
  * quick: optional array of defs keys to show inline (max 3); default = first 3 non-date defs
  */
-export default function SearchBar({ value, onSearch, placeholder, defs = [], fv = {}, onFv, mode = "all", onMode, quick, onRefresh, children }: any) {
+export default function SearchBar({ value, onSearch, placeholder, defs = [], fv = {}, onFv, mode = "all", onMode, quick, onRefresh, children, searchOnly /* just the search input, no buttons */ }: any) {
   const [t, setT] = useState<any>(value || "");
   const [open, setOpen] = useState<any>(false);
   const quickDefs = (quick ? quick.map((k) => defs.find((d) => d.key === k)).filter(Boolean) : defs.filter((d) => d.kind !== "date")).slice(0, QUICK);
@@ -104,8 +104,10 @@ export default function SearchBar({ value, onSearch, placeholder, defs = [], fv 
         </>
       )}
       {activeAll > 0 && <button type="button" className="zicon" onClick={() => onFv?.({})} title="Clear filters" aria-label="Clear filters"><FilterX size={17} /></button>}
+      {!searchOnly && (<>
       <button type="button" className="zbtn zsb-go" onClick={runNow} title="Search" aria-label="Search"><Search size={15} /></button>
       <button type="button" className="zbtn zsb-go zsb-refresh" onClick={refresh} title="Refresh" aria-label="Refresh"><RefreshCw size={15} /></button>
+      </>)}
     </div>
   );
 }

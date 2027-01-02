@@ -49,7 +49,7 @@ export function createMasterApi(module, keys, opts: any = {}) {
     /* only for modules whose ENDPOINTS entry has getById */
     getById: async (id) => { const { data } = await api.get(ep.getById(id)); return toUi(data?.data || data); },
     create: async (form) => (await api.post(ep.create, toApi(form))).data,
-    update: async (id, form) => (await api.put(ep.update(id), toApi(form))).data,
+    update: async (id, form, extra: any = {}) => (await api.put(ep.update(id), { ...toApi(form), ...extra })).data,
     remove: async (id) => (await api.delete(ep.remove(id))).data,
   };
 }

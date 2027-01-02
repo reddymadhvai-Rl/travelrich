@@ -34,6 +34,7 @@ import bookingsReducer from "./slices/bookingSlice";
 import packageTypesReducer from "./slices/master/packageTypeSlice";
 import bookingStatusReducer from "./slices/master/bookingStatusSlice";
 import statesReducer from "./slices/master/stateSlice";
+import quotationsReducer from "./slices/quotationSlice";
 import vehicleChecklistsReducer from "./slices/master/vehicleChecklistSlice";
 import seatingCapacityReducer from "./slices/master/seatingCapacitySlice";
 import taxStatementsReducer from "./slices/master/taxSlice";
@@ -44,6 +45,7 @@ export const store = configureStore({
     admin: adminReducer,
     branches: branchesReducer,
     states: statesReducer,
+    quotations: quotationsReducer,
     fuelTypes: fuelTypesReducer,
     vehicleCategory: vehicleCategoryReducer,
     vehicleMake: vehicleMakeReducer,

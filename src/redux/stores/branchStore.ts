@@ -26,7 +26,8 @@ const base = createMasterApi("branches", [], {
     return {
       name: text("name"),
       code: text("code"),
-      email: text("email"),
+      /* optional: the API rejects "", so the key is left out when empty */
+      ...(text("email") ? { email: text("email") } : {}),
       stateId: stateOptions.get().find((s) => s.name === f.state)?.id,
       city: text("city"),
       contactName: text("contactName"),
@@ -56,6 +57,12 @@ let pending: Promise<any> | null = null;
 
 export const branchesApi = {
   ...base,
+  update: async (id, form) => {
+    /* the user removed a saved email: send null so the server clears it */
+    const had = branchStore.get().find((b) => b.id === id)?.email;
+    const empty = !String(form.email ?? "").trim();
+    return base.update(id, form, had && empty ? { email: null } : {});
+  },
   list: async () => {
     await loadStates();
     const rows = await base.list();

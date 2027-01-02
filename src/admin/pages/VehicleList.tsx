@@ -1,3 +1,4 @@
+import { byId } from "../../utils/helpers";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "../../components/Toast";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -57,7 +58,7 @@ export default function VehiclesList() {
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return applyFilters(vehicles.filter(tabs[tab].test), filterDefs, fv, fMode)
-      .filter((v) => !t || JSON.stringify(v).toLowerCase().includes(t)); // eslint-disable-line
+      .filter((v) => !t || JSON.stringify(v).toLowerCase().includes(t)).sort(byId); // eslint-disable-line
   }, [vehicles, tab, q, fv, fMode]); // eslint-disable-line
 
   const { rows: pageRows, pager } = usePagination(list);
@@ -100,7 +101,7 @@ export default function VehiclesList() {
           <table className="ztable mcards">
             <thead>
               <tr>
-                <th>ID</th>
+                <th>SL No</th>
                 <th>Vehicle Number</th><th>Vehicle Make </th><th>Vehicle Model</th>
                 <th>Vehicle Type</th><th>Seating Capacity (P+D)</th><th>Status</th>
                 <th className="actcol">Actions</th>
@@ -110,7 +111,7 @@ export default function VehiclesList() {
               {pageRows.map((v) => {
                 return (
                   <tr key={v.id}>
-                    <td data-label="ID">{list.indexOf(v) + 1}</td>
+                    <td data-label="SL No">{list.indexOf(v) + 1}</td>
                     <td data-label="Vehicle Number" className="prim">{v.regNo}</td>
                     <td data-label="Vehicle Make">{v.make || <span className="zmuted">N/A</span>}</td>
                     <td data-label="Vehicle Model">{v.model || <span className="zmuted">N/A</span>}</td>

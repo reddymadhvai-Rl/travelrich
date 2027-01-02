@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { User, Package, Landmark, Building2, Plus, Trash2, Save, Send, List, ScrollText, Calendar, Search, MapPin, Hash, FileText, Percent } from "lucide-react";
 import DateField from "./DateField";
 import SearchSelect from "./Select";
-import { toast } from "./Toast";
+import { localToday } from "../utils/helpers";
 import { useMasterRows } from "../redux/stores/masterHooks";
 import "../assets/styles/sales-form.css";
 import "../assets/styles/quotation-table.css";
@@ -52,7 +52,10 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
   const [err, setErr] = useState<any>({});
   const [busy, setBusy] = useState<any>(false);
   const set = (k, v) => { setF((p) => ({ ...p, [k]: v })); setErr((p) => ({ ...p, [k]: undefined })); };
-  const setRow = (id, k, v) => setF((p) => ({ ...p, rows: p.rows.map((r) => (r.id === id ? { ...r, [k]: v } : r)) }));
+  const setRow = (id, k, v) => {
+    setF((p) => ({ ...p, rows: p.rows.map((r) => (r.id === id ? { ...r, [k]: v } : r)) }));
+    setErr((p) => ({ ...p, rows: undefined }));
+  };
   const delRow = (id) => setF((p) => ({ ...p, rows: p.rows.length > 1 ? p.rows.filter((r) => r.id !== id) : [blankRow(p.date)] }));
 
   const t = useMemo(() => {
@@ -64,13 +67,17 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
   const submit = async (status) => {
     const e: any = {};
     if (!f.customer.trim()) e.customer = "Customer name is required";
-    if (!f.date) e.date = "Required";
+    if (!f.date) e.date = "Date is required";
     if (f.gstNo && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/i.test(f.gstNo.trim())) e.gstNo = "Enter a valid 15 character GSTIN";
-    if (n(f.cgst) < 0 || n(f.cgst) > 50 || n(f.sgst) < 0 || n(f.sgst) > 50) e.cgst = "Tax % must be between 0 and 50";
+    if (n(f.cgst) < 0 || n(f.cgst) > 50) e.cgst = "CGST must be between 0 and 50";
+    if (n(f.sgst) < 0 || n(f.sgst) > 50) e.sgst = "SGST must be between 0 and 50";
     const filled = f.rows.filter((r) => r.vehicleType.trim() || n(r.amount));
     if (status !== "Draft" && !filled.length) e.rows = "Add at least one line";
     setErr(e);
-    if (Object.keys(e).length) return toast.error(e.rows || "Please fix the highlighted fields");
+    if (Object.keys(e).length) { // messages are under the fields – bring the first one into view
+      setTimeout(() => document.querySelector(".sf-err, .sf-errmsg")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
+      return;
+    }
     setBusy(true);
     try { await onSave({ status, ...f, rows: filled, ...t, words: inWords(t.grand) }); } finally { setBusy(false); }
   };
@@ -106,7 +113,8 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
           </div>
           <div className={`sf-f ${err.date ? "sf-err" : ""}`}>
             <label>Date<i>*</i></label>
-            <div className="sf-in"><Calendar size={16} className="lead" style={{ left: 12 }} /><div style={{ width: "100%" }} className="sf-dateshell"><DateField id="il_date" value={f.date} onChange={(v) => setF((p) => ({ ...p, date: v, subject: monthLabel(v) }))} clearable={false} /></div></div>
+            <div className="sf-in"><Calendar size={16} className="lead" style={{ left: 12 }} /><div style={{ width: "100%" }} className="sf-dateshell"><DateField id="il_date" value={f.date} max={localToday()} onChange={(v) => { setF((p) => ({ ...p, date: v, subject: monthLabel(v) })); setErr((p) => ({ ...p, date: undefined })); }} clearable={false} /></div></div>
+            {err.date && <small className="sf-errmsg">{err.date}</small>}
           </div>
           <div className="sf-f"><label>Invoice No</label><div className="sf-in"><Hash size={16} className="lead" /><input readOnly value="" placeholder={nextNumber ? `Auto-generated (${nextNumber})` : "Auto-generated"} /></div></div>
           {text("poNo", "PO No", FileText, "Enter PO number")}
@@ -122,17 +130,20 @@ export default function InvoiceLetter({ customers, vehicleTypes, listPath, onSav
           <table className="ql-table" style={{ minWidth: 820 }}>
             <thead><tr><th>S.No</th><th>Date</th><th>Type of vehicle</th><th>Vehicle No</th><th>Location</th><th>Amount (₹)</th><th /></tr></thead>
             <tbody>
-              {f.rows.map((r, i) => (
+              {f.rows.map((r, i) => {
+                const none = !!err.rows && i === 0; // nothing filled in: mark the first line
+                return (
                 <tr key={r.id}>
                   <td>{i + 1}</td>
-                  <td style={{ minWidth: 150 }}><input type="date" value={r.date} aria-label="Date" onChange={(e) => setRow(r.id, "date", e.target.value)} /></td>
-                  <td className="vt"><select value={r.vehicleType} aria-label="Type of vehicle" onChange={(e) => setRow(r.id, "vehicleType", e.target.value)}><option value="">Select vehicle</option>{vehicleTypes.map((v) => <option key={v} value={v}>{v}</option>)}</select></td>
+                  <td style={{ minWidth: 150 }}><input type="date" value={r.date} max={localToday()} aria-label="Date" onChange={(e) => setRow(r.id, "date", e.target.value)} /></td>
+                  <td className="vt"><select value={r.vehicleType} aria-invalid={none} aria-label="Type of vehicle" onChange={(e) => setRow(r.id, "vehicleType", e.target.value)}><option value="">Select vehicle</option>{vehicleTypes.map((v) => <option key={v} value={v}>{v}</option>)}</select>{none && <small className="cell-err">Select a vehicle type</small>}</td>
                   <td><input value={r.vehicleNo} placeholder="TS 09 UA 1234" aria-label="Vehicle No" onChange={(e) => setRow(r.id, "vehicleNo", e.target.value.toUpperCase())} /></td>
                   <td style={{ minWidth: 160 }}><input value={r.location} placeholder="Location" aria-label="Location" onChange={(e) => setRow(r.id, "location", e.target.value)} /></td>
-                  <td><input type="number" min="0" step="any" value={r.amount} aria-label="Amount" onChange={(e) => setRow(r.id, "amount", e.target.value)} /></td>
+                  <td><input type="number" min="0" step="any" value={r.amount} aria-label="Amount" aria-invalid={none} onChange={(e) => setRow(r.id, "amount", e.target.value)} />{none && <small className="cell-err">Enter the amount</small>}</td>
                   <td><button type="button" className="sf-del" aria-label="Remove row" onClick={() => delRow(r.id)}><Trash2 size={15} /></button></td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -6,6 +6,7 @@ import { getAllCompanies } from "../../redux/slices/companySlice";
 import { getAllVehicles } from "../../redux/slices/vehicleSlice";
 import { useBooking } from "../../redux/stores/useBooking";
 import { packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, travelPeriod, travelDays, showDate, TERMS } from "../../redux/stores/bookingStore";
+import PageLoader from "../../components/Loader";
 
 const show = (v) => (v === undefined || v === null || String(v).trim() === "" ? "N/A" : v);
 const money = (v) => (v === undefined || v === null || v === "" ? "N/A" : "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -44,7 +45,7 @@ export default function BookingView() {
   const fleet = useAppSelector((s) => s.vehicles.items);
   useEffect(() => { dispatch(getAllCompanies()); dispatch(getAllVehicles()); }, [dispatch]);
 
-  if (loading) return <div className="zpage"><p>Loading booking…</p></div>;
+  if (loading) return <PageLoader label="Loading booking…" />;
   if (!r) return <div className="zpage"><p>{error || "Booking not found."}</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
 
   /* for an existing client the API returns only the name - the rest comes from the company record */

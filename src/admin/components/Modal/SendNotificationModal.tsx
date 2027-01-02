@@ -36,9 +36,9 @@ export default function SendNotificationModal({ onClose }: any) {
             <div className="zf"><label>Quick wishes</label>
               <div className="nt-chips">{WISH_TEMPLATES.map((w) => <button type="button" key={w.label} onClick={() => { set("title", w.title); set("text", w.text); }}>{w.label}</button>)}</div></div>
           )}
-          <div className="zf"><label htmlFor="sn_title">Title<span className="zreq">*</span></label>
+          <div className={`zf ${err.title ? "vf-err" : ""}`}><label htmlFor="sn_title">Title<span className="zreq">*</span></label>
             <input id="sn_title" value={f.title} maxLength={80} placeholder="e.g. Happy Birthday!" onChange={(e) => set("title", e.target.value)} />{e1("title")}</div>
-          <div className="zf"><label htmlFor="sn_text">Message<span className="zreq">*</span></label>
+          <div className={`zf ${err.text ? "vf-err" : ""}`}><label htmlFor="sn_text">Message<span className="zreq">*</span></label>
             <textarea id="sn_text" rows={4} value={f.text} maxLength={250} placeholder="Write your message" onChange={(e) => set("text", e.target.value)} />{e1("text")}</div>
         </div>
         <div className="zdf">

@@ -19,7 +19,8 @@ const PaymentsPage = named(() => import("../admin/pages/BookingsPages"), "Paymen
 const UsersPage = named(() => import("../admin/pages/BookingsPages"), "UsersPage");
 const QuotationsPage = named(() => import("../admin/pages/Sales"), "QuotationsPage");
 const InvoicesPage = named(() => import("../admin/pages/Sales"), "InvoicesPage");
-const QuotationCreate = named(() => import("../admin/pages/SalesCreate"), "QuotationCreate");
+const QuotationForm = lazy(() => import("../admin/pages/QuotationForm"));
+const QuotationView = lazy(() => import("../admin/pages/QuotationView"));
 const InvoiceCreate = named(() => import("../admin/pages/SalesCreate"), "InvoiceCreate");
 const InvoiceView = lazy(() => import("../admin/pages/InvoiceView"));
 const EmailAlertsPage = named(() => import("../admin/pages/EmailAlerts"), "EmailAlertsPage");
@@ -185,7 +186,9 @@ export default function AppRoutes() {
         <Route path="/master/leave-types" element={<LeaveTypesPage />} />
         <Route path="/master/support-titles" element={<SupportTitlesPage />} />
         <Route path="/quotations" element={<QuotationsPage />} />
-        <Route path="/quotations/add" element={<QuotationCreate />} />
+        <Route path="/quotations/add" element={<QuotationForm />} />
+        <Route path="/quotations/:id/edit" element={<QuotationForm />} />
+        <Route path="/quotations/:id" element={<QuotationView />} />
         <Route path="/invoices" element={<InvoicesPage />} />
         <Route path="/invoices/add" element={<InvoiceCreate />} />
         <Route path="/invoices/:id" element={<InvoiceView />} />

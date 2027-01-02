@@ -14,10 +14,11 @@ import { getAllVehicles } from "../../redux/slices/vehicleSlice";
 import { createBooking, updateBooking } from "../../redux/slices/bookingSlice";
 import { OPERATION_MODES } from "../../redux/api/bookingApi";
 import { TERMS, packageTotal, bookingSubTotal, bookingCGST, bookingSGST, bookingGrandTotal, bookingBalance, travelDays, inWords } from "../../redux/stores/bookingStore";
-import { isoDay } from "../../utils/helpers";
-import { toMobile } from "../../common/validation";
+import { isoDay, localToday } from "../../utils/helpers";
+import { toMobile, vOptEmail } from "../../common/validation";
 import { toOptions } from "../../utils/options";
 import "../../assets/styles/booking.css";
+import PageLoader from "../../components/Loader";
 
 const MONEY = ["amount", "extraKmCharges", "extraHourCharges", "driverBatta", "tollCharges", "parkingCharges", "borderTax", "discount", "advance"];
 const rs = (v) => "₹" + Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -27,7 +28,7 @@ export default function BookingForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const { booking, loading, error } = useBooking(id);
-  if (id && loading) return <div className="zpage"><p>Loading booking…</p></div>;
+  if (id && loading) return <PageLoader label="Loading booking…" />;
   if (id && !booking) return <div className="zpage"><p>{error || "Booking not found."}</p><button className="zbtn" onClick={() => nav("/bookings")}>Back to Bookings</button></div>;
   return <Editor key={id || "new"} old={booking} />;
 }
@@ -66,10 +67,16 @@ function Editor({ old }: any) {
   const driverOpts = toOptions(allDrivers.filter((d) => d.status !== "Inactive"), (d) => d.authId, (d) => d.name);
   const company = clients.find((c) => String(c.id) === String(f.companyId));
 
-  const set = (patch) => { setF((p) => ({ ...p, ...patch })); setErrors({}); };
+  /* clear only the messages of the fields being changed */
+  const set = (patch) => {
+    setF((p) => ({ ...p, ...patch }));
+    setErrors((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !(k in patch) && !("vehicles" in patch && /^v\d+_/.test(k)))));
+  };
   const setVehicle = (i, patch) => set({ vehicles: f.vehicles.map((v, x) => (x === i ? { ...v, ...patch } : v)) });
+  /* past days are not offered for travel; a date already saved on the booking stays selectable */
+  const fromToday = (saved) => (saved && saved < localToday() ? saved : localToday());
   const field = (label, key, control, required = false) => (
-    <div className="zf">
+    <div className={`zf ${errors[key] ? "vf-err" : ""}`}>
       <label htmlFor={`b_${key}`}>{label}{required && <span className="zreq">*</span>}</label>
       {control}
       {errors[key] && <small className="zerr" role="alert">{errors[key]}</small>}
@@ -81,7 +88,7 @@ function Editor({ old }: any) {
   const money = (label, key, required = false) => text(label, key, { type: "number", required });
   const select = (label, key, options, required = false) => field(label, key,
     <SearchSelect id={`b_${key}`} value={f[key]} options={options} placeholder={`Select ${label.toLowerCase()}`} onChange={(v) => set({ [key]: v })} />, required);
-  const date = (label, key, required = false) => field(label, key, <DateField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
+  const date = (label, key, required = false, limits: any = {}) => field(label, key, <DateField id={`b_${key}`} value={f[key]} {...limits} onChange={(v) => set({ [key]: v })} />, required);
   const time = (label, key, required = false) => field(label, key, <TimeField id={`b_${key}`} value={f[key]} onChange={(v) => set({ [key]: v })} />, required);
 
   const save = async (e) => {
@@ -101,6 +108,7 @@ function Editor({ old }: any) {
       need(`v${i}_vehicle`, "Vehicle number", v.vehicleId);
       need(`v${i}_driver`, "Assigned driver", v.driverId);
     });
+    if (f.billMode === "manual" && vOptEmail(f.customerEmail)) err.customerEmail = vOptEmail(f.customerEmail);
     MONEY.forEach((k) => { if (Number(f[k] || 0) < 0) err[k] = "Must be 0 or more"; });
     if (f.billMode === "manual" && f.customerPhone && f.customerPhone.length !== 10) err.customerPhone = "Enter a valid 10 digit number";
     if (f.endDate && f.endDate < f.date) err.endDate = "End date cannot be before start date";
@@ -130,7 +138,7 @@ function Editor({ old }: any) {
 
       <section className="zcard"><h3>Invoice</h3><div className="bk-grid">
         {field("Proforma Invoice No.", "invoiceNo", <input id="b_invoiceNo" className="zro" readOnly value={f.invoiceNo || "Generated on save"} />)}
-        {date("Date of Invoice", "invoiceDate", true)}
+        {date("Date of Invoice", "invoiceDate", true, { max: localToday() })}
       </div></section>
 
       <section className="zcard"><h3>Bill To</h3>
@@ -161,8 +169,8 @@ function Editor({ old }: any) {
 
       <section className="zcard"><h3>Travel Duration</h3>
         <div className="bk-grid">
-          <div className="bk-pair">{date("Start Date", "date", true)}{time("Start Time", "startTime", true)}</div>
-          <div className="bk-pair">{date("End Date", "endDate", true)}{time("End Time", "endTime")}</div>
+          <div className="bk-pair">{date("Start Date", "date", true, { min: fromToday(old?.date) })}{time("Start Time", "startTime", true)}</div>
+          <div className="bk-pair">{date("End Date", "endDate", true, { min: f.date || fromToday(old?.endDate) })}{time("End Time", "endTime")}</div>
         </div>
         {travelDays(f) && <p className="bk-note">Booking duration: <b>{travelDays(f)}</b></p>}
       </section>
@@ -182,7 +190,7 @@ function Editor({ old }: any) {
       <section className="zcard"><h3>Vehicle Details</h3>
         {f.vehicles.map((v, i) => (
           <div className="bk-veh" key={i}>
-            {field("Travel Date / DOJ", `v${i}_date`, <DateField id={`b_v${i}_date`} value={v.date} onChange={(x) => setVehicle(i, { date: x })} />, true)}
+            {field("Travel Date / DOJ", `v${i}_date`, <DateField id={`b_v${i}_date`} value={v.date} min={fromToday(old?.vehicles?.[i]?.date)} onChange={(x) => setVehicle(i, { date: x })} />, true)}
             <div className="zf"><label>Seating Capacity</label><input className="zro" readOnly value={fleet.find((x) => String(x.id) === String(v.vehicleId))?.seats ?? ""} /></div>
             {[["Vehicle No", "vehicle", vehicleOpts], ["Assigned Driver", "driver", driverOpts]].map(([l, k, o]: any) => (
               <div key={k}>{field(l, `v${i}_${k}`, <SearchSelect id={`b_v${i}_${k}`} value={o.labelOf(v[`${k}Id`], v[k])} options={o.labels} placeholder={`Select ${l.toLowerCase()}`} onChange={(x) => setVehicle(i, { [`${k}Id`]: o.idOf(x), [k]: x })} />, true)}</div>
@@ -211,7 +219,7 @@ function Editor({ old }: any) {
       <section className="zcard"><h3>Payment and Status</h3><div className="bk-grid">
         {money("Discount (₹)", "discount")}
         {money("Advance Amount Paid (₹)", "advance")}
-        {date("Advance Paid Date", "advanceDate")}
+        {date("Advance Paid Date", "advanceDate", false, { max: localToday() })}
         {field("Balance To Be Paid (₹)", "balance", <input id="b_balance" className="zro" readOnly value={rs(bookingBalance(f))} />)}
         {pickId("Booking Status", "bookingStatusId", statusOpts, true)}
         {field("Status", "status", (

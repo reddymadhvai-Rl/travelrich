@@ -8,7 +8,7 @@ import { apiError } from "../../redux/api/masterApi";
 import { employeeApi, roleIdOf } from "../../redux/api/employeeApi";
 import { useDrivers } from "../../redux/stores/useDrivers";
 import { useMasterRows } from "../../redux/stores/masterHooks";
-import { fmtDate } from "../../utils/helpers";
+import { fmtDate, byId } from "../../utils/helpers";
 import "../../assets/styles/controls.css";
 
 const URL = "/admin/driverAssignments";
@@ -154,7 +154,7 @@ export default function DriverAssignments() {
   const openAssign = () => { setErrors({}); setAssign({ driver: "", supervisor: "", site: "", fromDate: today() }); };
 
   const field = (label, key, control) => (
-    <div className="zf" key={key}>
+    <div className={`zf ${errors[key] ? "vf-err" : ""}`} key={key}>
       <label htmlFor={`da_${key}`}>{label}<span className="zreq">*</span></label>
       {control}
       {errors[key] && <small className="zerr" role="alert">{errors[key]}</small>}
@@ -164,7 +164,7 @@ export default function DriverAssignments() {
     <SearchSelect id={`da_${key}`} value={assign[key]} options={list.map((o) => o.label)} placeholder={`Search ${label.toLowerCase()}`}
       onChange={(v) => { setAssign((p) => ({ ...p, [key]: v })); setErrors((p) => ({ ...p, [key]: "" })); }} />);
   const term = search.trim().toLowerCase();
-  const shown = term ? rows.filter((r) => [r.driverName, r.driverMobile, r.supervisorName, r.siteLocationName].join(" ").toLowerCase().includes(term)) : rows;
+  const shown = (term ? rows.filter((r) => [r.driverName, r.driverMobile, r.supervisorName, r.siteLocationName].join(" ").toLowerCase().includes(term)) : [...rows]).sort(byId);
   const reset = () => { setSearch(""); setFilter({ driver: "", supervisor: "", site: "" }); };
   const filterBox = (key, label, list) => (
     <div className="zf">
@@ -208,6 +208,7 @@ export default function DriverAssignments() {
           <table>
             <thead>
               <tr>
+                <th>SL No</th>
                 <th><UserRound size={14} />Driver</th>
                 <th><ShieldCheck size={14} />Supervisor</th>
                 <th><MapPin size={14} />Site Location</th>
@@ -218,10 +219,11 @@ export default function DriverAssignments() {
               </tr>
             </thead>
             <tbody>
-              {!loading && shown.map((r) => {
+              {!loading && shown.map((r, i) => {
                 const active = r.isCurrent && !r.toDate;
                 return (
                   <tr key={r.id}>
+                    <td>{i + 1}</td>
                     <td>
                       <div className="da-person">
                         <span className="da-av">{initials(r.driverName)}</span>
@@ -244,7 +246,7 @@ export default function DriverAssignments() {
                 );
               })}
               {(loading || !shown.length) && (
-                <tr><td colSpan={7}><div className="da-empty">
+                <tr><td colSpan={8}><div className="da-empty">
                   <Users size={32} />
                   {loading ? "Loading assignments…" : "No assignments found. Use Assign Driver to add one."}
                 </div></td></tr>

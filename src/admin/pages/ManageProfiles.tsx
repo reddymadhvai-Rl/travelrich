@@ -1,3 +1,4 @@
+import { byId } from "../../utils/helpers";
 import { branchLabel } from "../../redux/stores/useEmployee";
 import { useBranchRows } from "../../redux/stores/branchStore";
 import { useEffect, useMemo, useState } from "react";
@@ -51,7 +52,7 @@ export default function ManageProfiles() {
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return applyFilters(all.filter(tabs[tab].test).map((r) => ({ ...r, branch: branchLabel(r) })), filterDefs, fv, fMode)
-      .filter((r) => !t || [r.employeeId, r.name, r.mobileNumber, r.email, r.designationName, r.userType].some((v) => String(v || "").toLowerCase().includes(t))); // eslint-disable-line
+      .filter((r) => !t || [r.employeeId, r.name, r.mobileNumber, r.email, r.designationName, r.userType].some((v) => String(v || "").toLowerCase().includes(t))).sort((a, b) => byId({ id: a.authId }, { id: b.authId })); // eslint-disable-line
   }, [all, tab, q, fv, fMode, branchRows]); // eslint-disable-line
 
   const { rows: pageRows, pager } = usePagination(list);
@@ -93,7 +94,7 @@ export default function ManageProfiles() {
           <table className="ztable">
             <thead>
               <tr>
-                <th className="idcol">Employee ID</th><th>Full Name</th><th>User Type</th><th>Mobile Number</th><th>Email</th>
+                <th className="idcol">SL No</th><th>Employee ID</th><th>Full Name</th><th>User Type</th><th>Mobile Number</th><th>Email</th>
                 <th>Designation</th><th>Branch</th><th>Site / Work Location</th><th>Is Fixed</th><th>Date of Joining</th><th>Status</th>
                 <th className="actcol">Actions</th>
               </tr>
@@ -101,7 +102,8 @@ export default function ManageProfiles() {
             <tbody>
               {pageRows.map((r) => (
                 <tr key={r.authId}>
-                  <td className="idcol">{r.employeeId ? <span className="zchip">{r.employeeId}</span> : <span className="zmuted">N/A</span>}</td>
+                  <td className="idcol">{list.indexOf(r) + 1}</td>
+                  <td>{r.employeeId ? <span className="zchip">{r.employeeId}</span> : <span className="zmuted">N/A</span>}</td>
                   <td className="prim">
                     {r.id ? <button type="button" className="zlink" onClick={() => nav(`/profiles/${r.authId}`)}>{r.name}</button> : <>{r.name}</>}
                   </td>
@@ -127,7 +129,7 @@ export default function ManageProfiles() {
                   </td>
                 </tr>
               ))}
-              {!list.length && <tr><td className="zempty" colSpan={12}>{loading ? "Loading profiles…" : "No profiles found"}</td></tr>}
+              {!list.length && <tr><td className="zempty" colSpan={13}>{loading ? "Loading profiles…" : "No profiles found"}</td></tr>}
             </tbody>
           </table>
         </div>

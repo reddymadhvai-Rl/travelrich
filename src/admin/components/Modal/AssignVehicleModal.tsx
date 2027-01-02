@@ -65,11 +65,11 @@ export default function AssignVehicleModal({ vehicle, edit, onClose }: any) {
       <form className="zdrawer" onSubmit={submit} noValidate role="dialog" aria-modal="true" aria-label="Assign a vehicle">
         <div className="zdh"><b>{edit ? "Edit Assignment" : "Assign a Vehicle"}</b><button type="button" className="zx" onClick={onClose} aria-label="Close"><X size={18} /></button></div>
         <div className="zdb">
-          <div className="zf"><label htmlFor="av_vehicle">Vehicle<span className="zreq">*</span></label>
+          <div className={`zf ${err.vehicle ? "vf-err" : ""}`}><label htmlFor="av_vehicle">Vehicle<span className="zreq">*</span></label>
             <SearchSelect id="av_vehicle" value={f.vehicle} options={vehicles.map((v) => v.regNo)} placeholder="Select vehicle" onChange={(v) => set("vehicle", v)} />{e1("vehicle")}</div>
-          <div className="zf"><label htmlFor="av_driver">Driver<span className="zreq">*</span></label>
+          <div className={`zf ${err.driver ? "vf-err" : ""}`}><label htmlFor="av_driver">Driver<span className="zreq">*</span></label>
             <SearchSelect id="av_driver" value={f.driver} options={driverNames} placeholder="Select driver" onChange={(v) => set("driver", v)} />{e1("driver")}</div>
-          <div className="zf"><label htmlFor="av_from">Assign Date<span className="zreq">*</span></label>
+          <div className={`zf ${err.from ? "vf-err" : ""}`}><label htmlFor="av_from">Assign Date<span className="zreq">*</span></label>
             <DateField id="av_from" value={f.from} onChange={(v) => set("from", v)} />{e1("from")}</div>
           <div className="zf"><label htmlFor="av_notes">Notes</label>
             <textarea id="av_notes" rows={3} value={f.notes} maxLength={250} placeholder="Optional notes" onChange={(e) => set("notes", e.target.value)} /></div>

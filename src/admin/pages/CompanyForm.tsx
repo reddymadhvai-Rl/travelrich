@@ -6,6 +6,8 @@ import { toast } from "../../components/Toast";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { getAllCompanies, getCompanyById, createCompany, updateCompany } from "../../redux/slices/companySlice";
 import { useCompanyConfig, cleanRoutes } from "./CompanyList";
+import { localToday } from "../../utils/helpers";
+import PageLoader from "../../components/Loader";
 
 const SECTIONS: [any, string, string[]][] = [
   [Building2, "Company Details", ["name", "serviceSince", "workingDays"]],
@@ -34,12 +36,14 @@ export default function CompanyFormPage() {
   }, [id, dispatch]);
 
   if (id && loadError) return <div className="zpage"><p>{loadError}</p></div>;
-  if (id && String(current?.id) !== id) return <div className="zpage"><p><span className="zspinner" /> Loading company…</p></div>;
+  if (id && String(current?.id) !== id) return <PageLoader label="Loading company…" />;
 
   const toField = (f: any) => ({
     ...f,
     span: ["address", "location", "sez"].includes(f.key) ? 2 : ["textarea", "custom"].includes(f.type) ? 4 : 1,
     onChange: f.autofill,
+    ...(f.maxToday ? { maxDate: () => localToday() } : {}),
+    ...(f.minKey ? { minDate: (form) => form[f.minKey] || undefined } : {}),
     ...(f.key === "routes" ? { label: "Routes" } : {}),
   });
 

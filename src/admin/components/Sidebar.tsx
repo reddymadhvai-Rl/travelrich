@@ -105,6 +105,7 @@ export const menu: any[] = [
     ],
   },
 
+
   {
     label: "Email Alerts", icon: MailWarning, children: [
       { label: "Add Alert", to: "/email-alerts", icon: Plus, add: true },

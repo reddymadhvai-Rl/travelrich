@@ -43,12 +43,18 @@ export const menu: any[] = [
 
     ],
   },
-  { label: "Vehicles", icon: Car, children: [...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new")] },
   {
+    label: "Vehicles",
+    icon: Car,
+    children: [
+      ...manageAdd({ label: "Vehicles", to: "/vehicles" }, "Vehicle", "/vehicles/new"),
+      { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck },
+    ],
+  }, {
     label: "Employees", icon: IdCard, children: [...manageAdd({ label: "Profiles", to: "/profiles" }, "Profile", "/profiles/new"),
     { label: "Spare Drivers", to: "/drivers/spare", icon: UsersRound },
     { label: "Driver Assignments", to: "/drivers/assignments", icon: UsersRound },
-    { label: "Vehicle Checklist", to: "/drivers/checklist", icon: ClipboardCheck }]
+    ]
   },
   { label: "Trips", icon: Navigation, children: manageAdd({ label: "Trips", to: "/trips" }, "Trip") },
   {

@@ -73,8 +73,7 @@ const toForm = (r: any) => {
   Object.entries(TEXT_FIELDS).forEach(([key, apiName]) => { o[key] = String(r[apiName] ?? ""); });
   ["dateOfBirth", "drivingLicenceExpiry", "dateOfJoining", "inductionDate", "approvedDate", "uniformHandoverDate", "idCardHandoverDate"]
     .forEach((k) => { o[k] = o[k].slice(0, 10); });
-  /* with a branchId, "branchName" is the office branch, not the bank branch: do not prefill the bank field with it */
-  if (r.branchId) o.bankBranch = "";
+  /* "branchName" can be the bank branch or the office branch; useEmployee tells them apart once the branches have loaded */
   o.password = ""; // never shown – blank keeps the current one
   o.userType = r.roleName || ROLES[r.roleId - 1] || "Driver";
   o.dutyType = DUTY_TYPES[r.dutyType - 1] || "";
@@ -139,6 +138,12 @@ export const employeeApi = {
     [body.documents, body.employeeDetails, body.details, body].forEach((part) => {
       Object.entries(part || {}).forEach(([k, v]) => { if (v !== null && v !== undefined) raw[k] = v; });
     });
+    /* the bank "branchName" can sit in a nested part while the top level has the office branch name */
+    const nested = [body.bankDetails, body.employeeDetails, body.details, body.documents].find((p) => p?.branchName)?.branchName;
+    if (nested) raw.bankBranch = raw.bankBranch || nested;
+    /* the office branch can arrive as an object instead of branchId */
+    raw.branchId = raw.branchId ?? raw.branch?.id;
+    if (raw.branch?.name) raw.officeBranchName = raw.branch.name;
     return { raw, form: toForm(raw) };
   },
   create: async (form: any, ids: any) => (await api.post(ENDPOINTS.employees.create, toFormData(form, ids), multipart)).data,

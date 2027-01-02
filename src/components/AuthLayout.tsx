@@ -1,4 +1,5 @@
 import { ShieldCheck, Route, BellRing, MapPin, Car, Receipt } from "lucide-react";
+import RoadScene from "./RoadScene";
 import logo from "../assets/images/travel-rich-logo.png";
 
 /* Shared two-column shell for Login and Forgot Password */
@@ -25,6 +26,7 @@ export default function AuthLayout({ children, variant = "admin" }: any) {
             <li><ShieldCheck size={18} /> Secure admin access</li>
           </ul>
         </>)}
+        <RoadScene />
       </section>
       <section className="login-form-side">{children}</section>
     </div>

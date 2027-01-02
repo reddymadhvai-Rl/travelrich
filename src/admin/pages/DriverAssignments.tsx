@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, UserMinus, X, Search, UserRound, ShieldCheck, MapPin, CalendarDays, Activity, Settings2, History, Users, RotateCcw } from "lucide-react";
+import { Plus, UserMinus, X, Hash, UserRound, Phone, ShieldCheck, MapPin, CalendarDays, Activity, Settings2, History, Users, ChevronDown, Check, Star, MoreHorizontal, Download, RefreshCw } from "lucide-react";
+import { Menu } from "../../components/DataPage";
+import SearchBar from "../../components/SearchBar";
+import { usePagination } from "../../components/Pagination";
 import api from "../../utils/axiosInstance";
 import SearchSelect from "../../components/Select";
 import DateField from "../../components/DateField";
@@ -8,7 +11,7 @@ import { apiError } from "../../redux/api/masterApi";
 import { employeeApi, roleIdOf } from "../../redux/api/employeeApi";
 import { useDrivers } from "../../redux/stores/useDrivers";
 import { useMasterRows } from "../../redux/stores/masterHooks";
-import { fmtDate, byId } from "../../utils/helpers";
+import { fmtDate, byId, csvName } from "../../utils/helpers";
 import "../../assets/styles/controls.css";
 
 const URL = "/admin/driverAssignments";
@@ -48,34 +51,6 @@ const Drawer = ({ title, action, onSubmit, onClose, busy, children }: any) => (
   </>
 );
 
-const CSS = `
-.da .zcard{overflow:visible}
-.da .da-filters{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr auto;gap:10px;padding:14px 16px;border-bottom:1px solid var(--zline,#e2e8f0);align-items:center}
-.da .da-filters .zf{margin:0;min-width:0}
-.da .da-filters input{width:100%;height:40px;box-sizing:border-box;border:1px solid var(--zline,#e2e8f0);border-radius:8px;padding:0 34px 0 12px;font:inherit;background:#fff}
-.da .da-filters input:focus{outline:2px solid var(--zb,#2563eb);outline-offset:-1px}
-.da .da-search{position:relative}
-.da .da-search svg{position:absolute;left:11px;top:12px;color:#94a3b8}
-.da .da-search input{padding-left:34px}
-.da .da-filters .zbtn{height:40px;justify-content:center}
-.da .da-wrap{overflow-x:auto;min-height:280px}
-.da table{width:100%;border-collapse:collapse}
-.da th{padding:12px 16px;text-align:left;font-size:12.5px;font-weight:600;color:#64748b;background:#f8fafc;white-space:nowrap}
-.da th svg{vertical-align:-2px;margin-right:6px}
-.da td{padding:12px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle;white-space:nowrap}
-.da tbody tr:hover{background:#f8fafc}
-.da .da-person{display:flex;align-items:center;gap:10px}
-.da .da-person b{display:block;font-weight:600}
-.da .da-person small{color:#64748b}
-.da .da-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e8eefc;color:#1e3a8a;font-size:12.5px;font-weight:600;flex:none}
-.da .da-empty{text-align:center;padding:56px 16px;color:#64748b}
-.da .da-empty svg{display:block;margin:0 auto 10px;opacity:.5}
-@media (max-width:900px){.da .da-filters{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.da .da-filters{grid-template-columns:1fr}}
-`;
-
-const initials = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-
 export default function DriverAssignments() {
   const drivers = toOptions(useDrivers().filter((d: any) => d.status !== "Inactive"), "authId", "name");
   const sites = toOptions(useMasterRows("siteLocation"), "id", "siteLocationName");
@@ -89,6 +64,8 @@ export default function DriverAssignments() {
   const [errors, setErrors] = useState<any>({});
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
+  const [sortMode, setSortMode] = useState("all"); // all | az | za
+  const [fav, setFav] = useState(() => localStorage.getItem("fav_Driver Assignments") === "1");
 
   useEffect(() => {
     employeeApi.list(roleIdOf("Supervisor"))
@@ -164,18 +141,31 @@ export default function DriverAssignments() {
     <SearchSelect id={`da_${key}`} value={assign[key]} options={list.map((o) => o.label)} placeholder={`Search ${label.toLowerCase()}`}
       onChange={(v) => { setAssign((p) => ({ ...p, [key]: v })); setErrors((p) => ({ ...p, [key]: "" })); }} />);
   const term = search.trim().toLowerCase();
-  const shown = (term ? rows.filter((r) => [r.driverName, r.driverMobile, r.supervisorName, r.siteLocationName].join(" ").toLowerCase().includes(term)) : [...rows]).sort(byId);
-  const reset = () => { setSearch(""); setFilter({ driver: "", supervisor: "", site: "" }); };
-  const filterBox = (key, label, list) => (
-    <div className="zf">
-      <SearchSelect id={`daf_${key}`} value={filter[key]} options={list.map((o) => o.label)} placeholder={label}
-        onChange={(v) => setFilter((p) => ({ ...p, [key]: v }))} />
-    </div>
-  );
+  const shown = (term ? rows.filter((r) => [r.driverName, r.driverMobile, r.supervisorName, r.siteLocationName].join(" ").toLowerCase().includes(term)) : [...rows])
+    .sort(sortMode === "all" ? byId : (a, b) => String(a.driverName).localeCompare(String(b.driverName)) * (sortMode === "az" ? 1 : -1));
+  const { rows: pageRows, pager } = usePagination(shown);
+  const noFilter = { driver: "", supervisor: "", site: "" };
+  const defs = [["driver", "Driver", drivers], ["supervisor", "Supervisor", supervisors], ["site", "Site Location", sites]]
+    .map(([key, label, list]: any) => ({ key, label, kind: "select", options: list.map((o) => o.label) }));
+  const reset = () => { setSearch(""); setFilter(noFilter); setSortMode("all"); };
+  const toggleFav = () => { const n = !fav; setFav(n); localStorage.setItem("fav_Driver Assignments", n ? "1" : "0"); };
+  const isActive = (r) => r.isCurrent && !r.toDate;
+  const exportCsv = () => {
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [["SL No", "Driver", "Mobile", "Supervisor", "Site Location", "From Date", "To Date", "Status"],
+      ...shown.map((r, i) => [i + 1, r.driverName, r.driverMobile, r.supervisorName, r.siteLocationName, showDate(r.fromDate), r.toDate ? showDate(r.toDate) : "", isActive(r) ? "Assigned" : "Ended"])]
+      .map((line) => line.map(esc).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = window.URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = csvName("Driver Assignments");
+    a.click();
+    window.URL.revokeObjectURL(a.href);
+  };
+  const heads: [string, any][] = [["SL No", Hash], ["Driver", UserRound], ["Mobile", Phone], ["Supervisor", ShieldCheck], ["Site Location", MapPin], ["From Date", CalendarDays], ["To Date", CalendarDays], ["Status", Activity]];
+  const views: [string, string][] = [["all", "All Driver Assignments"], ["az", "Name A – Z"], ["za", "Name Z – A"]];
 
   return (
-    <div className="zpage da">
-      <style>{CSS}</style>
+    <div className="zpage">
       <div className="zhead">
         <p>Assign drivers to supervisors and site locations</p>
         <div className="zhead-r">
@@ -185,7 +175,7 @@ export default function DriverAssignments() {
 
       <div className="zcard">
         <div className="ztabs">
-          {[[false, "Current", Users], [true, "History", History]].map(([value, label, Icon]: any) => (
+          {[[false, "Current Assignments", Users], [true, "History", History]].map(([value, label, Icon]: any) => (
             <button key={label} className={history === value ? "on" : ""} onClick={() => setHistory(value)}>
               <Icon size={16} />{label}
               {history === value && !loading && <span className="ztab-count">{rows.length}</span>}
@@ -193,68 +183,63 @@ export default function DriverAssignments() {
           ))}
         </div>
 
-        <div className="da-filters">
-          <div className="da-search">
-            <Search size={16} />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or mobile" aria-label="Search assignments" />
+        <div className="zbar">
+          <div className="zbar-l">
+            <Menu trigger={(open) => (
+              <button className="zview">{sortMode === "all" ? "All Driver Assignments" : sortMode === "az" ? "Driver Assignments A – Z" : "Driver Assignments Z – A"}<ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none" }} /></button>
+            )}>
+              {views.map(([k, l]) => (
+                <button key={k} className={sortMode === k ? "on" : ""} onClick={() => setSortMode(k)}>{l}{sortMode === k && <Check size={15} />}</button>
+              ))}
+            </Menu>
+            <button className={`zstar ${fav ? "on" : ""}`} onClick={toggleFav} title="Mark as default view" aria-label="Favourite view"><Star size={17} /></button>
           </div>
-          {filterBox("driver", "All drivers", drivers)}
-          {filterBox("supervisor", "All supervisors", supervisors)}
-          {filterBox("site", "All site locations", sites)}
-          <button className="zbtn ghost" onClick={reset}><RotateCcw size={14} /> Reset</button>
+          <div className="zbar-r">
+            <SearchBar value={search} onSearch={setSearch} placeholder="Search driver assignments" defs={defs} quick={["driver", "supervisor", "site"]}
+              fv={filter} onFv={(v) => setFilter({ ...noFilter, ...v })} onRefresh={() => { setSortMode("all"); load(); }} />
+            <Menu align="right" trigger={() => <button className="zicon" title="More" aria-label="More"><MoreHorizontal size={17} /></button>}>
+              <button onClick={exportCsv}><Download size={15} /> Export as CSV</button>
+              <button onClick={reset}><RefreshCw size={15} /> Reset view</button>
+            </Menu>
+          </div>
         </div>
 
-        <div className="da-wrap">
-          <table>
+        <div className="zscroll zscroll-fit" role="region" aria-label="Driver Assignments table" aria-busy={loading}>
+          <table className="ztable mcards">
             <thead>
               <tr>
-                <th>SL No</th>
-                <th><UserRound size={14} />Driver</th>
-                <th><ShieldCheck size={14} />Supervisor</th>
-                <th><MapPin size={14} />Site Location</th>
-                <th><CalendarDays size={14} />From Date</th>
-                <th><CalendarDays size={14} />To Date</th>
-                <th><Activity size={14} />Status</th>
-                <th><Settings2 size={14} />Actions</th>
+                {heads.map(([label, Icon], i) => <th key={label} className={i === 0 ? "idcol" : ""}><Icon size={15} />{label}</th>)}
+                <th className="actcol"><Settings2 size={15} />Actions</th>
               </tr>
             </thead>
             <tbody>
-              {!loading && shown.map((r, i) => {
-                const active = r.isCurrent && !r.toDate;
-                return (
-                  <tr key={r.id}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <div className="da-person">
-                        <span className="da-av">{initials(r.driverName)}</span>
-                        <span><b>{r.driverName}</b><small>{r.driverMobile || "No mobile"}</small></span>
-                      </div>
-                    </td>
-                    <td>{r.supervisorName || "N/A"}</td>
-                    <td>{r.siteLocationName || "N/A"}</td>
-                    <td>{showDate(r.fromDate)}</td>
-                    <td>{r.toDate ? showDate(r.toDate) : "-"}</td>
-                    <td><span className={`zpill ${active ? "st-teal" : "st-gray"}`}>{active ? "Assigned" : "Ended"}</span></td>
-                    <td>
-                      {active ? (
-                        <button className="zbtn ghost" onClick={() => { setErrors({}); setRemove({ row: r, toDate: today() }); }}>
-                          <UserMinus size={14} /> Unassign
-                        </button>
-                      ) : "-"}
-                    </td>
-                  </tr>
-                );
-              })}
+              {!loading && pageRows.map((r) => (
+                <tr key={r.id}>
+                  <td className="idcol" data-label="SL No"><span className="zchip">{shown.indexOf(r) + 1}</span></td>
+                  <td className="prim" data-label="Driver"><b>{r.driverName || "N/A"}</b></td>
+                  <td data-label="Mobile">{r.driverMobile || <span className="zmuted">N/A</span>}</td>
+                  <td data-label="Supervisor">{r.supervisorName || <span className="zmuted">N/A</span>}</td>
+                  <td data-label="Site Location">{r.siteLocationName || <span className="zmuted">N/A</span>}</td>
+                  <td data-label="From Date">{showDate(r.fromDate)}</td>
+                  <td data-label="To Date">{r.toDate ? showDate(r.toDate) : <span className="zmuted">N/A</span>}</td>
+                  <td className="zst" data-label="Status"><span className={`zpill ${isActive(r) ? "st-teal" : "st-gray"}`}>{isActive(r) ? "Assigned" : "Ended"}</span></td>
+                  <td className="actcol" data-label="Actions">
+                    <span className="zacts">
+                      {isActive(r) ? (
+                        <button className="del" title="Unassign" aria-label={`Unassign ${r.driverName}`} onClick={() => { setErrors({}); setRemove({ row: r, toDate: today() }); }}><UserMinus size={16} /></button>
+                      ) : <span className="zmuted">-</span>}
+                    </span>
+                  </td>
+                </tr>
+              ))}
               {(loading || !shown.length) && (
-                <tr><td colSpan={8}><div className="da-empty">
-                  <Users size={32} />
-                  {loading ? "Loading assignments…" : "No assignments found. Use Assign Driver to add one."}
-                </div></td></tr>
+                <tr><td className="zempty" colSpan={heads.length + 1}>{loading ? <><span className="zspinner" /> Loading driver assignments…</> : "No records found"}</td></tr>
               )}
             </tbody>
           </table>
         </div>
         <div className="zfoot">Total Count: <b>{shown.length}</b></div>
+        {pager}
       </div>
 
       {assign && (

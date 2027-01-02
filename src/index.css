@@ -2133,19 +2133,137 @@ tbody tr:hover {
   border-radius: 6px;
 }
 
-/* vehicle picture – full height of the hero panel */
+/* animated bus along the bottom of the hero panel */
 .login-hero::after {
-  content: "";
+  content: none;
+}
+
+.login-hero {
+  padding-bottom: 225px;
+}
+
+.login-hero>.rs {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  left: 0;
   right: 0;
-  width: 60%;
-  height: 100%;
-  border-radius: 0;
-  background: url("./assets/images/login-vehicle.svg") no-repeat right bottom / contain;
-  opacity: .22;
+  bottom: 0;
+  height: 210px;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.rs-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  background: rgba(8, 15, 35, .55);
+  border-top: 2px solid rgba(255, 255, 255, .6);
+}
+
+.rs-road i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 13px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #fff 0 36px, transparent 36px 72px);
+  opacity: .45;
+}
+
+.rs-bus,
+.rs-stop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+}
+
+.rs-bus svg,
+.rs-stop svg {
+  display: block;
+  width: min(390px, 82%);
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* one 12s loop: arrive 0-25%, door opens, board, sit, door closes, leave 72-100% */
+.rs-bus {
+  animation: rs-drive 12s infinite;
+}
+
+.rs-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rs-spin 12s infinite;
+}
+
+.rs-door {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: rs-door 12s infinite;
+}
+
+.rs-waiting {
+  animation: rs-board 12s infinite;
+}
+
+.rs-walker {
+  animation: rs-walk 12s linear infinite;
+}
+
+@keyframes rs-drive {
+  0% { transform: translateX(100%); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  25%, 72% { transform: translateX(0); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes rs-spin {
+  0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  25%, 72% { transform: rotate(-720deg); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  100% { transform: rotate(-1440deg); }
+}
+
+@keyframes rs-door {
+  0%, 27% { transform: scaleX(1); }
+  32%, 45% { transform: scaleX(.12); }
+  50%, 100% { transform: scaleX(1); }
+}
+
+@keyframes rs-board {
+  0%, 33% { opacity: 1; transform: translateY(0); }
+  40%, 99% { opacity: 0; transform: translateY(-22px); }
+  100% { opacity: 0; transform: translateY(0); }
+}
+
+@keyframes rs-walk {
+  0%, 39% { opacity: 0; transform: translate(115px, 112px); }
+  41% { opacity: 1; transform: translate(115px, 98px); }
+  46% { transform: translate(148px, 95px); }
+  51% { transform: translate(182px, 98px); }
+  56% { transform: translate(216px, 95px); }
+  61% { transform: translate(250px, 98px); }
+  66% { transform: translate(284px, 95px); }
+  70%, 100% { opacity: 1; transform: translate(284px, 104px); }
+}
+
+/* people who turned animations off see a parked bus */
+.rs-walker {
+  transform: translate(284px, 104px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-bus,
+  .rs-wheel,
+  .rs-door,
+  .rs-walker {
+    animation: none;
+  }
+
+  .rs-stop {
+    display: none;
+  }
 }
 
 .login-hero>* {

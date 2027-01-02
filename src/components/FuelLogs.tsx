@@ -115,7 +115,7 @@ export default function FuelLogs({ vehicleId, readOnly = false, onDone }: { vehi
             </div>
           </section>
           <div className="vf-actions">
-            <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : editId === null ? "Save Fuel Entry" : "Update Fuel Entry"}</button>
+            <button className="zbtn" type="submit" disabled={saving}>{saving ? "Saving…" : editId === null ? "Add Fuel Entry" : "Update Fuel Entry"}</button>
             {onDone && <button className="zbtn" type="button" disabled={saving} onClick={(e) => submit(e, true)}>Submit</button>}
             {editId !== null && <button className="zbtn ghost" type="button" onClick={reset}>Cancel Edit</button>}
           </div>

@@ -92,7 +92,7 @@ export default function ExpensesPage() {
         loadRow={(r) => dispatch(getExpenseById(r.id)).unwrap().catch((message) => { throw { response: { data: { message } } }; })} onlyFilters={[]} /* no dropdown filters: the date range is used instead */
         statusFilter={EXPENSE_STATUS}
         subtitle="Expenses submitted by employees – approve or reject pending expenses"
-        listKeys={["id", "expenseCategory", "expenseSubCategory", "expenseHead", "paidDate", "employee", "paidAmount", "status"]}
+        listKeys={["id", "expenseHead", "expenseCategory", "expenseSubCategory", "paidDate", "employee", "paidAmount", "status"]}
         tabs={[
           { label: "All Expenses", icon: Receipt },
           { label: "Pending", icon: Clock, test: (r) => r.status === "Pending" },
@@ -102,11 +102,11 @@ export default function ExpensesPage() {
         rowActions={[{ label: "Approve / Reject", icon: ClipboardCheck, className: "rev", inline: true, when: pending, onClick: review }]}
         columns={[
           { key: "id", label: "ID", id: true },
+          { key: "expenseHead", label: "Expense Head", icon: Tag, primary: true },
           { key: "paidDate", label: "Paid Date", icon: CalendarDays, date: true },
           { key: "employee", label: "Spent By", icon: User },
           { key: "expenseCategory", label: "Expense Category", icon: Tag },
           { key: "expenseSubCategory", label: "Expense Sub Category", icon: Layers },
-          { key: "expenseHead", label: "Expense Head", icon: Tag, primary: true },
           { key: "paidAmount", label: "Amount", icon: IndianRupee, money: true },
           { key: "status", label: "Status", icon: Activity, badge: true },
         ]}

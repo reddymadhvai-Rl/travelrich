@@ -38,7 +38,8 @@ export default function QuotationForm() {
     try {
       const res: any = await dispatch(id ? updateQuotation({ id, form: f }) : createQuotation(f)).unwrap();
       const savedId = id || res?.id;
-      nav(savedId ? `/quotations/${savedId}` : "/quotations", { state: { toast: res?.message || (id ? "Quotation updated successfully" : "Quotation created successfully") } });
+      /* a new quotation goes back to Manage Quotations; an edited one opens its view */
+      nav(id && savedId ? `/quotations/${savedId}` : "/quotations", { state: { toast: res?.message || (id ? "Quotation updated successfully" : "Quotation created successfully") } });
     } catch (e: any) {
       toast.error(typeof e === "string" ? e : "Could not save quotation");
     }

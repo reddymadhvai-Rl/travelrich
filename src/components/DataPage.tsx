@@ -295,7 +295,7 @@ export default function DataPage({
   }, [location.state]); // eslint-disable-line
   const full = async (r) => {
     if (!loadRow) return r;
-    try { return { ...r, ...(await loadRow(r)) }; }
+    try { return { ...r, ...(await loadRow(r)), id: r.id }; }
     catch (e: any) { toast.error(e?.response?.data?.message || `Could not load ${singular.toLowerCase()} details`); return null; }
   };
   const openView = async (r) => { const x = await full(r); if (x) setViewRow(x); };

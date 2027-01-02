@@ -84,7 +84,12 @@ export const expensesApi = {
     } while (page <= totalPages);
     return out.map(expenseToUi);
   },
-  getById: async (id) => expenseToUi((await api.get(ep.getById(id))).data),
+  /* the server may wrap the record in { data }: unwrap it, and never lose the id (update / delete need it) */
+  getById: async (id) => {
+    const { data } = await api.get(ep.getById(id));
+    const body = data?.data || data;
+    return { ...expenseToUi(body), id: body.id ?? id };
+  },
   create: async (form) => (await api.post(ep.create, toBody(form), multipart)).data,
   update: async (id, form) => (await api.put(ep.update(id), toBody(form), multipart)).data,
   remove: async (id) => (await api.delete(ep.remove(id))).data,

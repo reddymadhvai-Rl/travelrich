@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../hooks";
 import { getEmployeeById, clearSelectedEmployee } from "../slices/employeeSlice";
 import { useBloodGroups, useMaritalStatuses, useLicenseTypes, useMasterRows } from "./masterHooks";
 import { ageOf } from "../../utils/driverShared";
-import { branchStore, useBranchRows } from "./branchStore";
+import { branchStore, ensureBranches } from "./branchStore";
 
 /* the Master Data name of a branch; else the server name, else its id */
 export const branchLabel = (r: any) => branchStore.get().find((b) => String(b.id) === String(r?.branchId))?.name || r?.branchName || (r?.branchId ? `Branch #${r.branchId}` : "");
@@ -15,7 +15,10 @@ const MASTERS = ["siteLocation", "licenseTypes", "bloodGroups", "maritalStatuses
 export function useEmployee(id: string | null) {
   const dispatch = useAppDispatch();
   const { selected, selectedId, selectedError } = useAppSelector((st) => st.employee);
-  useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); useBranchRows(); // loads the lists
+  useBloodGroups(); useMaritalStatuses(); useLicenseTypes(); useMasterRows("siteLocation"); // loads the lists
+  /* wait for the branches too: the form reads its values only once */
+  const [branchesReady, setBranchesReady] = useState(false);
+  useEffect(() => { ensureBranches().finally(() => setBranchesReady(true)); }, []);
   const masters = useAppSelector((st: any) => st);
 
   useEffect(() => {
@@ -28,16 +31,19 @@ export function useEmployee(id: string | null) {
   const record = current ? selected : null;
   const error = current ? selectedError : "";
 
-  const ready = MASTERS.every((m) => masters[m].loaded || masters[m].error);
+  const ready = branchesReady && MASTERS.every((m) => masters[m].loaded || masters[m].error);
   if (!record || !ready) return { raw: record?.raw, values: null, error };
 
   const r = record.raw;
   const nameOf = (master: string, key: string, rowId: any) => masters[master].items.find((x: any) => String(x.id) === String(rowId))?.[key] || "";
   const textOf = (v: any, key: string) => (typeof v === "string" ? v : v?.[key] || "");
   const site = masters.siteLocation.items.find((x: any) => String(x.id) === String(r.siteLocationId));
+  /* bank "Branch Name": what was saved as "branchName" (also when it is the same word as the office branch) */
+  const bankBranch = r.bankBranch || r.bankBranchName || r.branchName || "";
   const values = {
-    branch: branchLabel(r.branchId ? r : site),
+    branch: branchLabel(r.branchId ? r : site) || r.officeBranchName || "",
     ...record.form,
+    bankBranch,
     age: ageOf(record.form.dateOfBirth),
     currentDesignation: r.designationName || textOf(r.designation, "name"),
     bloodGroup: textOf(r.bloodGroup, "bloodGroup") || nameOf("bloodGroups", "bloodGroup", r.bloodGroupId),
